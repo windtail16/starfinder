@@ -178,3 +178,10 @@ html.sheet .redfab{display:none}
 .wxNote{font-size:13px;color:var(--mute);margin:0}
 .cloudTag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:999px;background:#2a2f48;color:#cfd6f5;white-space:nowrap;margin-left:6px}
 .cloudTag.bad{background:#4a2330;color:#ffc9c0}
+
+/* ---- 스켈레톤 ---- */
+.sk{display:block;border-radius:8px;background:linear-gradient(90deg,#1a2142 0%,#262f5a 50%,#1a2142 100%);background-size:200% 100%;animation:sk 1.3s ease-in-out infinite}
+.sk.inline{display:inline-block;vertical-align:middle}
+@keyframes sk{0%{background-position:100% 0}100%{background-position:-100% 0}}
+.skCard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

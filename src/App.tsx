@@ -19,6 +19,9 @@ export default function App() {
   const site = s.site || `${s.lat.toFixed(2)}°, ${s.lon.toFixed(2)}°`;
   const ns = `${s.lat >= 0 ? s.lat.toFixed(2) + '°N' : (-s.lat).toFixed(2) + '°S'} ${s.lon >= 0 ? s.lon.toFixed(2) + '°E' : (-s.lon).toFixed(2) + '°W'}`;
   const siteLine = `선택된 곳: ${s.site || '지도에서 고른 위치'} · ${ns}`;
+  // 날씨에 따라 바뀌는 내용은 날씨가 도착(또는 실패·범위 밖)한 뒤에 보여 줌
+  const wxPending = weather.status === 'loading' || weather.status === 'idle';
+  const ready = !!catalog && skyReady && !wxPending;
   const ws = weatherSummary(n, cloudAt);
   const vis = results.filter(r => r.cls !== 'none').length;
   const [, m, d] = s.date.split('-').map(Number);
@@ -37,12 +40,12 @@ export default function App() {
       <header className="band hero">
         <div className="wrap top">
           <GlobePane n={n} skyReady={skyReady} placesReady={placesReady} siteLine={siteLine} />
-          <SitePanel headline={headline} subline={subline} siteLine={siteLine} est={est} sky={sky} onGear={() => setGear(true)} />
+          <SitePanel ready={ready} headline={headline} subline={subline} siteLine={siteLine} est={est} sky={sky} onGear={() => setGear(true)} />
         </div>
       </header>
-      <NightSection n={n} results={results} weather={weather} cloudAt={cloudAt} />
-      <Picks results={results} tz={n.tzMin} onPick={openDetail} />
-      <ObjectList results={results} n={n} cloudAt={cloudAt} />
+      <NightSection n={n} results={results} weather={weather} cloudAt={cloudAt} ready={ready} />
+      <Picks results={results} tz={n.tzMin} onPick={openDetail} ready={ready} />
+      <ObjectList results={results} n={n} cloudAt={cloudAt} ready={ready} />
       <footer className="band" style={{ borderTop: '1px solid var(--line)' }}>
         <div className="wrap small mute" style={{ maxWidth: '80ch', display: 'grid', gap: 8 }}>
           <p style={{ margin: 0 }}><b style={{ color: 'var(--ink)' }}>계산 방식</b> — 해·달·행성 위치는 astronomy-engine, 딥스카이 천체는 OpenNGC 카탈로그(메시에 110개 + 밝은 NGC/IC)로 계산해요. 난이도는 하늘 밝기(광해 + 달빛), 대기 소광, 구경에 따른 한계등급과 천체 중심부 표면밝기를 비교한 <b style={{ color: 'var(--ink)' }}>근사 모델</b>이에요.</p>

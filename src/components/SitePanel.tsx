@@ -4,18 +4,24 @@ import { sqmToBortle, BORTLE_TXT } from '../lib/lightPollution';
 import { shiftDate } from '../lib/format';
 import { PlaceSearch } from './PlaceSearch';
 import { Presets } from './Presets';
+import { Sk } from './Skeleton';
 
-interface Props { headline: string; subline: string; siteLine: string; est: number | null; sky: { sqm: number; bortle: number; auto: boolean }; onGear: () => void }
+interface Props { ready: boolean; headline: string; subline: string; siteLine: string; est: number | null; sky: { sqm: number; bortle: number; auto: boolean }; onGear: () => void }
 
-export function SitePanel({ headline, subline, siteLine, est, sky, onGear }: Props) {
+export function SitePanel({ ready, headline, subline, siteLine, est, sky, onGear }: Props) {
   const s = useStore();
   const eps = parseEyepieces(s.eps);
   const b = est != null ? sqmToBortle(est) : null;
   return (
     <div className="panel">
       <div className="title">
-        <h1>{headline}</h1>
-        <p>{subline}</p>
+        {ready ? <><h1>{headline}</h1><p>{subline}</p></> : (
+          <div aria-busy="true">
+            <span className="sr">오늘 밤 하늘을 계산하고 날씨를 불러오는 중이에요</span>
+            <Sk w="92%" h={34} style={{ marginBottom: 10 }} /><Sk w="60%" h={34} />
+            <Sk w="85%" h={14} style={{ marginTop: 16 }} /><Sk w="55%" h={14} style={{ marginTop: 8 }} />
+          </div>
+        )}
       </div>
       <div className="ctl">
         <div>
@@ -36,13 +42,13 @@ export function SitePanel({ headline, subline, siteLine, est, sky, onGear }: Pro
           <span className="lbl">이곳의 광해 (하늘 밝기)</span>
           <div className="lp" aria-live="polite">
             <div className="lpTop">
-              <b>{est != null ? est.toFixed(2) : '…'}</b><span className="lpUnit">mag/arcsec²</span>
+              {est != null ? <b>{est.toFixed(2)}</b> : <Sk inline w={96} h={30} />}<span className="lpUnit">mag/arcsec²</span>
               {b && <span className="lpB">보틀 {b}등급 · 맨눈 한계 약 {nelmFromSB(est!).toFixed(1)}등급</span>}
             </div>
             <div className="lpBar" aria-hidden="true"><i style={{ left: `${est != null ? Math.max(0, Math.min(100, ((est - 17) / 5) * 100)) : 50}%` }} /></div>
             <div className="lpScale small mute" aria-hidden="true"><span>대도시 17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>자연 상태 22</span></div>
             <p className="small" style={{ margin: '6px 0 0' }}>
-              {b ? BORTLE_TXT[b] : '밤 불빛 자료를 불러오는 중이에요.'}
+              {b ? BORTLE_TXT[b] : <Sk inline w="70%" h={12} />}
               {!sky.auto && b ? ` · 지금 난이도는 직접 고른 보틀 ${sky.bortle}등급으로 계산하고 있어요.` : ''}
             </p>
           </div>

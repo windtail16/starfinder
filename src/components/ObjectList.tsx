@@ -5,10 +5,11 @@ import { Ic } from './Icons';
 import { Lv, CloudTag } from './common';
 import { Detail } from './Detail';
 import type { EvalResult, Night, ObjType, Cloud } from '../lib/types';
+import { SkRows, Sk } from './Skeleton';
 
 const ORDER: ('all' | ObjType)[] = ['all', 'moon', 'planet', 'open', 'globular', 'nebula', 'planetary', 'galaxy', 'double', 'star'];
 
-export function ObjectList({ results, n, cloudAt }: { results: EvalResult[]; n: Night; cloudAt?: (ms: number) => Cloud | null }) {
+export function ObjectList({ results, n, cloudAt, ready }: { results: EvalResult[]; n: Night; cloudAt?: (ms: number) => Cloud | null; ready: boolean }) {
   const s = useStore();
   const [sheet, setSheet] = useState(false);
   const counts: Record<string, number> = {};
@@ -36,7 +37,7 @@ export function ObjectList({ results, n, cloudAt }: { results: EvalResult[]; n: 
           <div className={`fpanel${sheet ? ' open' : ''}`} role="group" aria-label="목록 필터">
             <div className="shead"><b>필터</b><button className="chip" onClick={() => setSheet(false)}>적용</button></div>
             <div className="filters">
-              {types.map(t => <button key={t} className="chip" aria-pressed={t === typeF} onClick={() => s.set({ typeF: t })}>{t === 'all' ? '전체' : `${TYPE_KO[t]} ${counts[t]}`}</button>)}
+              {!ready ? <><Sk inline w={64} h={40} r={20} /> <Sk inline w={88} h={40} r={20} /> <Sk inline w={96} h={40} r={20} /></> : types.map(t => <button key={t} className="chip" aria-pressed={t === typeF} onClick={() => s.set({ typeF: t })}>{t === 'all' ? '전체' : `${TYPE_KO[t]} ${counts[t]}`}</button>)}
             </div>
             <div className="fsel">
               <select className="inp" aria-label="난이도 범위" value={s.lvF} onChange={e => s.set({ lvF: e.target.value as EvalResult['cls'] })}><option value="hard">어려움까지 보기</option><option value="medium">보통까지 보기</option><option value="easy">쉬운 것만</option><option value="none">못 보는 것도 보기</option></select>
@@ -50,8 +51,8 @@ export function ObjectList({ results, n, cloudAt }: { results: EvalResult[]; n: 
           <div style={{ overflowX: 'auto' }}>
             <table className="tbl">
               <thead><tr><th>천체</th><th>난이도</th><th className="num">가장 좋은 때</th><th className="num hide-s">고도·방향</th><th className="num hide-s">밝기</th></tr></thead>
-              <tbody>
-                {list.map(r => (
+              <tbody aria-busy={!ready}>
+                {!ready ? <SkRows /> : list.map(r => (
                   <tr key={r.o.id} className={r.o.id === s.selId ? 'sel' : ''} onClick={() => pickRow(r.o.id)}>
                     <td><div className="nm"><Ic t={r.o.t} /><div>{dispName(r.o)}<small>{TYPE_KO[r.o.t]}{subName(r.o) ? ' · ' + subName(r.o) : ''}</small></div></div></td>
                     <td><Lv c={r.cls} /></td>
@@ -62,7 +63,7 @@ export function ObjectList({ results, n, cloudAt }: { results: EvalResult[]; n: 
                 ))}
               </tbody>
             </table>
-            <p className="small mute">{list.length ? `${list.length}개 표시 · 시각 아래 작은 글씨는 고도 ${s.minAlt}° 이상으로 보이는 시간대` : '조건에 맞는 천체가 없어요.'}</p>
+            <p className="small mute">{!ready ? <Sk inline w={220} h={12} /> : list.length ? `${list.length}개 표시 · 시각 아래 작은 글씨는 고도 ${s.minAlt}° 이상으로 보이는 시간대` : '조건에 맞는 천체가 없어요.'}</p>
           </div>
           <Detail r={sel} n={n} minAlt={+s.minAlt} cloudAt={cloudAt} />
         </div>

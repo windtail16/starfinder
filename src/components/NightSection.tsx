@@ -3,6 +3,7 @@ import { fmtTime, localHour, phaseName } from '../lib/format';
 import { LEAD_TXT, modelNames, extraAt } from '../lib/weather';
 import type { Night, EvalResult, Cloud } from '../lib/types';
 import type { WeatherState } from '../hooks';
+import { Sk } from './Skeleton';
 
 function useWidth<T extends Element>() {
   const ref = useRef<T>(null);
@@ -19,10 +20,11 @@ function useWidth<T extends Element>() {
 const skyCol = (a: number) => (a > -6 ? '#3c4a8a' : a > -12 ? '#25306a' : a > -18 ? '#161d48' : '#05071a');
 
 /** 일몰~일출 띠: 어둠 정도, 구름(시간별), 달 */
-function Timeline({ n, cloudAt }: { n: Night; cloudAt?: (ms: number) => Cloud | null }) {
+function Timeline({ n, cloudAt, wxLoading }: { n: Night; cloudAt?: (ms: number) => Cloud | null; wxLoading?: boolean }) {
   const [ref, W] = useWidth<SVGSVGElement>();
   const g = n.grid, t0 = g[0].ms, t1 = g[g.length - 1].ms, tz = n.tzMin;
-  const H = cloudAt ? 150 : 118;
+  const showCloud = !!cloudAt || !!wxLoading;
+  const H = showCloud ? 150 : 118;
   const x = (ms: number) => 8 + ((ms - t0) / (t1 - t0)) * (W - 16);
   const runs: { a: number; b: number }[] = [];
   let run: { a: number; b: number } | null = null;
@@ -34,7 +36,7 @@ function Timeline({ n, cloudAt }: { n: Night; cloudAt?: (ms: number) => Cloud | 
   const f = new Date(t0 + tz * 60000); f.setUTCMinutes(0, 0, 0);
   for (let ms = f.getTime() - tz * 60000 + 3600e3; ms < t1; ms += 3600e3) hours.push(ms);
   const step = W < 520 ? 2 : 1;
-  const yMoon = cloudAt ? 94 : 62, yLbl = yMoon + 26, yHour = H - 8;
+  const yMoon = showCloud ? 94 : 62, yLbl = yMoon + 26, yHour = H - 8;
   return (
     <div className="fig tl" style={{ height: H, marginTop: 12 }}>
       <svg ref={ref} role="img" aria-label="일몰부터 일출까지 하늘의 어둠, 구름, 달이 떠 있는 시간">
@@ -49,6 +51,10 @@ function Timeline({ n, cloudAt }: { n: Night; cloudAt?: (ms: number) => Cloud | 
               return <rect key={'c' + ms} x={x(a)} y="62" width={Math.max(1, x(b) - x(a) - 1)} height="14" rx="3" fill="#dfe6ff" opacity={(0.08 + c.eff * 0.85).toFixed(2)}><title>{`${fmtTime(ms, tz)} 구름 ${Math.round(c.total)}% (낮은 ${Math.round(c.low)} · 중간 ${Math.round(c.mid)} · 높은 ${Math.round(c.high)})`}</title></rect>;
             })}
             <text x="8" y="88" fill="#9aa3c4" fontSize="12">구름 (진할수록 많음)</text>
+          </>}
+          {!cloudAt && wxLoading && <>
+            <rect x="8" y="62" width={W - 16} height="14" rx="3" fill="#1d2550"><animate attributeName="opacity" values=".5;1;.5" dur="1.3s" repeatCount="indefinite" /></rect>
+            <text x="8" y="88" fill="#9aa3c4" fontSize="12">구름 예보를 불러오는 중…</text>
           </>}
           {runs.map(r => <rect key={r.a} x={x(r.a)} y={yMoon} width={Math.max(2, x(r.b) - x(r.a))} height="10" rx="5" fill="#f3efe0" opacity={Math.max(0.25, n.moonFrac).toFixed(2)} />)}
           <text x="8" y={yLbl} fill="#9aa3c4" fontSize="12">{runs.length ? `달이 떠 있는 시간 (밝기 ${Math.round(n.moonFrac * 100)}%)` : '밤새 달이 없어요'}</text>
@@ -81,7 +87,7 @@ export function weatherSummary(n: Night, cloudAt?: (ms: number) => Cloud | null)
   return { clearMin, avg, spread, best, darkMin: pts.length * 10 };
 }
 
-export function NightSection({ n, results, weather, cloudAt }: { n: Night; results: EvalResult[]; weather: WeatherState; cloudAt?: (ms: number) => Cloud | null }) {
+export function NightSection({ n, results, weather, cloudAt, ready }: { n: Night; results: EvalResult[]; weather: WeatherState; cloudAt?: (ms: number) => Cloud | null; ready: boolean }) {
   const tz = n.tzMin;
   const c = { easy: 0, medium: 0, hard: 0 } as Record<string, number>;
   results.forEach(r => { if (r.cls in c) c[r.cls]++; });
@@ -122,7 +128,7 @@ export function NightSection({ n, results, weather, cloudAt }: { n: Night; resul
     <section className="band nightband">
       <div className="wrap">
         <h2 style={{ fontSize: 22 }}>오늘 밤의 흐름</h2>
-        <Timeline n={n} cloudAt={cloudAt} />
+        <Timeline n={n} cloudAt={cloudAt} wxLoading={weather.status === 'loading'} />
         <div className="wx">
           <div className="wxHead">
             <b>날씨</b>
@@ -140,9 +146,15 @@ export function NightSection({ n, results, weather, cloudAt }: { n: Night; resul
             {weather.status === 'ok' && weather.data?.source !== 'archive' && ' 여러 기상 모델의 운량을 평균했고, 모델끼리 차이가 클수록 신뢰도를 낮게 표시해요. 맑은 밤의 낮은 구름·안개는 예보가 특히 어려워요.'}
           </p>
         </div>
-        <div className="kpis">{kpis.map(([b, s]) => <div className="kpi" key={s}><b>{b}</b><span>{s}</span></div>)}</div>
-        <p className="advice">{a}</p>
-        {warn.map(w => <p className="small" key={w} style={{ margin: '6px 0 0', color: '#ffd2c9' }}>{w}</p>)}
+        <div className="kpis">{kpis.map(([b, s], i) => (
+          <div className="kpi" key={i}>
+            {!ready && (i === 2 || i === 3) ? <><Sk w="60%" h={28} style={{ marginBottom: 6 }} /><Sk w="80%" h={12} /></> : <><b>{b}</b><span>{s}</span></>}
+          </div>
+        ))}</div>
+        {ready ? <>
+          <p className="advice">{a}</p>
+          {warn.map(w => <p className="small" key={w} style={{ margin: '6px 0 0', color: '#ffd2c9' }}>{w}</p>)}
+        </> : <div style={{ marginTop: 16, display: 'grid', gap: 8, maxWidth: '75ch' }} aria-busy="true"><Sk h={16} /><Sk w="70%" h={16} /></div>}
       </div>
     </section>
   );
