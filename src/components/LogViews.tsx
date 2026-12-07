@@ -7,6 +7,8 @@ import { go } from '../route';
 import { Ic } from './Icons';
 import { ObsSheet } from './ObsSheet';
 import { ConditionsSheet } from './ConditionsSheet';
+import { AccountCard, SyncDot } from './AccountCard';
+import { useCloud } from '../lib/cloud';
 import type { CatalogObject } from '../lib/types';
 
 const dateKo = (s: string) => { const [y, m, d] = s.split('-').map(Number); return `${y}년 ${m}월 ${d}일`; };
@@ -27,6 +29,7 @@ export function LogList() {
   }, []);
   const file = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState('');
+  const signedIn = useCloud(c => !!c.user);
   const totalObj = counts ? new Set([...counts.values()].flat().map(o => o.objectId)).size : 0;
   const messier = counts ? new Set([...counts.values()].flat().filter(o => /^M\d+$/.test(o.objectId) && o.rating >= 2).map(o => o.objectId)).size : 0;
   return (
@@ -36,6 +39,7 @@ export function LogList() {
           <h1 style={{ fontSize: 'clamp(28px,4vw,40px)' }}>관측 기록</h1>
           <button className="chip" onClick={() => go('/')}>계획 화면으로</button>
         </div>
+        <AccountCard />
         {sessions && sessions.length > 0 && (
           <div className="kpis">
             <div className="kpi"><b>{sessions.length}번</b><span>관측 나간 밤</span></div>
@@ -72,7 +76,7 @@ export function LogList() {
             e.target.value = '';
           }} />
         </div>
-        <p className="small mute" style={{ marginTop: 8 }}>{msg || '기록은 이 기기의 브라우저에만 저장돼요. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 백업 파일을 내보내 두세요.'}</p>
+        <p className="small mute" style={{ marginTop: 8 }}>{msg || (signedIn ? '기록은 이 기기와 계정에 함께 저장돼요. 백업 파일은 따로 보관하고 싶을 때만 쓰면 돼요.' : '기록은 이 기기의 브라우저에만 저장돼요. 로그인하거나, 기기를 바꾸기 전에 백업 파일을 내보내 두세요.')}</p>
       </div>
     </main>
   );
@@ -167,7 +171,7 @@ export function LogButtons({ active, count, onStart }: { active: Session | null 
       {active
         ? <button className="gfOk" onClick={() => go('/field')}>관측 중 · {count}개 기록 → 이어서 기록</button>
         : <button className="gfOk" onClick={onStart}>관측 시작</button>}
-      <button className="chip" onClick={() => go('/log')}>관측 기록</button>
+      <button className="chip" onClick={() => go('/log')}>관측 기록 <SyncDot /></button>
     </div>
   );
 }

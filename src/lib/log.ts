@@ -39,14 +39,34 @@ export interface Observation {
   updatedAt: number;
 }
 
+/** 동기화 대기열: 이 기기에서 바뀐(또는 지운) 기록. 서버에 올라가면 빠짐 */
+export type Kind = 'session' | 'observation';
+export interface OutboxItem { key: string; kind: Kind; id: string; deleted: boolean; stamp: number }
+export interface Meta { key: string; value: unknown }
+
 export const db = new Dexie('starfinder-log') as Dexie & {
   sessions: EntityTable<Session, 'id'>;
   observations: EntityTable<Observation, 'id'>;
+  outbox: EntityTable<OutboxItem, 'key'>;
+  meta: EntityTable<Meta, 'key'>;
 };
 db.version(1).stores({
   sessions: 'id, startAt, date, endAt',
   observations: 'id, sessionId, objectId, observedAt, [sessionId+observedAt]',
 });
+db.version(2).stores({ outbox: 'key, kind', meta: 'key' });
+
+let stampSeq = 0;
+/** 바뀐 기록을 대기열에 올림. stamp는 같은 ms 안에서도 늘어나게 */
+export async function mark(kind: Kind, ids: string[], deleted = false) {
+  if (!ids.length) return;
+  const stamp = Math.max(Date.now(), stampSeq + 1); stampSeq = stamp;
+  await db.outbox.bulkPut(ids.map(id => ({ key: `${kind}:${id}`, kind, id, deleted, stamp })));
+  onLocalChange?.();
+}
+/** 동기화 모듈이 연결하는 훅 (변경 후 잠시 뒤 자동 동기화) */
+export let onLocalChange: (() => void) | null = null;
+export const setOnLocalChange = (fn: (() => void) | null) => { onLocalChange = fn; };
 
 export const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
 
@@ -54,15 +74,20 @@ export async function startSession(s: Omit<Session, 'id' | 'createdAt' | 'update
   const now = Date.now();
   const rec: Session = { ...s, id: newId(), createdAt: now, updatedAt: now, endAt: null };
   await db.sessions.add(rec);
+  await mark('session', [rec.id]);
   return rec;
 }
-export const endSession = (id: string) => db.sessions.update(id, { endAt: Date.now(), updatedAt: Date.now() });
-export const updateSession = (id: string, patch: Partial<Session>) => db.sessions.update(id, { ...patch, updatedAt: Date.now() });
+export async function endSession(id: string) { await db.sessions.update(id, { endAt: Date.now(), updatedAt: Date.now() }); await mark('session', [id]); }
+export async function updateSession(id: string, patch: Partial<Session>) { await db.sessions.update(id, { ...patch, updatedAt: Date.now() }); await mark('session', [id]); }
 export async function deleteSession(id: string) {
+  let obsIds: string[] = [];
   await db.transaction('rw', db.sessions, db.observations, async () => {
-    await db.observations.where('sessionId').equals(id).delete();
+    obsIds = (await db.observations.where('sessionId').equals(id).primaryKeys()) as string[];
+    await db.observations.bulkDelete(obsIds);
     await db.sessions.delete(id);
   });
+  await mark('observation', obsIds, true);
+  await mark('session', [id], true);
 }
 /** 진행 중인 세션 (가장 최근에 시작했고 아직 끝나지 않은 것) */
 export async function activeSession() {
@@ -73,10 +98,11 @@ export async function activeSession() {
 export async function addObservation(o: Omit<Observation, 'id' | 'updatedAt'>) {
   const rec: Observation = { ...o, id: newId(), updatedAt: Date.now() };
   await db.observations.add(rec);
+  await mark('observation', [rec.id]);
   return rec;
 }
-export const updateObservation = (id: string, patch: Partial<Observation>) => db.observations.update(id, { ...patch, updatedAt: Date.now() });
-export const deleteObservation = (id: string) => db.observations.delete(id);
+export async function updateObservation(id: string, patch: Partial<Observation>) { await db.observations.update(id, { ...patch, updatedAt: Date.now() }); await mark('observation', [id]); }
+export async function deleteObservation(id: string) { await db.observations.delete(id); await mark('observation', [id], true); }
 
 /** 천체별 관측 이력 (최신순) */
 export async function historyOf(objectId: string) {
@@ -96,17 +122,20 @@ export async function importAll(b: unknown) {
   const d = b as Partial<Backup>;
   if (!d || d.app !== 'starfinder' || !Array.isArray(d.sessions) || !Array.isArray(d.observations)) throw new Error('Starfinder 백업 파일이 아니에요');
   let added = 0, updated = 0;
+  const changed: Record<Kind, string[]> = { session: [], observation: [] };
   await db.transaction('rw', db.sessions, db.observations, async () => {
-    for (const [table, rows] of [[db.sessions, d.sessions!], [db.observations, d.observations!]] as const) {
+    for (const [table, rows, kind] of [[db.sessions, d.sessions!, 'session'], [db.observations, d.observations!, 'observation']] as const) {
       for (const r of rows as { id: string; updatedAt: number }[]) {
         if (!r?.id) continue;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const cur = await (table as any).get(r.id);
-        if (!cur) { await (table as any).add(r); added++; }
-        else if ((r.updatedAt ?? 0) > (cur.updatedAt ?? 0)) { await (table as any).put(r); updated++; }
+        if (!cur) { await (table as any).add(r); added++; changed[kind].push(r.id); }
+        else if ((r.updatedAt ?? 0) > (cur.updatedAt ?? 0)) { await (table as any).put(r); updated++; changed[kind].push(r.id); }
       }
     }
   });
+  await mark('session', changed.session);
+  await mark('observation', changed.observation);
   return { added, updated };
 }
 

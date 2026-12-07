@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { activeSession, startSession, db } from './lib/log';
+import { initCloud } from './lib/cloud';
 import { sessionDraft } from './lib/snapshot';
 import { useRoute, go } from './route';
 import { FieldMode } from './components/FieldMode';
@@ -25,6 +26,7 @@ export default function App() {
   const s = useStore();
   const [gear, setGear] = useState(false);
   useEffect(() => { document.documentElement.classList.toggle('red', s.red); }, [s.red]);
+  useEffect(() => { void initCloud(); }, []);
 
   const site = s.site || `${s.lat.toFixed(2)}°, ${s.lon.toFixed(2)}°`;
   const ns = `${s.lat >= 0 ? s.lat.toFixed(2) + '°N' : (-s.lat).toFixed(2) + '°S'} ${s.lon >= 0 ? s.lon.toFixed(2) + '°E' : (-s.lon).toFixed(2) + '°W'}`;
