@@ -1,8 +1,9 @@
-/* 관측지 날씨 프록시: Open-Meteo 다중 모델(기상청·유럽·미국·일본) 시간별 운량을 받아 줄이고 캐시
+/* 관측지 날씨 프록시: Open-Meteo 다중 모델(유럽 ECMWF·독일 ICON·미국 GFS·일본 JMA) 시간별 운량을 받아 줄이고 캐시
+   (Open-Meteo의 기상청 KMA 모델은 2026-03-31 제공 종료)
    GET /api/weather?lat=37.76&lon=126.78&start=2026-12-07&end=2026-12-08 */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
-const MODELS = ['kma_seamless', 'ecmwf_ifs025', 'gfs_seamless', 'jma_seamless'] as const;
+const MODELS = ['ecmwf_ifs025', 'icon_seamless', 'gfs_seamless', 'jma_seamless'] as const;
 const VARS = ['cloud_cover', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high'] as const;
 const EXTRA = ['temperature_2m', 'dew_point_2m', 'wind_speed_10m'] as const;
 const DAY = 86400000;
@@ -48,7 +49,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (cc && cc.some(v => v != null)) models[m] = Object.fromEntries(VARS.map(v => [v, pick(v, m) ?? []]));
       }
     }
-    // 기온·이슬점·바람은 기상청 모델 우선, 없으면 다른 모델
+    // 기온·이슬점·바람은 ECMWF 우선, 없으면 다른 모델
     const extra: Record<string, (number | null)[]> = {};
     for (const k of EXTRA) {
       extra[k] = archive ? pick(k) ?? [] : (MODELS.map(m => pick(k, m)).find(a => a && a.some(v => v != null)) ?? []);

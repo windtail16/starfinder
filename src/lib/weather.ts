@@ -12,7 +12,7 @@ export interface WeatherData {
   wind_speed_10m: (number | null)[];
 }
 
-const MODEL_KO: Record<string, string> = { kma_seamless: '기상청', ecmwf_ifs025: '유럽(ECMWF)', gfs_seamless: '미국(GFS)', jma_seamless: '일본(JMA)', era5: 'ERA5 재분석' };
+const MODEL_KO: Record<string, string> = { icon_seamless: '독일(ICON)', ecmwf_ifs025: '유럽(ECMWF)', gfs_seamless: '미국(GFS)', jma_seamless: '일본(JMA)', era5: 'ERA5 재분석' };
 export const modelNames = (d: WeatherData) => Object.keys(d.models).map(k => MODEL_KO[k] ?? k);
 
 export async function fetchWeather(lat: number, lon: number, dateStr: string, signal?: AbortSignal): Promise<WeatherData> {
