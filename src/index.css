@@ -257,3 +257,5 @@ textarea.inp{resize:vertical;min-height:84px;line-height:1.5}
 @media print{.account{display:none}}
 .account p.meta{margin:2px 0 0}
 .logList .empty{grid-column:1/-1}
+.plist .psub{display:block;font-style:normal;font-size:12px;opacity:.6;margin-top:2px}
+.plist li.pmore{cursor:default;padding-top:6px;padding-bottom:6px;font-size:12px}

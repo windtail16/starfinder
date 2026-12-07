@@ -80,4 +80,4 @@ export interface EvalResult {
   eqDate?: { ra: number; dec: number };
 }
 
-export type Place = { label: string; lat: number; lon: number; kind: 0 | 1 | 2 | 9; key: string };
+export type Place = { label: string; lat: number; lon: number; kind: 0 | 1 | 2 | 3 | 9; key: string; sub?: string; cat?: string };

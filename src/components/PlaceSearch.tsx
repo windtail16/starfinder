@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { parseCoords, searchPlaces, shortName, nearestName } from '../lib/places';
 import { pickSite } from '../actions';
+import { searchKakao, kakaoEnabled, kakaoShortName } from '../lib/kakao';
 import type { Place } from '../lib/types';
 
 /** 지역 이름 검색 + 지도 링크·좌표 붙여넣기 + 내 위치 */
@@ -11,13 +12,30 @@ export function PlaceSearch({ idPrefix = 'p', autoFocus = false }: { idPrefix?: 
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const listRef = useRef<HTMLUListElement>(null);
+  const [remote, setRemote] = useState<{ q: string; items: Place[] }>({ q: '', items: [] });
+  const [loading, setLoading] = useState(false);
   const c = parseCoords(q);
-  const items: Place[] = c ? [{ label: `좌표로 이동: ${c.lat}, ${c.lon}`, lat: c.lat, lon: c.lon, kind: 9, key: '' }] : q.trim() ? searchPlaces(q) : [];
+  const qq = q.trim();
+  // 카카오 장소 검색: 입력이 멈추고 0.3초 뒤, 마지막 입력의 결과만 반영
+  useEffect(() => {
+    if (!kakaoEnabled || c || qq.length < 2) { setLoading(false); return; }
+    let live = true;
+    setLoading(true);
+    const t = setTimeout(() => {
+      searchKakao(qq).then(items => { if (live) setRemote({ q: qq, items }); }).catch(() => { if (live) setRemote({ q: qq, items: [] }); }).finally(() => { if (live) setLoading(false); });
+    }, 300);
+    return () => { live = false; clearTimeout(t); };
+  }, [qq, !!c]); // eslint-disable-line react-hooks/exhaustive-deps
+  const local = c ? [] : qq ? searchPlaces(q) : [];
+  const kakao = !c && remote.q === qq ? remote.items : [];
+  const items: Place[] = c
+    ? [{ label: `좌표로 이동: ${c.lat}, ${c.lon}`, lat: c.lat, lon: c.lon, kind: 9, key: '' }]
+    : [...local.slice(0, kakao.length ? 5 : 12), ...kakao];
 
   const choose = (p?: Place) => {
     if (!p) return;
     setQ(''); setOpen(false);
-    pickSite(p.lat, p.lon, p.kind === 9 ? nearestName(p.lat, p.lon) : shortName(p));
+    pickSite(p.lat, p.lon, p.kind === 9 ? nearestName(p.lat, p.lon) : p.kind === 3 ? kakaoShortName(p) : shortName(p));
   };
   const locate = () => {
     setMsg('');
@@ -48,7 +66,7 @@ export function PlaceSearch({ idPrefix = 'p', autoFocus = false }: { idPrefix?: 
           aria-expanded={open && !!q.trim()} aria-controls={listId} aria-autocomplete="list"
           aria-activedescendant={open && items.length ? `${idPrefix}-o${idx}` : undefined}
           aria-label="관측지 검색"
-          placeholder="예: 화천, 영양 수비면, 강남구, 도쿄"
+          placeholder={kakaoEnabled ? '예: 화천, 국립청소년우주센터, 캠핑장 이름, 주소' : '예: 화천, 영양 수비면, 강남구, 도쿄'}
           value={q}
           onChange={e => { setQ(e.target.value); setOpen(true); setIdx(0); }}
           onBlur={() => setTimeout(() => setOpen(false), 120)}
@@ -67,9 +85,11 @@ export function PlaceSearch({ idPrefix = 'p', autoFocus = false }: { idPrefix?: 
           <ul className="plist" id={listId} role="listbox" ref={listRef}>
             {items.length ? items.map((p, i) => (
               <li key={p.label + i} id={`${idPrefix}-o${i}`} role="option" aria-selected={i === idx} onMouseDown={e => { e.preventDefault(); choose(p); }}>
-                <span>{p.label}</span><small>{['읍·면·동', '시·군·구', '해외 도시'][p.kind] ?? '좌표'}</small>
+                <span>{p.label}{p.sub && <em className="psub">{p.sub}</em>}</span><small>{p.kind === 3 ? p.cat : ['읍·면·동', '시·군·구', '해외 도시'][p.kind] ?? '좌표'}</small>
               </li>
-            )) : <li aria-disabled="true"><span className="mute">찾는 지역이 없어요. 지구본을 누르거나, 지도 앱의 좌표(예: 37.76, 126.78)나 구글·네이버·카카오 지도 링크를 붙여 넣어 보세요.</span></li>}
+            )) : loading ? <li aria-disabled="true"><span className="mute">찾는 중…</span></li> : <li aria-disabled="true"><span className="mute">찾는 지역이 없어요. 지구본을 누르거나, 지도 앱의 좌표(예: 37.76, 126.78)나 구글·네이버·카카오 지도 링크를 붙여 넣어 보세요.</span></li>}
+            {loading && items.length > 0 && <li aria-disabled="true" className="pmore"><span className="mute">장소 더 찾는 중…</span></li>}
+            {kakao.length > 0 && <li aria-disabled="true" className="pmore"><span className="mute">장소 검색: 카카오</span></li>}
           </ul>
         )}
       </div>
