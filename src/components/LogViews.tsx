@@ -9,12 +9,15 @@ import { ObsSheet } from './ObsSheet';
 import { ConditionsSheet } from './ConditionsSheet';
 import { AccountCard, SyncDot } from './AccountCard';
 import { useCloud } from '../lib/cloud';
+import { toCSV, toOAL } from '../lib/exporters';
+const exportAs = (kind: 'csv' | 'oal', name: string, sessions: Session[], obs: Observation[]) =>
+  kind === 'csv' ? download(`${name}.csv`, toCSV(sessions, obs), 'text/csv;charset=utf-8') : download(`${name}.oal.xml`, toOAL(sessions, obs), 'application/xml');
 import type { CatalogObject } from '../lib/types';
 
 const dateKo = (s: string) => { const [y, m, d] = s.split('-').map(Number); return `${y}년 ${m}월 ${d}일`; };
-const download = (name: string, text: string) => {
+const download = (name: string, text: string, type = 'application/json') => {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.href = URL.createObjectURL(new Blob([text], { type }));
   a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
@@ -67,8 +70,12 @@ export function LogList() {
           })}
         </div>
         <div className="row" style={{ marginTop: 20 }}>
-          <button className="chip" onClick={async () => download(`starfinder-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(await exportAll(), null, 1))}>백업 파일 내보내기</button>
+          <button className="chip" onClick={async () => download(`starfinder-backup-${new Date().toLocaleDateString('sv-SE')}.json`, JSON.stringify(await exportAll(), null, 1))}>백업 파일 내보내기</button>
           <button className="chip" onClick={() => file.current?.click()}>백업 파일 가져오기</button>
+          {sessions && sessions.length > 0 && <>
+            <button className="chip" onClick={async () => exportAs('csv', `starfinder-${new Date().toLocaleDateString('sv-SE')}`, sessions, await db.observations.toArray())}>엑셀용 CSV</button>
+            <button className="chip" title="SkySafari·AstroPlanner 등 관측 기록 프로그램에서 읽는 국제 표준 형식" onClick={async () => exportAs('oal', `starfinder-${new Date().toLocaleDateString('sv-SE')}`, sessions, await db.observations.toArray())}>OAL 표준(XML)</button>
+          </>}
           <input ref={file} type="file" accept="application/json,.json" hidden onChange={async e => {
             const f = e.target.files?.[0]; if (!f) return;
             try { const r = await importAll(JSON.parse(await f.text())); setMsg(`가져왔어요: 새 기록 ${r.added}개, 갱신 ${r.updated}개`); }
@@ -112,6 +119,8 @@ export function SessionView({ id, catalog }: { id: string; catalog: CatalogObjec
             {s.endAt == null && <button className="chip" onClick={() => go('/field')}>이어서 기록</button>}
             <button className="chip" onClick={() => setCond(true)}>하늘 상태·메모 고치기</button>
             <button className="chip" onClick={() => window.print()}>인쇄 · PDF로 저장</button>
+            <button className="chip" onClick={() => exportAs('csv', `starfinder-${s.date}`, [s], obs)}>CSV</button>
+            <button className="chip" onClick={() => exportAs('oal', `starfinder-${s.date}`, [s], obs)}>OAL(XML)</button>
           </div>
         </div>
         <h1 style={{ fontSize: 'clamp(26px,3.6vw,38px)' }}>{dateKo(s.date)} 관측 보고서</h1>
