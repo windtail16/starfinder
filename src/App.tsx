@@ -1,4 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { activeSession, startSession, db } from './lib/log';
+import { sessionDraft } from './lib/snapshot';
+import { useRoute, go } from './route';
+import { FieldMode } from './components/FieldMode';
+import { LogList, SessionView, LogButtons } from './components/LogViews';
 import { useStore } from './store';
 import { useStaticData, usePlan } from './hooks';
 import { IconSprite } from './components/Icons';
@@ -12,7 +18,10 @@ import { OfflineBanner } from './components/OfflineBanner';
 
 export default function App() {
   const { catalog, skyReady, placesReady } = useStaticData();
-  const { n, est, sky, weather, cloudAt, results } = usePlan(catalog, skyReady);
+  const { n, est, sky, weather, cloudAt, results, scope } = usePlan(catalog, skyReady);
+  const route = useRoute();
+  const active = useLiveQuery(() => activeSession(), []);
+  const activeCount = useLiveQuery(() => (active ? db.observations.where('sessionId').equals(active.id).count() : 0), [active?.id]) ?? 0;
   const s = useStore();
   const [gear, setGear] = useState(false);
   useEffect(() => { document.documentElement.classList.toggle('red', s.red); }, [s.red]);
@@ -33,16 +42,29 @@ export default function App() {
     : `${site}, 오늘 밤 볼 수 있는 천체 ${vis}개`;
   const subline = `${m}월 ${d}일 저녁부터 다음 날 새벽까지 · 하늘 밝기 ${sky.sqm.toFixed(1)} (보틀 ${sky.bortle}${sky.auto ? ', 추정' : ''}) · ${s.ap}mm 망원경 기준 · 고도 ${s.minAlt}° 이상`;
 
+  const start = async () => {
+    const draft = sessionDraft({ site: s.site, lat: s.lat, lon: s.lon, date: s.date, n, sky, est, scope, weather: weather.data, cloudAt });
+    await startSession(draft);
+    go('/field');
+  };
+  let overlay: ReactNode = null;
+  if (route.view === 'field') overlay = active ? <FieldMode session={active} results={results} cloudAt={cloudAt} />
+    : active === null ? <main className="band"><div className="wrap"><h1 style={{ fontSize: 30 }}>진행 중인 관측이 없어요</h1><p className="mute">계획 화면에서 관측지와 날짜를 확인한 뒤 시작하세요.</p><div className="row"><button className="gfOk" onClick={start}>지금 관측 시작</button><button className="chip" onClick={() => go('/')}>계획 화면</button></div></div></main> : null;
+  if (route.view === 'log') overlay = <LogList />;
+  if (route.view === 'session') overlay = <SessionView id={route.id} catalog={catalog} />;
+
   const openDetail = (id: string) => { s.set({ selId: id }); requestAnimationFrame(() => document.getElementById('detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
 
   return (
     <>
       <IconSprite />
       <OfflineBanner />
+      {overlay}
+      <div hidden={route.view !== 'main'}>
       <header className="band hero">
         <div className="wrap top">
           <GlobePane n={n} skyReady={skyReady} placesReady={placesReady} siteLine={siteLine} />
-          <SitePanel ready={ready} headline={headline} subline={subline} siteLine={siteLine} est={est} sky={sky} onGear={() => setGear(true)} />
+          <SitePanel logSlot={<LogButtons active={active} count={activeCount} onStart={start} />} ready={ready} headline={headline} subline={subline} siteLine={siteLine} est={est} sky={sky} onGear={() => setGear(true)} />
         </div>
       </header>
       <NightSection n={n} results={results} weather={weather} cloudAt={cloudAt} ready={ready} />
@@ -55,6 +77,7 @@ export default function App() {
           <p style={{ margin: 0 }}>지구본 이미지: 낮은 Solar System Scope(CC BY 4.0, NASA 자료 기반), 밤 불빛은 NASA Black Marble 2016, 은하수는 Solar System Scope(CC BY 4.0), 별 목록은 d3-celestial. 행정 경계는 vuski/admdongkor(2026.10). 날씨 데이터: Open-Meteo.com (CC BY 4.0).</p>
         </div>
       </footer>
+      </div>
       <GearDrawer open={gear} onClose={() => setGear(false)} />
       <button className="redfab" aria-pressed={s.red} title="눈의 암적응을 지키는 붉은 화면" onClick={() => s.set({ red: !s.red })}>적색 야간 모드</button>
     </>

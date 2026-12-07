@@ -3,6 +3,7 @@ import { track } from '../lib/engine';
 import { CON, TYPE_KO, dispName, fmtTime, localHour, subName } from '../lib/format';
 import { Ic } from './Icons';
 import { Lv } from './common';
+import { MyHistory } from './LogViews';
 import type { EvalResult, Night, Cloud } from '../lib/types';
 
 function Chart({ n, r, minAlt, cloudAt }: { n: Night; r: EvalResult; minAlt: number; cloudAt?: (ms: number) => Cloud | null }) {
@@ -62,6 +63,7 @@ export function Detail({ r, n, minAlt, cloudAt }: { r: EvalResult | null; n: Nig
     <aside className="detail" id="detail">
       <div className="row" style={{ gap: 10 }}><Ic t={o.t} size={36} /><div><h3>{dispName(o)}</h3><div className="small mute">{TYPE_KO[o.t]}{subName(o) ? ' · ' + subName(o) : ''}</div></div></div>
       <p style={{ margin: '12px 0 0' }}>{r.look}</p>
+      <MyHistory objectId={o.id} />
       <Chart n={n} r={r} minAlt={minAlt} cloudAt={cloudAt} />
       <dl className="facts">{facts.map(([k, v]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
     </aside>

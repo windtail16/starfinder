@@ -188,3 +188,56 @@ html.sheet .redfab{display:none}
 
 /* ---- 오프라인 표시 ---- */
 .offline{position:sticky;top:0;z-index:70;background:#3a1f2a;color:#ffd2c9;border-bottom:1px solid #6b2f2a;padding:10px max(5vw,16px);font-size:14px;text-align:center}
+
+/* ---- 관측 기록 ---- */
+.logBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.logBtns .gfOk{flex:1 1 220px}
+.gfOk:disabled{opacity:.45;cursor:not-allowed}
+.chip.danger{border-color:#a8473b;background:#4a1f1c;color:#ffd2c9}
+.sheetWrap{position:fixed;inset:0;z-index:80;background:rgba(2,3,10,.6);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:min(640px,100%);max-height:92vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+@media(min-width:700px){.sheetWrap{align-items:center}.sheet{border-radius:20px}}
+.sheetHead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px 8px}
+.sheetHead h2{font-size:22px}
+.sheetBody{overflow:auto;padding:4px 18px 12px;display:grid;gap:14px}
+.sheetFoot{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px 16px;border-top:1px solid var(--line)}
+.fs{border:0;margin:0;padding:0;min-width:0}
+.fs legend{font-size:13px;color:var(--mute);margin-bottom:8px;padding:0}
+.rate{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.rate button{display:grid;gap:2px;justify-items:center;padding:10px 4px;min-height:64px;border-radius:12px;border:1px solid var(--line);background:#0f1530;font-size:12px;color:var(--mute)}
+.rate button b{font-size:20px;color:var(--ink)}
+.rate button[aria-pressed=true]{border-color:var(--acc);background:#3a1f2a;color:#ffd2c9}
+textarea.inp{resize:vertical;min-height:84px;line-height:1.5}
+.field{min-height:100vh;background:var(--bg)}
+.fieldTop{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 14px;align-items:center;padding:12px max(4vw,14px);background:#0d1126;border-bottom:1px solid var(--line)}
+.fieldBar{display:flex;gap:8px;padding:12px max(4vw,14px)}
+.fieldBar .inp{flex:1}
+.fieldList{list-style:none;margin:0;padding:0 max(4vw,14px) 120px;display:grid;gap:8px}
+.fieldRow{width:100%;display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:10px;align-items:center;text-align:left;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--panel);min-height:60px}
+.fieldRow .ic{width:24px;height:24px;color:var(--ice)}
+.fieldRow small{display:block;font-size:12px;color:var(--mute)}
+.fName{font-size:16px;font-weight:600}
+.fNow{text-align:right;font-size:14px;white-space:nowrap}
+.fState{min-width:84px;text-align:right}
+.fieldRow.done{border-color:#2d6b4a;background:#10261d}
+.fieldRow.down{opacity:.55}
+.ok{color:#bff3d2;font-size:13px;white-space:nowrap}
+@media(max-width:520px){.fieldRow{grid-template-columns:24px minmax(0,1fr) auto}.fNow{display:none}}
+.logPage h1{margin:0}
+.logList{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:18px}
+.logCard h3{font-size:18px}
+.myHist{margin-top:12px;padding:10px 12px;border-radius:12px;background:#10261d;border:1px solid #2d6b4a;font-size:14px}
+.myHist ul{margin:6px 0 0;padding-left:18px}
+.myHist a{color:#bff3d2}
+.reportFacts{margin:8px 0 12px}
+.reportTbl tbody tr{cursor:pointer}
+@media print{
+  html,body{background:#fff!important;color:#111!important}
+  html.red{filter:none}
+  .noprint,.redfab,.offline{display:none!important}
+  .report{padding:0}
+  .report .mute,.report small,.facts dt{color:#555!important}
+  .reportTbl th,.reportTbl td{border-color:#ccc!important;color:#111}
+  .reportTbl .ic{color:#333!important}
+  .tbl tbody tr:hover td{background:none}
+}

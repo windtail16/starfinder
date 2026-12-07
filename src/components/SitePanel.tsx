@@ -5,10 +5,11 @@ import { shiftDate } from '../lib/format';
 import { PlaceSearch } from './PlaceSearch';
 import { Presets } from './Presets';
 import { Sk } from './Skeleton';
+import type { ReactNode } from 'react';
 
-interface Props { ready: boolean; headline: string; subline: string; siteLine: string; est: number | null; sky: { sqm: number; bortle: number; auto: boolean }; onGear: () => void }
+interface Props { logSlot?: ReactNode; ready: boolean; headline: string; subline: string; siteLine: string; est: number | null; sky: { sqm: number; bortle: number; auto: boolean }; onGear: () => void }
 
-export function SitePanel({ ready, headline, subline, siteLine, est, sky, onGear }: Props) {
+export function SitePanel({ logSlot, ready, headline, subline, siteLine, est, sky, onGear }: Props) {
   const s = useStore();
   const eps = parseEyepieces(s.eps);
   const b = est != null ? sqmToBortle(est) : null;
@@ -23,6 +24,7 @@ export function SitePanel({ ready, headline, subline, siteLine, est, sky, onGear
           </div>
         )}
       </div>
+      {logSlot}
       <div className="ctl">
         <div>
           <span className="lbl">관측지 — 지역 이름으로 찾거나, 지구본을 누르거나, 아래에서 고르세요</span>
