@@ -1,0 +1,103 @@
+import { useEffect, useRef, useState } from 'react';
+import { GlobeView } from '../lib/globeView';
+import { setGlobe } from '../lib/globeBus';
+import { sunAndSidereal } from '../lib/engine';
+import { colorizedCanvases } from '../lib/lightPollution';
+import { nearestName } from '../lib/places';
+import { useStore, type GlobeMode } from '../store';
+import { PlaceSearch } from './PlaceSearch';
+import { Presets } from './Presets';
+import type { Night } from '../lib/types';
+
+const HINT: Record<GlobeMode, string> = {
+  day: '끌어서 돌리기 · 휠/두 손가락으로 확대 · 누르면 그 자리가 관측지',
+  night: '관측일 천문박명 시각의 밤 모습이에요. 밝게 빛나는 도시 불빛이 곧 광해라서, 어두운 곳일수록 별이 잘 보여요.',
+  lp: '도시 불빛이 하늘을 밝히는 정도를 추정해 칠한 지도예요. 파랑·검정에 가까울수록 별이 잘 보여요.',
+};
+
+export function GlobePane({ n, skyReady, placesReady, siteLine }: { n: Night; skyReady: boolean; placesReady: boolean; siteLine: string }) {
+  const box = useRef<HTMLDivElement>(null), host = useRef<HTMLDivElement>(null), labels = useRef<HTMLDivElement>(null), names = useRef<HTMLDivElement>(null);
+  const gv = useRef<GlobeView | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState('');
+  const [big, setBig] = useState(false);
+  const bigRef = useRef(false);
+  const { lat, lon, site, globeMode, set } = useStore();
+
+  useEffect(() => {
+    let g: GlobeView;
+    try {
+      g = new GlobeView({
+        host: host.current!, labels: labels.current!, names: names.current!,
+        start: { lat: useStore.getState().lat, lon: useStore.getState().lon },
+        onLoaded: () => setLoading(false),
+        onLost: () => setFailed('그래픽 메모리가 부족해 지구본이 멈췄어요. 페이지를 새로 고치면 가벼운 화질로 다시 그려요.'),
+        onPick: (la, lo, preset) => useStore.getState().setSite(la, lo, preset ?? nearestName(la, lo)),
+        viewOffset: () => {
+          const panel = document.querySelector<HTMLElement>('.hero .panel');
+          return !bigRef.current && window.innerWidth > 820 && panel ? Math.round((panel.offsetWidth + 24) / 2) : 0;
+        },
+      });
+    } catch {
+      setFailed('이 기기에서는 3D 지구본을 그릴 수 없어요. 관측지 검색이나 버튼을 써 주세요.');
+      return;
+    }
+    gv.current = g; setGlobe(g);
+    return () => { setGlobe(null); g.dispose(); gv.current = null; };
+  }, []);
+
+  useEffect(() => { gv.current?.setSite(lat, lon, site); }, [lat, lon, site]);
+  useEffect(() => { gv.current?.setMode(globeMode); }, [globeMode]);
+  useEffect(() => { if (placesReady) gv.current?.buildNames(); }, [placesReady]);
+  useEffect(() => { if (skyReady) { const c = colorizedCanvases(); if (c) gv.current?.setSky(...c); } }, [skyReady]);
+  useEffect(() => {
+    const s = sunAndSidereal(n.dusk ?? n.sunset ?? new Date());
+    gv.current?.setTime(s.subLat, s.subLon, s.gast);
+  }, [n]);
+
+  // 크게 보기
+  useEffect(() => {
+    bigRef.current = big;
+    document.documentElement.classList.toggle('gopen', big);
+    gv.current?.resize();
+    if (!big) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setBig(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [big]);
+
+  return (
+    <div className="gcol">
+      <div className={`fig globe${big ? ' gfull' : ''}`} ref={box} aria-label="관측지를 고르는 지구본. 끌어서 돌리고, 휠이나 두 손가락으로 확대, 눌러서 선택">
+        <div id="globe" ref={host} />
+        <div id="gnames" ref={names} aria-hidden="true" />
+        <div id="glabels" ref={labels} />
+        <div className="gtools">
+          <div className="gmode" role="group" aria-label="지구본 보기">
+            {(['day', 'night', 'lp'] as GlobeMode[]).map(m => (
+              <button key={m} aria-pressed={globeMode === m} onClick={() => set({ globeMode: m })}>{{ day: '위성 사진', night: '밤 불빛', lp: '광해 지도' }[m]}</button>
+            ))}
+          </div>
+          {!big && <button className="gbig" aria-expanded={big} onClick={() => setBig(true)}>크게 보기</button>}
+        </div>
+        {globeMode === 'lp' && (
+          <div className="glegend">
+            <div className="glTitle">하늘 밝기 (mag/arcsec²) · 보틀</div>
+            <div className="glBar" />
+            <div className="glTicks"><span>17.5<br />9</span><span>18.5<br />8</span><span>19.5<br />6</span><span>20.5<br />5</span><span>21.3<br />3</span><span>22<br />1</span></div>
+          </div>
+        )}
+        {big && (
+          <div className="gfullui" role="dialog" aria-label="관측지 고르기" style={{ display: 'block' }}>
+            <div className="gfTop"><div className="gfSearch"><PlaceSearch idPrefix="g" autoFocus /></div><button className="chip" onClick={() => setBig(false)}>닫기</button></div>
+            <div className="gfPresets"><Presets /></div>
+            <div className="gfBot"><span>{siteLine}</span><button className="gfOk" onClick={() => setBig(false)}>이 위치로 선택</button></div>
+          </div>
+        )}
+        {loading && !failed && <p className="gload">위성 사진을 불러오는 중…</p>}
+        {failed && <p className="nogl" style={{ background: 'rgba(0,0,0,.7)' }}>{failed}</p>}
+      </div>
+      <p className="ghint small mute">{HINT[globeMode]}</p>
+    </div>
+  );
+}

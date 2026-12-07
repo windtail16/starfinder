@@ -1,0 +1,149 @@
+import { useEffect, useRef, useState } from 'react';
+import { fmtTime, localHour, phaseName } from '../lib/format';
+import { LEAD_TXT, modelNames, extraAt } from '../lib/weather';
+import type { Night, EvalResult, Cloud } from '../lib/types';
+import type { WeatherState } from '../hooks';
+
+function useWidth<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    if (!ref.current) return;
+    const ro = new ResizeObserver(([e]) => setW(e.contentRect.width));
+    ro.observe(ref.current);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, w] as const;
+}
+
+const skyCol = (a: number) => (a > -6 ? '#3c4a8a' : a > -12 ? '#25306a' : a > -18 ? '#161d48' : '#05071a');
+
+/** 일몰~일출 띠: 어둠 정도, 구름(시간별), 달 */
+function Timeline({ n, cloudAt }: { n: Night; cloudAt?: (ms: number) => Cloud | null }) {
+  const [ref, W] = useWidth<SVGSVGElement>();
+  const g = n.grid, t0 = g[0].ms, t1 = g[g.length - 1].ms, tz = n.tzMin;
+  const H = cloudAt ? 150 : 118;
+  const x = (ms: number) => 8 + ((ms - t0) / (t1 - t0)) * (W - 16);
+  const runs: { a: number; b: number }[] = [];
+  let run: { a: number; b: number } | null = null;
+  for (const p of g) {
+    if (p.moonAlt > 0) { if (!run) run = { a: p.ms, b: p.ms }; run.b = p.ms; } else if (run) { runs.push(run); run = null; }
+  }
+  if (run) runs.push(run);
+  const hours: number[] = [];
+  const f = new Date(t0 + tz * 60000); f.setUTCMinutes(0, 0, 0);
+  for (let ms = f.getTime() - tz * 60000 + 3600e3; ms < t1; ms += 3600e3) hours.push(ms);
+  const step = W < 520 ? 2 : 1;
+  const yMoon = cloudAt ? 94 : 62, yLbl = yMoon + 26, yHour = H - 8;
+  return (
+    <div className="fig tl" style={{ height: H, marginTop: 12 }}>
+      <svg ref={ref} role="img" aria-label="일몰부터 일출까지 하늘의 어둠, 구름, 달이 떠 있는 시간">
+        {W > 0 && <>
+          <defs><linearGradient id="sky" x1="0" x2="1">{g.map((p, i) => <stop key={i} offset={(i / (g.length - 1)).toFixed(4)} stopColor={skyCol(p.sunAlt)} />)}</linearGradient></defs>
+          <rect x="8" y="10" width={W - 16} height="44" rx="10" fill="url(#sky)" />
+          {hours.map(ms => localHour(ms, tz) % step ? null : <line key={ms} x1={x(ms)} x2={x(ms)} y1="10" y2="54" stroke="#fff" strokeOpacity=".08" />)}
+          {cloudAt && <>
+            {hours.concat([t0]).map(ms => {
+              const c = cloudAt(ms); if (!c) return null;
+              const a = Math.max(t0, ms - 1800e3), b = Math.min(t1, ms + 1800e3);
+              return <rect key={'c' + ms} x={x(a)} y="62" width={Math.max(1, x(b) - x(a) - 1)} height="14" rx="3" fill="#dfe6ff" opacity={(0.08 + c.eff * 0.85).toFixed(2)}><title>{`${fmtTime(ms, tz)} 구름 ${Math.round(c.total)}% (낮은 ${Math.round(c.low)} · 중간 ${Math.round(c.mid)} · 높은 ${Math.round(c.high)})`}</title></rect>;
+            })}
+            <text x="8" y="88" fill="#9aa3c4" fontSize="12">구름 (진할수록 많음)</text>
+          </>}
+          {runs.map(r => <rect key={r.a} x={x(r.a)} y={yMoon} width={Math.max(2, x(r.b) - x(r.a))} height="10" rx="5" fill="#f3efe0" opacity={Math.max(0.25, n.moonFrac).toFixed(2)} />)}
+          <text x="8" y={yLbl} fill="#9aa3c4" fontSize="12">{runs.length ? `달이 떠 있는 시간 (밝기 ${Math.round(n.moonFrac * 100)}%)` : '밤새 달이 없어요'}</text>
+          {hours.map(ms => localHour(ms, tz) % step ? null : <text key={'h' + ms} x={x(ms)} y={yHour} fill="#9aa3c4" fontSize="12" textAnchor="middle">{localHour(ms, tz)}시</text>)}
+          {W > 420 && [[n.dusk, '완전한 어둠 시작', 'start'], [n.dawn, '어둠 끝', 'end']].map(([d, label, anchor]) => {
+            if (!d) return null; const xx = x((d as Date).getTime()); if (xx < 8 || xx > W - 8) return null;
+            return <g key={label as string}><line x1={xx} x2={xx} y1="6" y2="58" stroke="#ff7a66" strokeWidth="1.5" /><text x={xx + (anchor === 'end' ? -5 : 5)} y="26" fill="#ffd2c9" fontSize="12" textAnchor={anchor as 'start' | 'end'}>{label as string}</text></g>;
+          })}
+          <text x="12" y="46" fill="#cfd6f5" fontSize="12">일몰 {fmtTime(t0, tz)}</text>
+          <text x={W - 12} y="46" fill="#cfd6f5" fontSize="12" textAnchor="end">일출 {fmtTime(t1, tz)}</text>
+        </>}
+      </svg>
+    </div>
+  );
+}
+
+export function weatherSummary(n: Night, cloudAt?: (ms: number) => Cloud | null) {
+  if (!cloudAt) return null;
+  const dark = n.grid.filter(g => g.sunAlt < -12);
+  const pts = dark.map(g => ({ ms: g.ms, c: cloudAt(g.ms) })).filter(p => p.c) as { ms: number; c: Cloud }[];
+  if (!pts.length) return null;
+  const clearMin = pts.filter(p => p.c.eff < 0.3).length * 10;
+  const avg = pts.reduce((a, p) => a + p.c.eff, 0) / pts.length;
+  const spread = pts.reduce((a, p) => a + p.c.spread, 0) / pts.length;
+  // 가장 긴 맑은 구간
+  let best: [number, number] | null = null, cur: [number, number] | null = null;
+  for (const p of pts) {
+    if (p.c.eff < 0.3) { cur = cur ? [cur[0], p.ms] : [p.ms, p.ms]; if (!best || cur[1] - cur[0] > best[1] - best[0]) best = [...cur] as [number, number]; } else cur = null;
+  }
+  return { clearMin, avg, spread, best, darkMin: pts.length * 10 };
+}
+
+export function NightSection({ n, results, weather, cloudAt }: { n: Night; results: EvalResult[]; weather: WeatherState; cloudAt?: (ms: number) => Cloud | null }) {
+  const tz = n.tzMin;
+  const c = { easy: 0, medium: 0, hard: 0 } as Record<string, number>;
+  results.forEach(r => { if (r.cls in c) c[r.cls]++; });
+  const darkStart = n.grid.find(g => g.sunAlt < -18 && g.moonAlt < 0);
+  const ws = weatherSummary(n, cloudAt);
+  const kpis: [string, string][] = [
+    [n.dusk ? `${fmtTime(n.dusk.getTime(), tz)}–${fmtTime(n.dawn?.getTime(), tz)}` : '없음', '완전한 어둠 (천문박명)'],
+    [`${Math.round(n.moonFrac * 100)}% ${phaseName(n.phaseDeg)}`, `월출 ${fmtTime(n.moonrise?.getTime(), tz)} · 월몰 ${fmtTime(n.moonset?.getTime(), tz)}`],
+    ws ? [`${(ws.clearMin / 60).toFixed(1)}시간`, `맑은 시간 (어두운 밤 ${(ws.darkMin / 60).toFixed(1)}시간 중)`] : [weather.status === 'loading' ? '…' : '–', weather.status === 'out' ? '예보 범위 밖' : weather.status === 'error' ? '날씨를 못 불러왔어요' : '맑은 시간'],
+    [`${c.easy} · ${c.medium} · ${c.hard}`, '쉬움 · 보통 · 어려움 천체 수'],
+    [darkStart ? fmtTime(darkStart.ms, tz) : '달빛 아래', `달 없는 어둠 ${(n.darkMin / 60).toFixed(1)}시간`],
+  ];
+
+  // 조언
+  const t0 = n.grid[0].ms, t1 = n.grid[n.grid.length - 1].ms;
+  const ms = n.moonset?.getTime(), mr = n.moonrise?.getTime();
+  let a: string;
+  if (ws && ws.avg > 0.7) a = '구름이 많을 것으로 예보돼요. 오늘은 관측이 어려울 수 있어요. 출발 전 위성 구름 영상과 최신 예보를 다시 확인하세요.';
+  else if (n.darkMin >= 400) a = '달이 없는 아주 좋은 밤이에요. 해가 지고 1시간 반쯤 지나 완전히 어두워지면 은하와 성운부터 노려 보세요.';
+  else if (n.moonFrac > 0.75 && n.darkMin < 60) a = '달이 밝아 희미한 은하·성운은 어려워요. 오늘은 달 표면, 행성, 밝은 성단과 색이 예쁜 이중성 위주로 보세요.';
+  else if (ms && ms > t0 && ms < t1 && n.darkMin > 60) a = `저녁엔 달을 먼저 보고, 달이 지는 ${fmtTime(ms, tz)} 이후부터 은하·성운을 보세요.`;
+  else if (mr && mr > t0 && mr < t1 && n.darkMin > 60) a = `달이 뜨는 ${fmtTime(mr, tz)} 전까지가 은하·성운을 볼 기회예요. 그 뒤엔 행성과 성단으로 바꾸세요.`;
+  else a = '달빛이 조금 있지만 밝은 딥스카이 천체는 충분히 볼 수 있어요. 난이도 쉬움부터 차례로 도전해 보세요.';
+  if (ws?.best && ws.avg <= 0.7) a += ` 가장 길게 맑은 시간은 ${fmtTime(ws.best[0], tz)}–${fmtTime(ws.best[1] + 600000, tz)}예요.`;
+
+  // 이슬·바람 경고 (가장 좋은 시각 기준)
+  const warn: string[] = [];
+  if (weather.status === 'ok' && weather.data) {
+    const mid = n.dusk ? n.dusk.getTime() + 3 * 3600e3 : (t0 + t1) / 2;
+    const ex = extraAt(weather.data, mid);
+    if (ex?.temp != null && ex.dew != null && ex.temp - ex.dew < 2.5) warn.push('기온과 이슬점이 가까워 이슬이 맺히기 쉬워요. 경통 후드나 열선을 준비하세요.');
+    if (ex?.wind != null && ex.wind > 7) warn.push(`바람이 초속 ${Math.round(ex.wind)}m 안팎으로 강해 상이 흔들릴 수 있어요.`);
+    if (ex?.temp != null && ex.temp < -5) warn.push(`기온이 ${Math.round(ex.temp)}°C까지 내려가요. 방한 준비를 단단히 하세요.`);
+  }
+  const conf = ws ? (weather.lead !== 'near' ? 'low' : ws.spread > 35 ? 'low' : ws.spread > 20 ? 'mid' : 'high') : null;
+
+  return (
+    <section className="band nightband">
+      <div className="wrap">
+        <h2 style={{ fontSize: 22 }}>오늘 밤의 흐름</h2>
+        <Timeline n={n} cloudAt={cloudAt} />
+        <div className="wx">
+          <div className="wxHead">
+            <b>날씨</b>
+            {weather.status === 'loading' && <span className="wxBadge">불러오는 중…</span>}
+            {weather.status === 'ok' && weather.data && <>
+              <span className={`wxBadge ${conf === 'high' ? 'good' : conf === 'low' ? 'warn' : ''}`}>
+                {weather.data.source === 'archive' ? '과거 기록' : `신뢰도 ${conf === 'high' ? '높음' : conf === 'mid' ? '보통' : '낮음'}`}
+              </span>
+              <span className="wxBadge">{modelNames(weather.data).join(' · ')}</span>
+            </>}
+            {weather.status === 'error' && <span className="wxBadge warn">{weather.error}</span>}
+          </div>
+          <p className="wxNote">
+            {weather.lead ? LEAD_TXT[weather.lead] : ''}
+            {weather.status === 'ok' && weather.data?.source !== 'archive' && ' 여러 기상 모델의 운량을 평균했고, 모델끼리 차이가 클수록 신뢰도를 낮게 표시해요. 맑은 밤의 낮은 구름·안개는 예보가 특히 어려워요.'}
+          </p>
+        </div>
+        <div className="kpis">{kpis.map(([b, s]) => <div className="kpi" key={s}><b>{b}</b><span>{s}</span></div>)}</div>
+        <p className="advice">{a}</p>
+        {warn.map(w => <p className="small" key={w} style={{ margin: '6px 0 0', color: '#ffd2c9' }}>{w}</p>)}
+      </div>
+    </section>
+  );
+}

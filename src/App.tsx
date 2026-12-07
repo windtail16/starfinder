@@ -1,0 +1,57 @@
+import { useEffect, useState } from 'react';
+import { useStore } from './store';
+import { useStaticData, usePlan } from './hooks';
+import { IconSprite } from './components/Icons';
+import { GlobePane } from './components/GlobePane';
+import { SitePanel } from './components/SitePanel';
+import { NightSection, weatherSummary } from './components/NightSection';
+import { Picks } from './components/Picks';
+import { ObjectList } from './components/ObjectList';
+import { GearDrawer } from './components/GearDrawer';
+
+export default function App() {
+  const { catalog, skyReady, placesReady } = useStaticData();
+  const { n, est, sky, weather, cloudAt, results } = usePlan(catalog, skyReady);
+  const s = useStore();
+  const [gear, setGear] = useState(false);
+  useEffect(() => { document.documentElement.classList.toggle('red', s.red); }, [s.red]);
+
+  const site = s.site || `${s.lat.toFixed(2)}°, ${s.lon.toFixed(2)}°`;
+  const ns = `${s.lat >= 0 ? s.lat.toFixed(2) + '°N' : (-s.lat).toFixed(2) + '°S'} ${s.lon >= 0 ? s.lon.toFixed(2) + '°E' : (-s.lon).toFixed(2) + '°W'}`;
+  const siteLine = `선택된 곳: ${s.site || '지도에서 고른 위치'} · ${ns}`;
+  const ws = weatherSummary(n, cloudAt);
+  const vis = results.filter(r => r.cls !== 'none').length;
+  const [, m, d] = s.date.split('-').map(Number);
+  const headline =
+    ws && ws.avg > 0.7 ? `${site}, 구름 많은 밤 — 관측이 어려울 수 있어요`
+    : n.darkMin >= 240 && (!ws || ws.clearMin >= 180) ? `${site}, 달 없는 어둠 ${(n.darkMin / 60).toFixed(0)}시간 — 은하 보기 좋은 밤`
+    : n.moonFrac > 0.75 ? `${site}, 밝은 달의 밤 — 달과 행성, 성단이 주인공`
+    : `${site}, 오늘 밤 볼 수 있는 천체 ${vis}개`;
+  const subline = `${m}월 ${d}일 저녁부터 다음 날 새벽까지 · 하늘 밝기 ${sky.sqm.toFixed(1)} (보틀 ${sky.bortle}${sky.auto ? ', 추정' : ''}) · ${s.ap}mm 망원경 기준 · 고도 ${s.minAlt}° 이상`;
+
+  const openDetail = (id: string) => { s.set({ selId: id }); requestAnimationFrame(() => document.getElementById('detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
+
+  return (
+    <>
+      <IconSprite />
+      <header className="band hero">
+        <div className="wrap top">
+          <GlobePane n={n} skyReady={skyReady} placesReady={placesReady} siteLine={siteLine} />
+          <SitePanel headline={headline} subline={subline} siteLine={siteLine} est={est} sky={sky} onGear={() => setGear(true)} />
+        </div>
+      </header>
+      <NightSection n={n} results={results} weather={weather} cloudAt={cloudAt} />
+      <Picks results={results} tz={n.tzMin} onPick={openDetail} />
+      <ObjectList results={results} n={n} cloudAt={cloudAt} />
+      <footer className="band" style={{ borderTop: '1px solid var(--line)' }}>
+        <div className="wrap small mute" style={{ maxWidth: '80ch', display: 'grid', gap: 8 }}>
+          <p style={{ margin: 0 }}><b style={{ color: 'var(--ink)' }}>계산 방식</b> — 해·달·행성 위치는 astronomy-engine, 딥스카이 천체는 OpenNGC 카탈로그(메시에 110개 + 밝은 NGC/IC)로 계산해요. 난이도는 하늘 밝기(광해 + 달빛), 대기 소광, 구경에 따른 한계등급과 천체 중심부 표면밝기를 비교한 <b style={{ color: 'var(--ink)' }}>근사 모델</b>이에요.</p>
+          <p style={{ margin: 0 }}>날씨는 Open-Meteo를 통해 기상청·유럽(ECMWF)·미국(GFS)·일본(JMA) 모델의 시간별 운량을 받아 평균하고, 90일보다 오래된 날짜는 ERA5 재분석 자료를 써요. 광해 수치는 NASA Black Marble 2016 위성 밤 불빛에 거리 감쇠를 적용해 추정한 값이라 실제 측정과 0.5 정도 차이 날 수 있어요.</p>
+          <p style={{ margin: 0 }}>지구본 이미지: 낮은 Solar System Scope(CC BY 4.0, NASA 자료 기반), 밤 불빛은 NASA Black Marble 2016, 은하수는 Solar System Scope(CC BY 4.0), 별 목록은 d3-celestial. 행정 경계는 vuski/admdongkor(2026.10). 날씨 데이터: Open-Meteo.com (CC BY 4.0).</p>
+        </div>
+      </footer>
+      <GearDrawer open={gear} onClose={() => setGear(false)} />
+      <button className="redfab" aria-pressed={s.red} title="눈의 암적응을 지키는 붉은 화면" onClick={() => s.set({ red: !s.red })}>적색 야간 모드</button>
+    </>
+  );
+}

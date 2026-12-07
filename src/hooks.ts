@@ -1,0 +1,60 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useStore, parseEyepieces } from './store';
+import { night as calcNight, evaluate, bortleSB } from './lib/engine';
+import { loadSkyGrids, skyAt, sqmToBortle } from './lib/lightPollution';
+import { loadPlaces } from './lib/places';
+import { fetchWeather, cloudLookup, leadOf, type WeatherData, type Lead } from './lib/weather';
+import { tzOf } from './lib/format';
+import type { CatalogObject } from './lib/types';
+
+/** 정적 데이터(카탈로그·지명·광해 격자) 한 번 불러오기 */
+export function useStaticData() {
+  const [catalog, setCatalog] = useState<CatalogObject[] | null>(null);
+  const [skyReady, setSkyReady] = useState(false);
+  const [placesReady, setPlacesReady] = useState(false);
+  useEffect(() => {
+    fetch('/data/catalog.json').then(r => r.json()).then(setCatalog).catch(() => setCatalog([]));
+    loadSkyGrids().then(() => setSkyReady(true)).catch(() => {});
+    loadPlaces().then(() => setPlacesReady(true)).catch(() => {});
+  }, []);
+  return { catalog, skyReady, placesReady };
+}
+
+export type WeatherState = { status: 'idle' | 'loading' | 'ok' | 'error' | 'out'; data?: WeatherData; error?: string; lead?: Lead };
+
+export function useWeather(lat: number, lon: number, date: string, nightStart: number | null): WeatherState {
+  const [st, setSt] = useState<WeatherState>({ status: 'idle' });
+  useEffect(() => {
+    if (nightStart == null) return;
+    const lead = leadOf(nightStart);
+    if (lead === 'out') { setSt({ status: 'out', lead }); return; }
+    const ac = new AbortController();
+    setSt({ status: 'loading', lead });
+    const t = setTimeout(() => {
+      fetchWeather(lat, lon, date, ac.signal)
+        .then(d => setSt(d.status === 'out_of_range' ? { status: 'out', lead } : { status: 'ok', data: d, lead }))
+        .catch(e => { if (!ac.signal.aborted) setSt({ status: 'error', error: String(e.message || e), lead }); });
+    }, 250); // 지구본을 연달아 누를 때 요청이 몰리지 않게
+    return () => { clearTimeout(t); ac.abort(); };
+  }, [lat, lon, date, nightStart]);
+  return st;
+}
+
+/** 관측지·날짜·장비·날씨로 그날 밤 상황과 천체 평가 계산 */
+export function usePlan(catalog: CatalogObject[] | null, skyReady: boolean) {
+  const s = useStore();
+  const tz = tzOf(s.lat, s.lon);
+  const n = useMemo(() => calcNight({ lat: s.lat, lon: s.lon, dateStr: s.date, tzMin: tz }), [s.lat, s.lon, s.date, tz]);
+  const est = skyReady ? skyAt(s.lat, s.lon) : null;
+  const sky = s.bortle === 'auto' && est != null
+    ? { sqm: est, bortle: sqmToBortle(est), auto: true }
+    : { sqm: bortleSB(typeof s.bortle === 'number' ? s.bortle : 6), bortle: typeof s.bortle === 'number' ? s.bortle : 6, auto: false };
+  const weather = useWeather(s.lat, s.lon, s.date, n.grid[0]?.ms ?? null);
+  const cloudAt = useMemo(() => (weather.status === 'ok' && weather.data ? cloudLookup(weather.data) : undefined), [weather]);
+  const scope = useMemo(() => ({ aperture: +s.ap || 203, focal: +s.fl || 1200, eyepieces: parseEyepieces(s.eps), afov: +s.afov || 52 }), [s.ap, s.fl, s.eps, s.afov]);
+  const results = useMemo(
+    () => (catalog ? evaluate(n, catalog, { bortle: sky.bortle, sqm: sky.sqm, minAlt: +s.minAlt, scope, cloudAt }) : []),
+    [n, catalog, sky.bortle, sky.sqm, s.minAlt, scope, cloudAt],
+  );
+  return { n, est, sky, weather, cloudAt, results, scope };
+}

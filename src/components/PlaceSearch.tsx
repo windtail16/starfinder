@@ -1,0 +1,79 @@
+import { useRef, useState } from 'react';
+import { parseCoords, searchPlaces, shortName, nearestName } from '../lib/places';
+import { pickSite } from '../actions';
+import type { Place } from '../lib/types';
+
+/** 지역 이름 검색 + 지도 링크·좌표 붙여넣기 + 내 위치 */
+export function PlaceSearch({ idPrefix = 'p', autoFocus = false }: { idPrefix?: string; autoFocus?: boolean }) {
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(false);
+  const [idx, setIdx] = useState(0);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const listRef = useRef<HTMLUListElement>(null);
+  const c = parseCoords(q);
+  const items: Place[] = c ? [{ label: `좌표로 이동: ${c.lat}, ${c.lon}`, lat: c.lat, lon: c.lon, kind: 9, key: '' }] : q.trim() ? searchPlaces(q) : [];
+
+  const choose = (p?: Place) => {
+    if (!p) return;
+    setQ(''); setOpen(false);
+    pickSite(p.lat, p.lon, p.kind === 9 ? nearestName(p.lat, p.lon) : shortName(p));
+  };
+  const locate = () => {
+    setMsg('');
+    const fail = (why: string) => setMsg(`${why}지도 앱(네이버·카카오·구글)에서 내 위치를 연 뒤 공유 링크나 좌표를 검색창에 붙여 넣거나, 지역 이름으로 찾아 주세요.`);
+    if (!navigator.geolocation) return fail('이 브라우저는 위치 확인을 지원하지 않아요. ');
+    setBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        setBusy(false);
+        const { latitude: la, longitude: lo } = pos.coords;
+        const nm = nearestName(la, lo);
+        pickSite(la, lo, nm ? `내 위치 (${nm})` : '내 위치');
+      },
+      err => { setBusy(false); fail(err.code === 1 ? '위치 권한이 거부됐어요. ' : '위치를 가져오지 못했어요. '); },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 },
+    );
+  };
+  const listId = `${idPrefix}-list`;
+  return (
+    <>
+      <div className="combo">
+        <button className="locbtn" type="button" onClick={locate} aria-busy={busy} aria-label="내 위치로 설정" title="내 위치로 설정">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor" /><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+          <span>내 위치</span>
+        </button>
+        <input
+          className="inp" type="search" autoComplete="off" role="combobox" autoFocus={autoFocus}
+          aria-expanded={open && !!q.trim()} aria-controls={listId} aria-autocomplete="list"
+          aria-activedescendant={open && items.length ? `${idPrefix}-o${idx}` : undefined}
+          aria-label="관측지 검색"
+          placeholder="예: 화천, 영양 수비면, 강남구, 도쿄"
+          value={q}
+          onChange={e => { setQ(e.target.value); setOpen(true); setIdx(0); }}
+          onBlur={() => setTimeout(() => setOpen(false), 120)}
+          onKeyDown={e => {
+            if (!open || !items.length) return;
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault();
+              const n = (idx + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+              setIdx(n);
+              listRef.current?.children[n]?.scrollIntoView({ block: 'nearest' });
+            } else if (e.key === 'Enter') { e.preventDefault(); choose(items[idx]); }
+            else if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); }
+          }}
+        />
+        {open && q.trim() && (
+          <ul className="plist" id={listId} role="listbox" ref={listRef}>
+            {items.length ? items.map((p, i) => (
+              <li key={p.label + i} id={`${idPrefix}-o${i}`} role="option" aria-selected={i === idx} onMouseDown={e => { e.preventDefault(); choose(p); }}>
+                <span>{p.label}</span><small>{['읍·면·동', '시·군·구', '해외 도시'][p.kind] ?? '좌표'}</small>
+              </li>
+            )) : <li aria-disabled="true"><span className="mute">찾는 지역이 없어요. 지구본을 누르거나, 지도 앱의 좌표(예: 37.76, 126.78)나 구글·네이버·카카오 지도 링크를 붙여 넣어 보세요.</span></li>}
+          </ul>
+        )}
+      </div>
+      {msg && <p className="small" role="status" style={{ margin: '6px 0 0', color: '#ffd2c9' }}>{msg}</p>}
+    </>
+  );
+}

@@ -1,0 +1,72 @@
+import { useState } from 'react';
+import { RANK, TYPE_KO, dispName, fmtTime, subName } from '../lib/format';
+import { useStore } from '../store';
+import { Ic } from './Icons';
+import { Lv, CloudTag } from './common';
+import { Detail } from './Detail';
+import type { EvalResult, Night, ObjType, Cloud } from '../lib/types';
+
+const ORDER: ('all' | ObjType)[] = ['all', 'moon', 'planet', 'open', 'globular', 'nebula', 'planetary', 'galaxy', 'double', 'star'];
+
+export function ObjectList({ results, n, cloudAt }: { results: EvalResult[]; n: Night; cloudAt?: (ms: number) => Cloud | null }) {
+  const s = useStore();
+  const [sheet, setSheet] = useState(false);
+  const counts: Record<string, number> = {};
+  results.forEach(r => { if (r.cls !== 'none') counts[r.o.t] = (counts[r.o.t] || 0) + 1; });
+  const types = ORDER.filter(t => t === 'all' || counts[t]);
+  const typeF = types.includes(s.typeF) ? s.typeF : 'all';
+  const q = s.q.trim().toLowerCase().replace(/\s+/g, '');
+  let list = results.filter(r => RANK[r.cls] >= RANK[s.lvF] && (typeF === 'all' || r.o.t === typeF));
+  if (q) list = list.filter(r => [r.o.id, r.o.name, r.o.en, r.o.alt].filter(Boolean).join('|').toLowerCase().replace(/\s+/g, '').includes(q));
+  const by = { rec: (a: EvalResult, b: EvalResult) => b.rec - a.rec, time: (a: EvalResult, b: EvalResult) => a.best.ms - b.best.ms, alt: (a: EvalResult, b: EvalResult) => b.best.alt - a.best.alt, mag: (a: EvalResult, b: EvalResult) => a.o.mag - b.o.mag }[s.sortF];
+  list = [...list].sort(by);
+  const nOn = +(typeF !== 'all') + +(s.lvF !== 'hard') + +(s.sortF !== 'rec');
+  const sel = s.selId ? results.find(r => r.o.id === s.selId) ?? null : null;
+  const tz = n.tzMin;
+  const pickRow = (id: string) => { s.set({ selId: id }); if (window.innerWidth <= 980) document.getElementById('detail')?.scrollIntoView({ block: 'start' }); };
+  return (
+    <section className="band" style={{ paddingTop: 0 }}>
+      <div className="wrap">
+        <h2 style={{ fontSize: 26 }}>오늘 밤 보이는 모든 천체</h2>
+        <div className="fbar">
+          <div className="fsearch">
+            <input className="inp" type="search" placeholder="이름·번호 검색 (예: 목성, M13)" value={s.q} onChange={e => s.set({ q: e.target.value })} />
+            <button className="chip fbtn" aria-expanded={sheet} onClick={() => setSheet(true)}>필터{nOn ? ` · ${nOn}` : ''}</button>
+          </div>
+          <div className={`fpanel${sheet ? ' open' : ''}`} role="group" aria-label="목록 필터">
+            <div className="shead"><b>필터</b><button className="chip" onClick={() => setSheet(false)}>적용</button></div>
+            <div className="filters">
+              {types.map(t => <button key={t} className="chip" aria-pressed={t === typeF} onClick={() => s.set({ typeF: t })}>{t === 'all' ? '전체' : `${TYPE_KO[t]} ${counts[t]}`}</button>)}
+            </div>
+            <div className="fsel">
+              <select className="inp" aria-label="난이도 범위" value={s.lvF} onChange={e => s.set({ lvF: e.target.value as EvalResult['cls'] })}><option value="hard">어려움까지 보기</option><option value="medium">보통까지 보기</option><option value="easy">쉬운 것만</option><option value="none">못 보는 것도 보기</option></select>
+              <select className="inp" aria-label="정렬" value={s.sortF} onChange={e => s.set({ sortF: e.target.value as typeof s.sortF })}><option value="rec">추천순</option><option value="time">가장 좋은 시각순</option><option value="alt">고도 높은 순</option><option value="mag">밝은 순</option></select>
+              <button className="chip" onClick={() => s.set({ typeF: 'all', lvF: 'hard', sortF: 'rec' })}>초기화</button>
+            </div>
+          </div>
+          {sheet && <div className="scrim" onClick={() => setSheet(false)} />}
+        </div>
+        <div className="lst">
+          <div style={{ overflowX: 'auto' }}>
+            <table className="tbl">
+              <thead><tr><th>천체</th><th>난이도</th><th className="num">가장 좋은 때</th><th className="num hide-s">고도·방향</th><th className="num hide-s">밝기</th></tr></thead>
+              <tbody>
+                {list.map(r => (
+                  <tr key={r.o.id} className={r.o.id === s.selId ? 'sel' : ''} onClick={() => pickRow(r.o.id)}>
+                    <td><div className="nm"><Ic t={r.o.t} /><div>{dispName(r.o)}<small>{TYPE_KO[r.o.t]}{subName(r.o) ? ' · ' + subName(r.o) : ''}</small></div></div></td>
+                    <td><Lv c={r.cls} /></td>
+                    <td className="num">{fmtTime(r.best.ms, tz)}<CloudTag v={r.best.cloud} /><small>{fmtTime(r.first, tz)}–{fmtTime(r.last, tz)}</small></td>
+                    <td className="num hide-s">{Math.round(r.best.alt)}° {r.dir}</td>
+                    <td className="num hide-s">{r.o.t === 'moon' ? '–' : r.o.mag.toFixed(1) + '등급'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="small mute">{list.length ? `${list.length}개 표시 · 시각 아래 작은 글씨는 고도 ${s.minAlt}° 이상으로 보이는 시간대` : '조건에 맞는 천체가 없어요.'}</p>
+          </div>
+          <Detail r={sel} n={n} minAlt={+s.minAlt} cloudAt={cloudAt} />
+        </div>
+      </div>
+    </section>
+  );
+}

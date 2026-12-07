@@ -1,0 +1,390 @@
+/* WebGL 지구본: 위성 사진/밤 불빛/광해 지도, 실제 별·은하수 배경, 국내 경계·지명 */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { mesh as topoMesh } from 'topojson-client';
+import { PRESETS, getPlaces } from './places';
+
+const RAD = Math.PI / 180;
+export const ll2v = (lat: number, lon: number, r = 1) => {
+  const ph = (lon + 180) * RAD, th = (90 - lat) * RAD;
+  return new THREE.Vector3(-Math.cos(ph) * Math.sin(th) * r, Math.cos(th) * r, Math.sin(ph) * Math.sin(th) * r);
+};
+const v2ll = (p: THREE.Vector3): [number, number] => {
+  const n = p.clone().normalize();
+  let lon = Math.atan2(n.z, -n.x) / RAD - 180;
+  if (lon < -180) lon += 360;
+  return [Math.asin(n.y) / RAD, lon];
+};
+
+export type GlobeMode = 'day' | 'night' | 'lp';
+export interface GlobeOptions {
+  host: HTMLElement;
+  labels: HTMLElement;
+  names: HTMLElement;
+  onPick: (lat: number, lon: number, preset: string | null) => void;
+  onLoaded: () => void;
+  onLost: () => void;
+  /** 지구 중심을 왼쪽으로 옮길 픽셀 (오른쪽 패널을 피하기 위해) */
+  viewOffset: () => number;
+  start: { lat: number; lon: number };
+}
+
+const EARTH_FRAG = `uniform sampler2D dayTex; uniform sampler2D nightTex; uniform sampler2D nightHi; uniform vec4 hiRect; uniform vec3 sunDir; uniform float mode; uniform sampler2D lpWorld; uniform sampler2D lpEA; uniform float lpOn;
+varying vec2 vUv; varying vec3 vN; varying vec3 vNV; varying vec3 vV;
+vec2 hiUv(){ return vec2((vUv.x - hiRect.x) / (hiRect.z - hiRect.x), (vUv.y - hiRect.y) / (hiRect.w - hiRect.y)); }
+bool inHi(){ return vUv.x > hiRect.x && vUv.x < hiRect.z && vUv.y > hiRect.y && vUv.y < hiRect.w; }
+void main(){
+  vec3 dayC = texture2D(dayTex, vUv).rgb;
+  float rim = pow(1.0 - max(dot(normalize(vNV), normalize(vV)), 0.0), 3.0);
+  if (mode > 1.5) {
+    float g = dot(dayC, vec3(0.3, 0.55, 0.15));
+    vec3 base = mix(vec3(g), dayC, 0.35) * 0.42;
+    vec4 c = vec4(0.0);
+    if (lpOn > 0.5) c = inHi() ? texture2D(lpEA, hiUv()) : texture2D(lpWorld, vUv);
+    gl_FragColor = vec4(mix(base, c.rgb, c.a * 0.78) + vec3(0.25, 0.45, 0.9) * rim * 0.35, 1.0); return;
+  }
+  if (mode < 0.5) {
+    float shade = 0.82 + 0.25 * max(dot(normalize(vNV), normalize(vV)), 0.0);
+    gl_FragColor = vec4(dayC * shade + vec3(0.25, 0.45, 0.9) * rim * 0.5, 1.0); return;
+  }
+  vec3 night = inHi() ? texture2D(nightHi, hiUv()).rgb : texture2D(nightTex, vUv).rgb;
+  float d = dot(normalize(vN), normalize(sunDir));
+  float k = smoothstep(-0.12, 0.18, d);
+  vec3 day = dayC * (0.35 + 0.75 * max(d, 0.0));
+  night = pow(night, vec3(1.3)) * vec3(1.7, 1.4, 1.0) + dayC * 0.10 + vec3(0.004, 0.008, 0.02);
+  gl_FragColor = vec4(mix(night, day, k) + vec3(0.25, 0.45, 0.9) * rim * (0.15 + 0.6 * k), 1.0);
+}`;
+const EARTH_VERT = 'varying vec2 vUv; varying vec3 vN; varying vec3 vNV; varying vec3 vV; void main(){ vUv=uv; vN=normalize(normal); vNV=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.0); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }';
+// 은하수 사진(은하 좌표)을 적도 좌표 방향에 맞춰 그림
+const MW_FRAG = `uniform sampler2D map; varying vec3 vP;
+void main(){
+  vec3 n = normalize(vP);
+  float dec = asin(clamp(n.y, -1.0, 1.0));
+  float ra = atan(n.z, -n.x) - 3.14159265;
+  vec3 e = vec3(cos(dec) * cos(ra), cos(dec) * sin(ra), sin(dec));
+  vec3 g = vec3(dot(vec3(-0.0548755604, -0.8734370902, -0.4838350155), e), dot(vec3(0.4941094279, -0.4448296300, 0.7469822445), e), dot(vec3(-0.8676661490, -0.1980763734, 0.4559837762), e));
+  float l = atan(g.y, g.x), b = asin(clamp(g.z, -1.0, 1.0));
+  gl_FragColor = vec4(texture2D(map, vec2(fract(0.5 - l / 6.2831853), 0.5 - b / 3.14159265)).rgb, 1.0);
+}`;
+
+type NameLabel = { text: string; tier: number; v: THREE.Vector3; n: THREE.Vector3; el: HTMLSpanElement; w: number };
+type PresetLabel = { name: string; el: HTMLSpanElement; v: THREE.Vector3; sx: number; sy: number };
+
+export class GlobeView {
+  private o: GlobeOptions;
+  private renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(35, 1, 0.01, 200);
+  private controls: OrbitControls;
+  private loader = new THREE.TextureLoader();
+  private uni: Record<string, THREE.IUniform>;
+  private earth: THREE.Mesh;
+  private skyGroup = new THREE.Group();
+  private marker: THREE.Sprite;
+  private borderMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22 });
+  private sidoMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
+  private sggMat = new THREE.LineBasicMaterial({ color: 0xc5b6ff, transparent: true, opacity: 0 });
+  private names: NameLabel[] = [];
+  private presets: PresetLabel[] = [];
+  private dirty = true;
+  private visible = true;
+  private lost = false;
+  private big: boolean;
+  private up = { day: false, night: false };
+  private fly: { t0: number; a: THREE.Vector3; b: THREE.Vector3; da: number; db: number } | null = null;
+  private pending = 3;
+  private raf = 0;
+  private ro: ResizeObserver;
+  private io: IntersectionObserver;
+  private downAt: [number, number] | null = null;
+  site = '';
+
+  constructor(o: GlobeOptions) {
+    this.o = o;
+    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    if (!this.renderer.getContext()) throw new Error('webgl');
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    o.host.appendChild(this.renderer.domElement);
+    let lowGfx = false;
+    try { lowGfx = sessionStorage.getItem('starfinder-lowgfx') === '1'; } catch { /* 저장소 없음 */ }
+    const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
+    this.big = !lowGfx && this.renderer.capabilities.maxTextureSize >= 8192 && mem >= 4;
+
+    // 우주 배경
+    this.scene.add(this.skyGroup);
+    const mwTex = this.tex('/tex/milkyway.jpg');
+    mwTex.minFilter = THREE.LinearFilter; mwTex.generateMipmaps = false;
+    this.skyGroup.add(new THREE.Mesh(new THREE.SphereGeometry(80, 64, 32), new THREE.ShaderMaterial({
+      uniforms: { map: { value: mwTex } }, side: THREE.BackSide, depthWrite: false,
+      vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: MW_FRAG,
+    })));
+    this.loadStars();
+
+    // 지구
+    this.uni = {
+      dayTex: { value: this.tex('/tex/earth-day.jpg') },
+      nightTex: { value: this.tex('/tex/earth-night.jpg') },
+      nightHi: { value: this.tex('/tex/night-eastasia.jpg') },
+      hiRect: { value: new THREE.Vector4(290 / 360, 110 / 180, 330 / 360, 140 / 180) },
+      sunDir: { value: new THREE.Vector3(1, 0, 0) },
+      mode: { value: 0 }, lpWorld: { value: null }, lpEA: { value: null }, lpOn: { value: 0 },
+    };
+    this.earth = new THREE.Mesh(new THREE.SphereGeometry(1, 160, 80), new THREE.ShaderMaterial({ uniforms: this.uni, vertexShader: EARTH_VERT, fragmentShader: EARTH_FRAG }));
+    this.scene.add(this.earth);
+    this.scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.03, 64, 32), new THREE.ShaderMaterial({
+      vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.0); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }',
+      fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float i = pow(max(0.55 - dot(vN, vV), 0.0), 3.0); gl_FragColor = vec4(0.3, 0.55, 1.0, 1.0) * i * 3.0; }',
+      side: THREE.BackSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false,
+    })));
+    this.loadBorders();
+
+    // 관측지 마커 (화면에서 늘 같은 크기)
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d')!;
+    x.beginPath(); x.arc(32, 32, 27, 0, 7); x.strokeStyle = 'rgba(255,122,102,.85)'; x.lineWidth = 4; x.stroke();
+    x.beginPath(); x.arc(32, 32, 11, 0, 7); x.fillStyle = '#ff7a66'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke();
+    this.marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true, sizeAttenuation: false }));
+    this.marker.renderOrder = 10;
+    this.scene.add(this.marker);
+
+    this.presets = PRESETS.map(p => {
+      const el = document.createElement('span'); el.className = 'glab'; el.textContent = p.n; el.hidden = true; o.labels.appendChild(el);
+      return { name: p.n, el, v: ll2v(p.lat, p.lon, 1.002), sx: -1e4, sy: -1e4 };
+    });
+
+    // 조작
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    Object.assign(this.controls, { enablePan: false, enableDamping: true, dampingFactor: 0.08, minDistance: 1.06, maxDistance: 7, zoomSpeed: 0.8 });
+    this.camera.position.copy(ll2v(o.start.lat - 6, o.start.lon, 4.3));
+    this.controls.addEventListener('change', () => { this.dirty = true; });
+    const el = this.renderer.domElement;
+    el.addEventListener('pointerdown', this.onDown);
+    el.addEventListener('pointerup', this.onUp);
+    el.addEventListener('webglcontextlost', this.onLost);
+
+    this.ro = new ResizeObserver(() => this.resize());
+    this.ro.observe(o.host);
+    this.io = new IntersectionObserver(es => { this.visible = es[0].isIntersecting; });
+    this.io.observe(o.host);
+    window.addEventListener('resize', this.resize);
+    this.resize();
+    this.frame();
+  }
+
+  private tex(url: string) {
+    const t = this.loader.load(url, () => { if (--this.pending <= 0) this.o.onLoaded(); this.dirty = true; });
+    t.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+    return t;
+  }
+
+  private async loadStars() {
+    try {
+      const list: [number, number, number, number][] = await fetch('/data/stars.json').then(r => r.json());
+      const pos = new Float32Array(list.length * 3), col = new Float32Array(list.length * 3), size = new Float32Array(list.length);
+      const bvRGB = (bv: number) => {
+        const t = Math.max(-0.4, Math.min(2.0, bv));
+        return t < 0 ? [0.62, 0.72, 1] : t < 0.4 ? [0.8 + t * 0.5, 0.85 + t * 0.3, 1] : t < 0.8 ? [1, 0.96 - (t - 0.4) * 0.2, 0.9 - (t - 0.4) * 0.6] : t < 1.4 ? [1, 0.88 - (t - 0.8) * 0.35, 0.66 - (t - 0.8) * 0.5] : [1, 0.66, 0.38];
+      };
+      list.forEach(([ra, dec, mag, bv], i) => {
+        const v = ll2v(dec, ra > 180 ? ra - 360 : ra, 70);
+        pos.set([v.x, v.y, v.z], i * 3); col.set(bvRGB(bv), i * 3); size[i] = Math.max(1.3, (6.6 - mag) * 1.15);
+      });
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      geo.setAttribute('size', new THREE.BufferAttribute(size, 1));
+      this.skyGroup.add(new THREE.Points(geo, new THREE.ShaderMaterial({
+        uniforms: { pr: { value: this.renderer.getPixelRatio() } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: 'attribute float size; attribute vec3 color; varying vec3 vC; varying float vS; uniform float pr; void main(){ vC = color; vS = size; gl_PointSize = size * pr; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'varying vec3 vC; varying float vS; void main(){ vec2 d = gl_PointCoord - 0.5; float a = smoothstep(1.0, 0.0, length(d) * 2.0); a = pow(a, 1.6) * clamp(vS / 4.0, 0.35, 1.0); gl_FragColor = vec4(vC * a, a); }',
+      })));
+      this.dirty = true;
+    } catch { /* 별 없이도 동작 */ }
+  }
+
+  private async loadBorders() {
+    const seg = (coords: number[][][], r: number, skip?: (lo: number, la: number) => boolean) => {
+      const pts: THREE.Vector3[] = [];
+      for (const line of coords) for (let i = 1; i < line.length; i++) {
+        const [lo0, la0] = line[i - 1], [lo1, la1] = line[i];
+        if (skip && skip((lo0 + lo1) / 2, (la0 + la1) / 2)) continue;
+        pts.push(ll2v(la0, lo0, r), ll2v(la1, lo1, r));
+      }
+      return new THREE.BufferGeometry().setFromPoints(pts);
+    };
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const w: any = await fetch('/data/world.json').then(r => r.json());
+      // 남한 해안선은 더 정밀한 국내 자료로 대체
+      const inSK = (lo: number, la: number) => lo > 124.4 && lo < 131.2 && la > 32.8 && la < 37.75 + (lo - 126.1) * 0.37 - 0.08;
+      this.scene.add(new THREE.LineSegments(seg(topoMesh(w, w.objects.countries).coordinates as number[][][], 1.0012, inSK), this.borderMat));
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const t: any = await fetch('/data/sgg.json').then(r => r.json());
+      const o = t.objects[Object.keys(t.objects)[0]];
+      type F = { properties?: { sido?: string } | null };
+      const sidoOf = (g: F) => g.properties?.sido;
+      this.scene.add(new THREE.LineSegments(seg(topoMesh(t, o, (a: F, b: F) => a === b || sidoOf(a) !== sidoOf(b)).coordinates as number[][][], 1.0014), this.sidoMat));
+      this.scene.add(new THREE.LineSegments(seg(topoMesh(t, o, (a: F, b: F) => a !== b && sidoOf(a) === sidoOf(b)).coordinates as number[][][], 1.0013), this.sggMat));
+      this.dirty = true;
+    } catch { /* 경계선 없이도 동작 */ }
+  }
+
+  /** 지명 사전이 준비되면 시·도/시·군/구 이름표 만들기 */
+  buildNames() {
+    if (this.names.length) return;
+    const SIDO_NAME: Record<string, string> = { 서울: '서울', 부산: '부산', 대구: '대구', 인천: '인천', 광주: '광주', 대전: '대전', 울산: '울산', 세종: '세종', 경기: '경기도', 강원: '강원도', 충북: '충청북도', 충남: '충청남도', 전북: '전라북도', 전남: '전라남도', 경북: '경상북도', 경남: '경상남도', 제주: '제주도' };
+    const METRO = new Set(['서울', '부산', '대구', '인천', '광주', '대전', '울산']);
+    const metroPos: Record<string, [number, number]> = { 서울: [37.5665, 126.978], 부산: [35.1796, 129.0756], 대구: [35.8714, 128.6014], 인천: [37.4563, 126.7052], 광주: [35.1595, 126.8526], 대전: [36.3504, 127.3845], 울산: [35.5384, 129.3114], 세종: [36.48, 127.289] };
+    const sg = getPlaces().filter(p => p.kind === 1);
+    const acc: Record<string, [number, number, number]> = {};
+    const raw: { text: string; lat: number; lon: number; tier: number }[] = [];
+    for (const p of sg) {
+      const t = p.label.split(' '), sido = t[0];
+      if (t.length === 2 && !METRO.has(sido)) { const a = (acc[sido] ??= [0, 0, 0]); a[0] += p.lat; a[1] += p.lon; a[2]++; }
+      if (sido === '세종') continue;
+      const parentCity = t.length === 2 && sg.some(q => q.label.startsWith(p.label + ' '));
+      if (parentCity || (t.length === 2 && !METRO.has(sido))) raw.push({ text: t[t.length - 1], lat: p.lat, lon: p.lon, tier: 1 });
+      else if (t.length === 3 || METRO.has(sido)) raw.push({ text: t[t.length - 1], lat: p.lat, lon: p.lon, tier: 2 });
+    }
+    for (const k in SIDO_NAME) {
+      const pos = metroPos[k] ?? (acc[k] && [acc[k][0] / acc[k][2], acc[k][1] / acc[k][2]]);
+      if (pos) raw.push({ text: SIDO_NAME[k], lat: pos[0], lon: pos[1], tier: 0 });
+    }
+    raw.sort((a, b) => a.tier - b.tier);
+    this.names = raw.map(r => {
+      const v = ll2v(r.lat, r.lon, 1.002);
+      const el = document.createElement('span');
+      el.className = 'gname t' + r.tier; el.textContent = r.text; el.hidden = true;
+      this.o.names.appendChild(el);
+      return { text: r.text, tier: r.tier, v, n: v.clone().normalize(), el, w: r.text.length * (r.tier === 0 ? 14 : r.tier === 1 ? 12 : 11) + 6 };
+    });
+    this.dirty = true;
+  }
+
+  private onDown = (e: PointerEvent) => { this.downAt = [e.clientX, e.clientY]; this.fly = null; };
+  private onUp = (e: PointerEvent) => {
+    if (!this.downAt || Math.hypot(e.clientX - this.downAt[0], e.clientY - this.downAt[1]) > 6) return;
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const cx = e.clientX - r.left, cy = e.clientY - r.top;
+    const near = this.presets.find(L => !L.el.hidden && Math.hypot(L.sx - cx, L.sy - cy) < 14);
+    if (near) { const p = PRESETS.find(q => q.n === near.name)!; this.focus(p.lat, p.lon, true); this.o.onPick(p.lat, p.lon, p.n); return; }
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2((cx / r.width) * 2 - 1, -(cy / r.height) * 2 + 1), this.camera);
+    const hit = ray.intersectObject(this.earth)[0];
+    if (hit) { const [la, lo] = v2ll(hit.point); this.focus(la, lo, false); this.o.onPick(la, lo, null); }
+  };
+  private onLost = (e: Event) => {
+    e.preventDefault(); this.lost = true;
+    try { sessionStorage.setItem('starfinder-lowgfx', '1'); } catch { /* 무시 */ }
+    this.o.onLost();
+  };
+
+  resize = () => {
+    this.dirty = true;
+    const w = this.o.host.clientWidth, h = this.o.host.clientHeight;
+    if (!w) return;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    const off = this.o.viewOffset();
+    if (off) this.camera.setViewOffset(w, h, off, 0, w, h); else this.camera.clearViewOffset();
+    this.camera.updateProjectionMatrix();
+  };
+
+  private upgrade(key: 'day' | 'night', url: string) {
+    if (!this.big || this.up[key] || this.lost) return;
+    this.up[key] = true;
+    this.loader.load(url, t => {
+      if (this.lost) { t.dispose(); return; }
+      t.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+      const u = key === 'day' ? this.uni.dayTex : this.uni.nightTex;
+      (u.value as THREE.Texture).dispose(); u.value = t; this.dirty = true;
+    });
+  }
+
+  /** 끌기 후 남은 관성 회전 제거 */
+  private killInertia() {
+    const keep = this.camera.position.clone();
+    this.controls.enableDamping = false; this.controls.update(); this.controls.enableDamping = true;
+    this.camera.position.copy(keep); this.controls.update();
+  }
+
+  private frame = () => {
+    this.raf = requestAnimationFrame(this.frame);
+    if (!this.visible || this.lost) return;
+    const cam = this.camera, dist = cam.position.length();
+    if (dist < 2.0) { this.upgrade('day', '/tex/earth-day-8k.jpg'); if ((this.uni.mode.value as number) === 1) this.upgrade('night', '/tex/earth-night-8k.jpg'); }
+    this.controls.rotateSpeed = Math.min(1, Math.max(0.05, (dist - 1) * 0.55));
+    if (this.fly) {
+      const f = this.fly, t = Math.min(1, (performance.now() - f.t0) / 1200), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      cam.position.copy(f.a.clone().lerp(f.b, e).normalize().multiplyScalar(f.da + (f.db - f.da) * e));
+      cam.lookAt(0, 0, 0);
+      if (t >= 1) { this.fly = null; this.killInertia(); }
+      this.dirty = true;
+    } else if (this.controls.update()) this.dirty = true;
+    if (!this.dirty) return;
+    this.dirty = false;
+
+    const w = this.o.host.clientWidth, h = this.o.host.clientHeight;
+    this.marker.scale.setScalar((24 / Math.max(1, h)) * Math.tan((cam.fov * Math.PI) / 360) * 2);
+    this.borderMat.opacity = Math.min(0.45, Math.max(0.08, 0.6 - dist * 0.12));
+    this.sidoMat.opacity = Math.max(0, Math.min(0.55, (2.4 - dist) * 0.6));
+    this.sggMat.opacity = Math.max(0, Math.min(0.35, (1.5 - dist) * 1.2));
+    const camDir = cam.position.clone().normalize();
+    this.marker.visible = this.marker.position.clone().normalize().dot(camDir) > 0.05;
+
+    // 이름표 배치 (겹치면 숨김)
+    const taken: number[][] = [];
+    const free = (x: number, y: number, bw: number, bh: number) => {
+      for (const r of taken) if (x < r[0] + r[2] && x + bw > r[0] && y < r[1] + r[3] && y + bh > r[1]) return false;
+      taken.push([x, y, bw, bh]); return true;
+    };
+    const tmp = new THREE.Vector3();
+    const toScreen = (v: THREE.Vector3) => { tmp.copy(v).project(cam); return [((tmp.x + 1) / 2) * w, ((1 - tmp.y) / 2) * h]; };
+    if (this.marker.visible) { const [mx, my] = toScreen(this.marker.position); taken.push([mx - 14, my - 14, 28, 28]); }
+    for (const L of this.presets) {
+      if (dist >= 2.1 || L.v.clone().normalize().dot(camDir) < 0.15 || L.name === this.site) { L.el.hidden = true; L.sx = -1e4; continue; }
+      const [px, py] = toScreen(L.v);
+      L.sx = px; L.sy = py;
+      if (!free(px - 6, py - 8, L.name.length * 11 + 12, 16)) { L.el.hidden = true; continue; }
+      L.el.hidden = false; L.el.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`;
+    }
+    const tierOn = [dist < 2.7 && dist > 1.32, dist < 1.62, dist < 1.24];
+    for (const n of this.names) {
+      if (!tierOn[n.tier] || n.n.dot(camDir) < 0.2) { n.el.hidden = true; continue; }
+      const [cx, cy] = toScreen(n.v);
+      const px = cx - n.w / 2, py = cy - 8;
+      if (px < 4 || py < 4 || px + n.w > w - 4 || py > h - 36 || !free(px, py, n.w, 16)) { n.el.hidden = true; continue; }
+      n.el.hidden = false; n.el.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`;
+    }
+    this.renderer.render(this.scene, cam);
+  };
+
+  setMode(m: GlobeMode) { this.uni.mode.value = m === 'night' ? 1 : m === 'lp' ? 2 : 0; this.dirty = true; }
+  setSky(ea: HTMLCanvasElement, w: HTMLCanvasElement) {
+    const mk = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.anisotropy = this.renderer.capabilities.getMaxAnisotropy(); return t; };
+    this.uni.lpEA.value = mk(ea); this.uni.lpWorld.value = mk(w); this.uni.lpOn.value = 1; this.dirty = true;
+  }
+  setSite(lat: number, lon: number, name: string) { this.marker.position.copy(ll2v(lat, lon, 1.004)); this.site = name; this.dirty = true; }
+  /** 관측 시각의 태양 직하점과 항성시로 밤낮 경계·하늘 배치 맞추기 */
+  setTime(subLat: number, subLon: number, gastHours: number) {
+    (this.uni.sunDir.value as THREE.Vector3).copy(ll2v(subLat, subLon));
+    this.skyGroup.rotation.y = -gastHours * 15 * RAD;
+    this.dirty = true;
+  }
+  focus(lat: number, lon: number, close: boolean) {
+    this.killInertia();
+    const da = this.camera.position.length();
+    this.fly = { t0: performance.now(), a: this.camera.position.clone().normalize(), b: ll2v(lat, lon).normalize(), da, db: close ? Math.min(da, 1.35) : da };
+    this.dirty = true;
+  }
+  dispose() {
+    cancelAnimationFrame(this.raf);
+    this.ro.disconnect(); this.io.disconnect();
+    window.removeEventListener('resize', this.resize);
+    this.controls.dispose();
+    this.renderer.dispose();
+    this.renderer.domElement.remove();
+    this.o.labels.innerHTML = ''; this.o.names.innerHTML = '';
+  }
+}
