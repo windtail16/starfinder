@@ -185,3 +185,6 @@ html.sheet .redfab{display:none}
 @keyframes sk{0%{background-position:100% 0}100%{background-position:-100% 0}}
 .skCard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---- 오프라인 표시 ---- */
+.offline{position:sticky;top:0;z-index:70;background:#3a1f2a;color:#ffd2c9;border-bottom:1px solid #6b2f2a;padding:10px max(5vw,16px);font-size:14px;text-align:center}

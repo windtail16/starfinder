@@ -1,0 +1,61 @@
+import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { parseCoords, searchPlaces, nearestName, loadPlaces, shortName } from '../places';
+import { sqmToBortle } from '../lightPollution';
+
+beforeAll(async () => {
+  const json = readFileSync('public/data/places.json', 'utf8');
+  vi.stubGlobal('fetch', async () => ({ json: async () => JSON.parse(json) }));
+  await loadPlaces();
+});
+
+describe('parseCoords: 좌표·지도 링크', () => {
+  it('그냥 좌표', () => {
+    expect(parseCoords('37.76, 126.78')).toEqual({ lat: 37.76, lon: 126.78 });
+    expect(parseCoords('37.76 126.78')).toEqual({ lat: 37.76, lon: 126.78 });
+  });
+  it('구글 지도 링크', () => {
+    expect(parseCoords('https://www.google.com/maps/place/x/@36.70,129.27,12z')).toEqual({ lat: 36.7, lon: 129.27 });
+  });
+  it('카카오맵 링크', () => {
+    expect(parseCoords('https://map.kakao.com/link/map/천문대,37.88,127.73')).toEqual({ lat: 37.88, lon: 127.73 });
+  });
+  it('네이버지도 링크 (웹 메르카토르 미터 좌표)', () => {
+    const c = parseCoords('https://map.naver.com/p?c=14135600.5,4544000.2,15,0,0,0,dh')!;
+    expect(c.lat).toBeCloseTo(37.7, 1);
+    expect(c.lon).toBeCloseTo(126.98, 1);
+  });
+  it('범위를 벗어난 값이나 일반 글자는 null', () => {
+    expect(parseCoords('120, 400')).toBeNull();
+    expect(parseCoords('화천')).toBeNull();
+  });
+});
+
+describe('searchPlaces / nearestName', () => {
+  it('시·군 이름이 읍·면보다 먼저', () => {
+    expect(searchPlaces('화천')[0].label).toBe('강원 화천군');
+  });
+  it('여러 단어와 옛 도 이름도 찾음', () => {
+    expect(searchPlaces('강원도 인제').some(p => p.label.startsWith('강원 인제군'))).toBe(true);
+    expect(searchPlaces('영양 수비면').some(p => p.label.includes('수비면'))).toBe(true);
+  });
+  it('해외 도시 한글 이름', () => {
+    const tokyo = searchPlaces('도쿄')[0];
+    expect(tokyo.kind).toBe(2);
+    expect(shortName(tokyo).startsWith('도쿄')).toBe(true);
+  });
+  it('가까운 지명, 바다 한가운데는 빈 문자열', () => {
+    expect(nearestName(38.07, 127.47)).toMatch(/화천군|춘천시|철원군/);
+    expect(nearestName(30, 150)).toBe('');
+  });
+});
+
+describe('sqmToBortle', () => {
+  it('경계값', () => {
+    expect(sqmToBortle(21.8)).toBe(1);
+    expect(sqmToBortle(21.1)).toBe(4);
+    expect(sqmToBortle(19.95)).toBe(6);
+    expect(sqmToBortle(18.22)).toBe(8);
+    expect(sqmToBortle(17.5)).toBe(9);
+  });
+});

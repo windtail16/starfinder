@@ -8,6 +8,7 @@ import { NightSection, weatherSummary } from './components/NightSection';
 import { Picks } from './components/Picks';
 import { ObjectList } from './components/ObjectList';
 import { GearDrawer } from './components/GearDrawer';
+import { OfflineBanner } from './components/OfflineBanner';
 
 export default function App() {
   const { catalog, skyReady, placesReady } = useStaticData();
@@ -37,6 +38,7 @@ export default function App() {
   return (
     <>
       <IconSprite />
+      <OfflineBanner />
       <header className="band hero">
         <div className="wrap top">
           <GlobePane n={n} skyReady={skyReady} placesReady={placesReady} siteLine={siteLine} />

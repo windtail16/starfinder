@@ -17,8 +17,15 @@ export const modelNames = (d: WeatherData) => Object.keys(d.models).map(k => MOD
 
 export async function fetchWeather(lat: number, lon: number, dateStr: string, signal?: AbortSignal): Promise<WeatherData> {
   const end = shiftDate(dateStr, 1);
-  const r = await fetch(`/api/weather?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&start=${dateStr}&end=${end}`, { signal });
-  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `날씨 응답 ${r.status}`);
+  let r: Response;
+  try {
+    r = await fetch(`/api/weather?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&start=${dateStr}&end=${end}`, { signal });
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    throw new Error(navigator.onLine ? '날씨 서버에 연결하지 못했어요' : '인터넷 연결이 없어 날씨를 불러오지 못했어요');
+  }
+  const isJson = (r.headers.get('content-type') || '').includes('json');
+  if (!r.ok || !isJson) throw new Error((isJson && (await r.json().catch(() => ({}))).error) || `날씨를 불러오지 못했어요 (${r.status})`);
   return r.json();
 }
 
