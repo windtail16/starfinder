@@ -96,7 +96,8 @@ details.more summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px
 .gfPresets .chip{flex:none;background:rgba(19,25,49,.85)}
 .gfPresets .row{flex-wrap:nowrap}
 .gfBot{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(5,7,18,.92) 35%)}
-.gfBot span{font-size:14px;color:#cfd6f5}
+.gfBot span{flex:1;min-width:0;font-size:14px;color:#cfd6f5}
+.gfBot .gfOk{flex:none}
 .gfOk{border:0;border-radius:12px;background:var(--acc);color:#1a0b08;font-weight:700;padding:0 20px;min-height:48px;font-size:15px;white-space:nowrap}
 html.gopen{overflow:hidden}
 html.gopen .redfab{display:none}
