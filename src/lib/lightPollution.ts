@@ -1,4 +1,5 @@
-/* 광해 추정: NASA Black Marble 밤 불빛 + 거리 감쇠(d^-2.5, 200km)로 만든 하늘 밝기 격자 (8비트: 16 + v/42.5) */
+/* 광해: D. Lorenz Light Pollution Atlas 2025(VIIRS 2025, Cinzano 모델)의 천정 하늘 밝기 격자 (8비트: 16 + v/42.5).
+   만드는 법: tools/build_sky_lorenz.py */
 type Grid = { a: Uint8Array; w: number; h: number };
 let EA: Grid | null = null, W: Grid | null = null;
 

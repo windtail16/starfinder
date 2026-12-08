@@ -75,8 +75,8 @@ export default function App() {
       <footer className="band" style={{ borderTop: '1px solid var(--line)' }}>
         <div className="wrap small mute" style={{ maxWidth: '80ch', display: 'grid', gap: 8 }}>
           <p style={{ margin: 0 }}><b style={{ color: 'var(--ink)' }}>계산 방식</b> — 해·달·행성 위치는 astronomy-engine, 딥스카이 천체는 OpenNGC 카탈로그(메시에 110개 + 밝은 NGC/IC)로 계산해요. 난이도는 하늘 밝기(광해 + 달빛), 대기 소광, 구경에 따른 한계등급과 천체 중심부 표면밝기를 비교한 <b style={{ color: 'var(--ink)' }}>근사 모델</b>이에요.</p>
-          <p style={{ margin: 0 }}>날씨는 Open-Meteo를 통해 유럽(ECMWF)·독일(ICON)·미국(GFS)·일본(JMA) 모델의 시간별 운량을 받아 평균하고, 90일보다 오래된 날짜는 ERA5 재분석 자료를 써요. 광해 수치는 NASA Black Marble 2016 위성 밤 불빛에 거리 감쇠를 적용해 추정한 값이라 실제 측정과 0.5 정도 차이 날 수 있어요.</p>
-          <p style={{ margin: 0 }}>지구본 이미지: 낮은 Solar System Scope(CC BY 4.0, NASA 자료 기반), 밤 불빛은 NASA Black Marble 2016, 은하수는 Solar System Scope(CC BY 4.0), 별 목록은 d3-celestial. 행정 경계는 vuski/admdongkor(2026.10). 날씨 데이터: Open-Meteo.com (CC BY 4.0).</p>
+          <p style={{ margin: 0 }}>날씨는 Open-Meteo를 통해 유럽(ECMWF)·독일(ICON)·미국(GFS)·일본(JMA) 모델의 시간별 운량을 받아 평균하고, 90일보다 오래된 날짜는 ERA5 재분석 자료를 써요. 광해 수치는 David Lorenz의 2025 광해 지도(NOAA VIIRS 위성 밤 불빛 → Cinzano 모델로 계산한 천정 하늘 밝기)를 쓴 모델 추정값이라 실제 측정과 차이 날 수 있어요. 보틀 등급은 이 하늘 밝기에서 환산한 참고값이에요.</p>
+          <p style={{ margin: 0 }}>지구본 이미지: 낮은 Solar System Scope(CC BY 4.0, NASA 자료 기반), 밤 불빛은 NASA Black Marble 2016, 광해 지도는 <a href="https://djlorenz.github.io/astronomy/lp/" target="_blank" rel="noopener">Light Pollution Atlas 2025 (D. Lorenz)</a>, 은하수는 Solar System Scope(CC BY 4.0), 별 목록은 d3-celestial. 행정 경계는 vuski/admdongkor(2026.10). 날씨 데이터: Open-Meteo.com (CC BY 4.0).</p>
         </div>
       </footer>
       </div>
