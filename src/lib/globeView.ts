@@ -92,6 +92,9 @@ export class GlobeView {
   private moonLine!: THREE.Line;
   private moonMat!: THREE.ShaderMaterial;
   private moonInfo = { text: '', up: false };
+  /** 달 안내 글씨: 마우스를 올렸거나(hover) 눌러서 고정했을 때(pinned)만 */
+  private moonHover = false;
+  private moonPinned = false;
   static MOON_D = 1.45;
   private marker: THREE.Sprite;
   private borderMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22 });
@@ -175,6 +178,7 @@ export class GlobeView {
     const el = this.renderer.domElement;
     el.addEventListener('pointerdown', this.onDown);
     el.addEventListener('pointerup', this.onUp);
+    el.addEventListener('pointermove', this.onMove);
     el.addEventListener('webglcontextlost', this.onLost);
 
     this.ro = new ResizeObserver(() => this.resize());
@@ -276,11 +280,31 @@ export class GlobeView {
     this.dirty = true;
   }
 
+  /** 화면 좌표(캔버스 기준)가 달 위인지 */
+  private overMoon(cx: number, cy: number) {
+    if (!this.moon?.visible || (this.moonMat.uniforms.op.value as number) < 0.5) return false;
+    const r = this.renderer.domElement;
+    const p = this.moon.position.clone().project(this.camera);
+    const mx = ((p.x + 1) / 2) * r.clientWidth, my = ((1 - p.y) / 2) * r.clientHeight;
+    // 달 반지름(px)보다 조금 넉넉하게, 최소 18px
+    const edge = this.moon.position.clone().add(new THREE.Vector3(0, 0.07, 0)).project(this.camera);
+    const rad = Math.abs(((1 - edge.y) / 2) * r.clientHeight - my);
+    return Math.hypot(cx - mx, cy - my) < Math.max(18, rad + 8);
+  }
+  private onMove = (e: PointerEvent) => {
+    if (e.pointerType !== 'mouse' || e.buttons) return;
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const h = this.overMoon(e.clientX - r.left, e.clientY - r.top);
+    if (h !== this.moonHover) { this.moonHover = h; this.renderer.domElement.style.cursor = h ? 'pointer' : ''; this.dirty = true; }
+  };
   private onDown = (e: PointerEvent) => { this.downAt = [e.clientX, e.clientY]; this.fly = null; };
   private onUp = (e: PointerEvent) => {
     if (!this.downAt || Math.hypot(e.clientX - this.downAt[0], e.clientY - this.downAt[1]) > 6) return;
     const r = this.renderer.domElement.getBoundingClientRect();
     const cx = e.clientX - r.left, cy = e.clientY - r.top;
+    // 달을 누르면 안내 글씨를 켜고/끄기 (관측지는 바꾸지 않음), 다른 곳을 누르면 끔
+    if (this.overMoon(cx, cy)) { this.moonPinned = !this.moonPinned; this.dirty = true; return; }
+    if (this.moonPinned) { this.moonPinned = false; this.dirty = true; }
     const near = this.presets.find(L => !L.el.hidden && Math.hypot(L.sx - cx, L.sy - cy) < 14);
     if (near) { const p = PRESETS.find(q => q.n === near.name)!; this.focus(p.lat, p.lon, true); this.o.onPick(p.lat, p.lon, p.n); return; }
     const ray = new THREE.Raycaster();
@@ -458,7 +482,7 @@ export class GlobeView {
       const q = new THREE.Quaternion().setFromUnitVectors(toEarth, toCam);
       (this.moonMat.uniforms.sunDir.value as THREE.Vector3).copy(this.uni.sunDir.value as THREE.Vector3).normalize().applyQuaternion(q);
     }
-    this.moonLabel.visible = op > 0.01 && !hidden;
+    this.moonLabel.visible = op > 0.01 && !hidden && (this.moonHover || this.moonPinned);
     // 글씨는 화면 안쪽으로 펼침: 달이 오른쪽이면 글씨 끝을 달에, 왼쪽이면 시작을 달에 맞춤
     if (this.moonLabel.visible) {
       // 글씨는 지구 바깥쪽으로 펼침. 보이는 영역(오른쪽 패널 제외)을 넘으면 안쪽으로
@@ -500,6 +524,7 @@ export class GlobeView {
     cancelAnimationFrame(this.raf);
     this.ro.disconnect(); this.io.disconnect();
     window.removeEventListener('resize', this.resize);
+    this.renderer.domElement.removeEventListener('pointermove', this.onMove);
     this.controls.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
