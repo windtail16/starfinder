@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# 화면 검사 결과
+test-results/
+playwright-report/

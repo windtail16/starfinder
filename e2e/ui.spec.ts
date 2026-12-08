@@ -1,0 +1,106 @@
+/* 기기별 화면 검사: 주요 화면마다 ① 글자가 버튼·칸 밖으로 넘치는지 ② 누를 수 있는 요소끼리 겹치는지
+   ③ 화면이 옆으로 밀리는지 확인하고, 화면을 찍어 결과물로 남김 */
+import { test, expect, type Page } from '@playwright/test';
+
+/** 날씨 응답 흉내(저녁 맑고 새벽 흐림) — 실제 날씨에 따라 화면이 달라지지 않게 */
+function fakeWeather() {
+  const now = Math.floor(Date.now() / 1000), start = now - (now % 3600) - 12 * 3600;
+  const time = Array.from({ length: 72 }, (_, i) => start + i * 3600);
+  const models: Record<string, Record<string, number[]>> = {};
+  for (const [k, sh] of [['ecmwf_ifs025', 5], ['icon_seamless', 0], ['gfs_seamless', -5], ['jma_seamless', 10]] as const) {
+    const tot = time.map((_, i) => Math.max(0, Math.min(100, (i % 24 < 16 ? 15 : 90) + sh)));
+    models[k] = { cloud_cover: tot, cloud_cover_low: tot.map(v => v * 0.6), cloud_cover_mid: tot.map(v => v * 0.3), cloud_cover_high: tot.map(v => v * 0.2) };
+  }
+  return { status: 'ok', source: 'forecast', time, models, temperature_2m: time.map(() => -2), dew_point_2m: time.map(() => -3.5), wind_speed_10m: time.map(() => 3) };
+}
+
+async function open(page: Page) {
+  await page.clock.install({ time: new Date('2026-12-15T21:00:00+09:00') }); // 밤 9시로 고정
+  await page.route('**/*', r => {
+    const u = r.request().url();
+    if (u.includes('/api/weather')) return r.fulfill({ json: fakeWeather() });
+    if (/fonts\.g|supabase|kakao/.test(u)) return r.abort();
+    return r.continue();
+  });
+  await page.goto('/');
+  await expect(page.locator('h1')).not.toContainText('불러오는', { timeout: 20_000 });
+  await page.clock.runFor(1500);
+}
+
+type Issue = { kind: string; what: string; detail: string };
+/** 화면 안의 문제를 찾아 목록으로 */
+async function audit(page: Page, scope = 'body'): Promise<Issue[]> {
+  return page.evaluate((scope) => {
+    const out: { kind: string; what: string; detail: string }[] = [];
+    const root = document.querySelector(scope) ?? document.body;
+    const vis = (el: Element) => {
+      const s = getComputedStyle(el), r = el.getBoundingClientRect();
+      return s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05 && r.width > 1 && r.height > 1 && !el.closest('[hidden]');
+    };
+    const name = (el: Element) => {
+      const t = (el.textContent || (el as HTMLInputElement).placeholder || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 30);
+      return `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : ''} "${t}"`;
+    };
+    // ① 글자 넘침: 버튼·칩·라벨 안의 글자가 상자보다 넓음 (말줄임표로 의도한 것은 제외)
+    for (const el of root.querySelectorAll('button, .chip, .gfOk, a.btn, .kpi, .lv, select')) {
+      if (!vis(el)) continue;
+      const s = getComputedStyle(el);
+      if (s.textOverflow === 'ellipsis' || s.overflowX === 'auto' || s.overflowX === 'scroll') continue;
+      if (el.scrollWidth > el.clientWidth + 2) out.push({ kind: '글자 넘침', what: name(el), detail: `글자 ${el.scrollWidth}px > 상자 ${el.clientWidth}px` });
+    }
+    // ② 겹침: 누를 수 있는 요소끼리. 고정(fixed·sticky) 막대 밑으로 목록이 스크롤되는 건 정상이라 같은 층끼리만 비교
+    const layer = (el: Element) => { for (let e: Element | null = el; e; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === 'fixed' || p === 'sticky') return e; } return null; };
+    const hits = [...root.querySelectorAll('button, input, select, textarea, a[href], [role="button"]')]
+      .filter(el => vis(el) && !el.closest('.redfab, .offline, .sheet, .gfTop, [aria-hidden="true"]'));
+    const box = hits.map(el => el.getBoundingClientRect());
+    for (let i = 0; i < hits.length; i++) for (let j = i + 1; j < hits.length; j++) {
+      const a = box[i], b = box[j];
+      if (hits[i].contains(hits[j]) || hits[j].contains(hits[i]) || layer(hits[i]) !== layer(hits[j])) continue;
+      const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (ox > 3 && oy > 3) out.push({ kind: '겹침', what: `${name(hits[i])} ↔ ${name(hits[j])}`, detail: `${Math.round(ox)}×${Math.round(oy)}px` });
+    }
+    // ③ 가로 스크롤
+    const sw = document.documentElement.scrollWidth, vw = window.innerWidth;
+    if (sw > vw + 1) out.push({ kind: '가로 넘침', what: '문서 전체', detail: `문서 폭 ${sw}px > 화면 ${vw}px` });
+    return out;
+  }, scope);
+}
+
+const report = (issues: Issue[]) => issues.map(i => `[${i.kind}] ${i.what} — ${i.detail}`).join('\n');
+
+test('계획 화면', async ({ page }, info) => {
+  await open(page);
+  await page.screenshot({ path: info.outputPath('plan.png'), fullPage: true });
+  expect(report(await audit(page)), '계획 화면 문제').toBe('');
+});
+
+test('지구본 크게 보기', async ({ page }, info) => {
+  await open(page);
+  const big = page.getByRole('button', { name: '크게 보기' });
+  test.skip(!(await big.isVisible()), '지구본을 그릴 수 없는 환경');
+  await big.click();
+  await page.clock.runFor(1500);
+  await page.screenshot({ path: info.outputPath('globe-big.png') });
+  expect(report(await audit(page, '.gfull, body')), '크게 보기 문제').toBe('');
+});
+
+test('현장 모드 · 기록 창', async ({ page }, info) => {
+  await open(page);
+  await page.locator('.logBtns .gfOk').click();
+  await expect(page.locator('.field')).toBeVisible();
+  await page.clock.runFor(800);
+  await page.screenshot({ path: info.outputPath('field.png') });
+  expect(report(await audit(page, '.field')), '현장 모드 문제').toBe('');
+  await page.locator('.fieldRow').first().click();
+  await page.clock.runFor(500);
+  await page.screenshot({ path: info.outputPath('field-sheet.png') });
+  expect(report(await audit(page, '.sheet')), '기록 창 문제').toBe('');
+});
+
+test('관측 기록 목록', async ({ page }, info) => {
+  await open(page);
+  await page.goto('/#/log');
+  await page.clock.runFor(800);
+  await page.screenshot({ path: info.outputPath('log.png'), fullPage: true });
+  expect(report(await audit(page)), '기록 목록 문제').toBe('');
+});

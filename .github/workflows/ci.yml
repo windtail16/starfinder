@@ -1,0 +1,39 @@
+# 올릴 때마다: 타입 검사·빌드 → 단위 테스트 → 기기별 화면 검사(아이폰 WebKit 3크기, 안드로이드, 데스크톱)
+# 결과 화면과 실패 스크린샷은 Actions 실행 페이지의 'ui-report'에서 내려받을 수 있음
+name: CI
+on:
+  push:
+  pull_request:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 타입 검사·빌드
+        run: npm run build
+      - name: 단위 테스트
+        run: npm test
+      - name: 한글 글꼴 (글자 폭을 실제 기기와 비슷하게)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+      - name: 검사용 브라우저 설치
+        run: npx playwright install --with-deps chromium webkit
+      - name: 화면 검사
+        run: npx playwright test
+      - name: 결과 올리기
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
