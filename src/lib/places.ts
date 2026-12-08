@@ -74,7 +74,35 @@ export function nearestName(lat: number, lon: number) {
     const w = p.kind === 2 ? d * 0.6 : d;
     if (w < bd) { bd = w; best = p; }
   }
-  return best && bd <= 40 ? shortName(best) + ' 부근' : '';
+  if (best && bd <= 40) return shortName(best) + ' 부근';
+  return worldName(lat, lon);
+}
+
+// ---- 해외: Natural Earth 지명(도시·1단계 행정구역). 지구본이 받아 둔 것을 쓰거나 필요할 때 받음 ----
+type WN = [string, number, number, number]; // 이름, 위도×100, 경도×100, 단계(0 행정구역, 1·2 도시)
+let WORLD: WN[] | null = null, worldP: Promise<void> | null = null;
+export const setWorldNames = (n: WN[]) => { WORLD = n; };
+export const loadWorldNames = () => (worldP ??= fetch('/data/world-admin.json').then(r => r.json()).then((d: { names: WN[] }) => { WORLD = d.names; }).catch(() => { worldP = null; }));
+function worldName(lat: number, lon: number) {
+  if (!WORLD) return '';
+  const cl = Math.cos((lat * Math.PI) / 180);
+  let city: WN | null = null, cd = 1e9, reg: WN | null = null, rd = 1e9;
+  for (const w of WORLD) {
+    const d = Math.hypot(w[1] / 100 - lat, (w[2] / 100 - lon) * cl) * 111;
+    if (w[3] === 0) { if (d < rd) { rd = d; reg = w; } } else if (d < cd) { cd = d; city = w; }
+  }
+  if (city && cd <= 50) return city[0] + ' 부근';
+  if (reg && rd <= 300) return reg[0];
+  return '';
+}
+/** 좌표를 읽기 쉬운 글자로 (지명을 못 찾을 때) */
+export const coordName = (lat: number, lon: number) => `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'} ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`;
+/** 이름 없는 관측지에 붙일 이름: 국내 지명 → 해외 도시·행정구역(필요하면 받아 옴) → 좌표 */
+export async function resolveName(lat: number, lon: number) {
+  const n = nearestName(lat, lon);
+  if (n) return n;
+  await loadWorldNames();
+  return nearestName(lat, lon) || coordName(lat, lon);
 }
 
 export const PRESETS = [

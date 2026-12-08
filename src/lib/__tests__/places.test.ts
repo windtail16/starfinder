@@ -69,3 +69,14 @@ describe('외부 검색 결과 → 내장 지명으로 바꾸기', () => {
   });
   it('바다 한가운데는 없음', () => expect(nearestPlace(33, 140)).toBeNull());
 });
+
+describe('해외 지명', () => {
+  it('해외 행정구역·도시 이름, 없으면 좌표', async () => {
+    const { setWorldNames, nearestName: nn, resolveName, coordName } = await import('../places');
+    setWorldNames([['유타주', 3950, -11150, 0], ['솔트레이크시티', 4076, -11189, 1]]);
+    expect(nn(37.07, -110.09)).toBe('유타주');
+    expect(nn(40.7, -111.9)).toBe('솔트레이크시티 부근');
+    expect(coordName(37.07, -110.09)).toBe('37.07°N 110.09°W');
+    expect(await resolveName(-40, -150)).toBe('40.00°S 150.00°W');
+  });
+});

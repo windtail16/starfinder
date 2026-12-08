@@ -34,7 +34,7 @@ export function ObjectList({ results, n, cloudAt, ready, pickIds = [] }: { resul
   const tz = n.tzMin;
   const pickRow = (id: string) => { s.set({ selId: id }); if (window.innerWidth <= 980) document.getElementById('detail')?.scrollIntoView({ block: 'start' }); };
   return (
-    <section className="band" style={{ paddingTop: 0 }}>
+    <section className="band">
       <div className="wrap">
         <h2 style={{ fontSize: 26 }}>{plain ? '그 밖에 볼 수 있는 천체' : '찾은 천체'}</h2>
         <div className="fbar">

@@ -5,7 +5,7 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { mesh as topoMesh } from 'topojson-client';
-import { PRESETS, getPlaces } from './places';
+import { PRESETS, getPlaces, setWorldNames } from './places';
 
 const RAD = Math.PI / 180;
 /** 밤 사진을 받기 전 자리표시용 1×1 검정 텍스처 */
@@ -326,6 +326,7 @@ export class GlobeView {
     this.adminState = 'loading';
     try {
       const d: { lines: number[][]; names: [string, number, number, number][] } = await fetch('/data/world-admin.json').then(r => r.json());
+      setWorldNames(d.names);
       const pts: THREE.Vector3[] = [];
       for (const l of d.lines) {
         let x = l[0], y = l[1], prev = ll2v(y / 100, x / 100, 1.0013);

@@ -4,7 +4,7 @@ import { setGlobe } from '../lib/globeBus';
 import { sunAndSidereal, moonGeo, dirName } from '../lib/engine';
 import { fmtTime } from '../lib/format';
 import { colorizedCanvases } from '../lib/lightPollution';
-import { nearestName } from '../lib/places';
+import { nearestName, coordName } from '../lib/places';
 import { useStore, type GlobeMode } from '../store';
 import { PlaceSearch } from './PlaceSearch';
 import { Presets } from './Presets';
@@ -40,7 +40,7 @@ export function GlobePane({ n, skyReady, placesReady, siteLine, startBig = false
         onPick: (la, lo, preset) => {
           const name = preset ?? nearestName(la, lo);
           if (bigRef.current) useStore.getState().setSite(la, lo, name);
-          else setPend({ lat: la, lon: lo, name: name || `${la.toFixed(2)}°, ${lo.toFixed(2)}°` });
+          else setPend({ lat: la, lon: lo, name });
         },
         viewOffset: () => {
           const panel = document.querySelector<HTMLElement>('.hero .panel');
@@ -113,7 +113,7 @@ export function GlobePane({ n, skyReady, placesReady, siteLine, startBig = false
         </div>
         {pend && !big && (
           <div className="gpend" role="dialog" aria-label="관측지 바꾸기 확인">
-            <span><b>{pend.name}</b>관측지를 여기로 바꿀까요?</span>
+            <span><b>{pend.name || coordName(pend.lat, pend.lon)}</b>관측지를 여기로 바꿀까요?</span>
             <button className="chip" onClick={cancelPend}>취소</button>
             <button className="gfOk" onClick={() => useStore.getState().setSite(pend.lat, pend.lon, pend.name)}>바꾸기</button>
           </div>

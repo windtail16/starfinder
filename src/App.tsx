@@ -18,6 +18,7 @@ import { SitePanel } from './components/SitePanel';
 import { NightSection, weatherSummary } from './components/NightSection';
 import { Picks, topPicks } from './components/Picks';
 import { BORTLE_TXT } from './lib/lightPollution';
+import { resolveName, coordName } from './lib/places';
 import { ObjectList } from './components/ObjectList';
 import { GearDrawer } from './components/GearDrawer';
 import { OfflineBanner } from './components/OfflineBanner';
@@ -38,7 +39,14 @@ export default function App() {
   useEffect(() => { document.documentElement.classList.toggle('red', s.red); }, [s.red]);
   useEffect(() => { void initCloud(); }, []);
 
-  const site = s.site || `${s.lat.toFixed(2)}°, ${s.lon.toFixed(2)}°`;
+  // 이름 없는 관측지(바다·해외 등 지도에서 고른 곳)는 가까운 도시·행정구역 이름을 찾아 붙임
+  useEffect(() => {
+    if (s.site) return;
+    const { lat, lon } = s; let alive = true;
+    void resolveName(lat, lon).then(nm => { const t = useStore.getState(); if (alive && !t.site && t.lat === lat && t.lon === lon) t.setSite(lat, lon, nm); });
+    return () => { alive = false; };
+  }, [s.site, s.lat, s.lon]);
+  const site = s.site || coordName(s.lat, s.lon);
   const ns = `${s.lat >= 0 ? s.lat.toFixed(2) + '°N' : (-s.lat).toFixed(2) + '°S'} ${s.lon >= 0 ? s.lon.toFixed(2) + '°E' : (-s.lon).toFixed(2) + '°W'}`;
   const siteLine = `선택된 곳: ${s.site || '지도에서 고른 위치'} · ${ns}`;
   // 날씨에 따라 바뀌는 내용은 날씨가 도착(또는 실패·범위 밖)한 뒤에 보여 줌

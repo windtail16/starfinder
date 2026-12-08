@@ -16,7 +16,7 @@ export function Picks({ picks, tz, onPick, ready }: { picks: EvalResult[]; tz: n
   return (
     <section className="band">
       <div className="wrap">
-        <h2 style={{ fontSize: 26 }}>오늘 밤의 추천 대상</h2>
+        <h2 style={{ fontSize: 26 }}>오늘 밤의 추천 천체</h2>
         <p className="mute small" style={{ margin: '6px 0 0' }}>하늘 밝기·달·구름을 따져 고른 5개예요. 누르면 고도 그래프와 찾는 법이 나와요.</p>
         <div className="picks" aria-busy={!ready}>
           {!ready ? <SkCards /> : picks.length ? picks.map(r => (

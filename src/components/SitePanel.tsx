@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useStore } from '../store';
 import { sqmToBortle } from '../lib/lightPollution';
 import { shiftDate } from '../lib/format';
+import { coordName } from '../lib/places';
 import { PlaceSearch } from './PlaceSearch';
 import { Presets } from './Presets';
 import { Sk } from './Skeleton';
@@ -30,7 +31,7 @@ export function SitePanel({ logSlot, ready, headline, subline, siteLine, est, on
       <div className="siteBar">
         <button className="siteBtn" aria-expanded={open} aria-controls="sitePick" onClick={() => setOpen(o => !o)}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" /></svg>
-          <b>{s.site || '고른 위치'}</b><span className="siteChg">{open ? '닫기' : '바꾸기'}</span>
+          <b>{s.site || coordName(s.lat, s.lon)}</b><span className="siteChg">{open ? '닫기' : '바꾸기'}</span>
         </button>
         <div className="datebox" role="group" aria-label={`관측 날짜 ${m}월 ${d}일 저녁`}>
           <button className="sq" aria-label="하루 전" onClick={() => s.set({ date: shiftDate(s.date, -1) })}>‹</button>
