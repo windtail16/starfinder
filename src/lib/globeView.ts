@@ -1,6 +1,9 @@
 /* WebGL 지구본: 위성 사진/밤 불빛/광해 지도, 실제 별·은하수 배경, 국내 경계·지명 */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { mesh as topoMesh } from 'topojson-client';
 import { PRESETS, getPlaces } from './places';
 
@@ -105,11 +108,12 @@ export class GlobeView {
   private moonPinned = false;
   static MOON_D = 1.45;
   private marker: THREE.Sprite;
-  private borderMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22 });
+  /** 국경: 해외 행정구역선과 구분되게 굵고 밝게(화면 기준 px 두께) */
+  private borderMat = new LineMaterial({ color: 0xfff1d6, linewidth: 1.7, worldUnits: false, transparent: true, opacity: 0.6 });
   private sidoMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
   private sggMat = new THREE.LineBasicMaterial({ color: 0xc5b6ff, transparent: true, opacity: 0 });
   /** 해외 1단계 행정구역 경계(확대 시 지연 로드) */
-  private adminMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
+  private adminMat = new THREE.LineBasicMaterial({ color: 0xb4c2ff, transparent: true, opacity: 0 });
   private adminState: 'none' | 'loading' | 'done' = 'none';
   private names: NameLabel[] = [];
   private presets: PresetLabel[] = [];
@@ -264,7 +268,10 @@ export class GlobeView {
       }).catch(() => { /* 국가 이름 없이도 동작 */ });
       // 남한 해안선은 더 정밀한 국내 자료로 대체
       const inSK = (lo: number, la: number) => lo > 124.4 && lo < 131.2 && la > 32.8 && la < 37.75 + (lo - 126.1) * 0.37 - 0.08;
-      this.scene.add(new THREE.LineSegments(seg(topoMesh(w, w.objects.countries).coordinates as number[][][], 1.0012, inSK), this.borderMat));
+      const bg = seg(topoMesh(w, w.objects.countries).coordinates as number[][][], 1.0012, inSK);
+      const border = new LineSegments2(new LineSegmentsGeometry().setPositions(bg.getAttribute('position').array as Float32Array), this.borderMat);
+      bg.dispose();
+      this.scene.add(border);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const t: any = await fetch('/data/sgg.json').then(r => r.json());
       const o = t.objects[Object.keys(t.objects)[0]];
@@ -439,10 +446,11 @@ export class GlobeView {
     const w = this.o.host.clientWidth, h = this.o.host.clientHeight;
     this.marker.scale.setScalar((24 / Math.max(1, h)) * Math.tan((cam.fov * Math.PI) / 360) * 2);
     this.pendMark.scale.copy(this.marker.scale);
-    this.borderMat.opacity = Math.min(0.45, Math.max(0.08, 0.6 - dist * 0.12));
+    this.borderMat.opacity = Math.min(0.8, Math.max(0.35, 1.05 - dist * 0.16));
+    this.borderMat.resolution.set(w, h);
     this.sidoMat.opacity = Math.max(0, Math.min(0.55, (2.4 - dist) * 0.6));
     this.sggMat.opacity = Math.max(0, Math.min(0.35, (1.5 - dist) * 1.2));
-    this.adminMat.opacity = Math.max(0, Math.min(0.32, (2.3 - dist) * 0.5));
+    this.adminMat.opacity = Math.max(0, Math.min(0.42, (2.3 - dist) * 0.6));
     if (dist < 2.3 && this.adminState === 'none') void this.loadWorldAdmin();
     const camDir = cam.position.clone().normalize();
     this.marker.visible = this.marker.position.clone().normalize().dot(camDir) > 0.05;

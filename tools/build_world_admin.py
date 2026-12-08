@@ -8,7 +8,7 @@ import json, sys
 from shapely.geometry import shape, LineString, MultiLineString
 from shapely.ops import linemerge
 src, out = sys.argv[1], sys.argv[2]
-TOL = 0.04  # 단순화 허용 오차(°) ≈ 4km (확대 최대치에서도 충분)
+TOL = 0.08  # 단순화 허용 오차(°) ≈ 9km: 관측지 고르기엔 충분하고 용량·그리기 부담을 줄임
 
 lines = []
 L = json.load(open(f'{src}/ne_10m_admin_1_states_provinces_lines.geojson'))
@@ -44,7 +44,7 @@ for f in P['features']:
     if not nm: continue
     pop = p.get('POP_MAX') or 0
     sr = p.get('SCALERANK', 10)
-    if pop < 5000 and not p.get('FEATURECLA', '').startswith('Admin'): continue  # 아주 작은 마을은 제외
+    if pop < 50000 and not p.get('FEATURECLA', '').startswith('Admin'): continue  # 인구 5만 미만 소도시는 제외(간소화)
     tier = 1 if (sr <= 5 or pop >= 300000 or p.get('FEATURECLA', '').startswith('Admin-0 capital')) else 2
     names.append([nm, round(p['LATITUDE'] * 100), round(p['LONGITUDE'] * 100), tier, sr])
 # 단계 → 중요도(작을수록 먼저) 순으로 정렬해 두면, 겹칠 때 중요한 이름이 남음
