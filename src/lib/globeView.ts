@@ -76,7 +76,9 @@ void main(){
   gl_FragColor = vec4(texture2D(map, vec2(fract(0.5 - l / 6.2831853), 0.5 - b / 3.14159265)).rgb, 1.0);
 }`;
 
-type NameLabel = { text: string; tier: number; v: THREE.Vector3; n: THREE.Vector3; el: HTMLSpanElement; w: number };
+type NameLabel = { text: string; tier: number; v: THREE.Vector3; n: THREE.Vector3; el: HTMLSpanElement | null; w: number };
+/** 이름표 폭 추정(px): 한글 등 전각은 넓게, 라틴 문자는 좁게 */
+const nameW = (t: string, tier: number) => { let w = 0; for (const ch of t) w += ch.charCodeAt(0) > 0x2e80 ? 1 : 0.58; return Math.ceil(w * (tier === 0 ? 14 : tier === 1 ? 12 : 11)) + 6; };
 type PresetLabel = { name: string; el: HTMLSpanElement; v: THREE.Vector3; sx: number; sy: number };
 
 export class GlobeView {
@@ -103,6 +105,9 @@ export class GlobeView {
   private borderMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22 });
   private sidoMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
   private sggMat = new THREE.LineBasicMaterial({ color: 0xc5b6ff, transparent: true, opacity: 0 });
+  /** 해외 1단계 행정구역 경계(확대 시 지연 로드) */
+  private adminMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
+  private adminState: 'none' | 'loading' | 'done' = 'none';
   private names: NameLabel[] = [];
   private presets: PresetLabel[] = [];
   private dirty = true;
@@ -279,12 +284,35 @@ export class GlobeView {
     raw.sort((a, b) => a.tier - b.tier);
     this.names = raw.map(r => {
       const v = ll2v(r.lat, r.lon, 1.002);
-      const el = document.createElement('span');
-      el.className = 'gname t' + r.tier; el.textContent = r.text; el.hidden = true;
-      this.o.names.appendChild(el);
-      return { text: r.text, tier: r.tier, v, n: v.clone().normalize(), el, w: r.text.length * (r.tier === 0 ? 14 : r.tier === 1 ? 12 : 11) + 6 };
+      return { text: r.text, tier: r.tier, v, n: v.clone().normalize(), el: null, w: nameW(r.text, r.tier) };
     });
     this.dirty = true;
+  }
+
+  /** 해외 행정구역 경계선·지명(Natural Earth). 확대했을 때 한 번만 받음 */
+  private async loadWorldAdmin() {
+    this.adminState = 'loading';
+    try {
+      const d: { lines: number[][]; names: [string, number, number, number][] } = await fetch('/data/world-admin.json').then(r => r.json());
+      const pts: THREE.Vector3[] = [];
+      for (const l of d.lines) {
+        let x = l[0], y = l[1], prev = ll2v(y / 100, x / 100, 1.0013);
+        for (let i = 2; i < l.length; i += 2) {
+          x += l[i]; y += l[i + 1];
+          const v = ll2v(y / 100, x / 100, 1.0013);
+          pts.push(prev, v); prev = v;
+        }
+      }
+      this.scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), this.adminMat));
+      const world: NameLabel[] = d.names.map(([text, la, lo, tier]) => {
+        const v = ll2v(la / 100, lo / 100, 1.002);
+        return { text, tier, v, n: v.clone().normalize(), el: null, w: nameW(text, tier) };
+      });
+      // 단계 순서(행정구역 → 주요 도시 → 기타)로, 같은 단계에선 국내 이름을 먼저
+      this.names = [...this.names, ...world].sort((a, b) => a.tier - b.tier);
+      this.adminState = 'done';
+      this.dirty = true;
+    } catch { this.adminState = 'none'; }
   }
 
   /** 화면 좌표(캔버스 기준)가 달 위인지 */
@@ -388,6 +416,8 @@ export class GlobeView {
     this.borderMat.opacity = Math.min(0.45, Math.max(0.08, 0.6 - dist * 0.12));
     this.sidoMat.opacity = Math.max(0, Math.min(0.55, (2.4 - dist) * 0.6));
     this.sggMat.opacity = Math.max(0, Math.min(0.35, (1.5 - dist) * 1.2));
+    this.adminMat.opacity = Math.max(0, Math.min(0.32, (2.3 - dist) * 0.5));
+    if (dist < 2.3 && this.adminState === 'none') void this.loadWorldAdmin();
     const camDir = cam.position.clone().normalize();
     this.marker.visible = this.marker.position.clone().normalize().dot(camDir) > 0.05;
 
@@ -408,11 +438,24 @@ export class GlobeView {
       L.el.hidden = false; L.el.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`;
     }
     const tierOn = [dist < 2.7 && dist > 1.32, dist < 1.62, dist < 1.24];
+    // 이름 수가 많으므로: 뒤편·화면 밖은 계산 전에 거르고, 화면에 충분히 놓이면 멈춤. 글자 요소는 처음 보일 때 만듦
+    const facing = 0.2 + Math.max(0, 2.4 - dist) * 0.25; // 확대할수록 화면 가운데 근처만
+    let placed = 0;
     for (const n of this.names) {
-      if (!tierOn[n.tier] || n.n.dot(camDir) < 0.2) { n.el.hidden = true; continue; }
-      const [cx, cy] = toScreen(n.v);
-      const px = cx - n.w / 2, py = cy - 8;
-      if (px < 4 || py < 4 || px + n.w > w - 4 || py > h - 36 || !free(px, py, n.w, 16)) { n.el.hidden = true; continue; }
+      const show = placed < 140 && tierOn[n.tier] && n.n.dot(camDir) >= facing;
+      let ok = false, px = 0, py = 0;
+      if (show) {
+        const [cx, cy] = toScreen(n.v);
+        px = cx - n.w / 2; py = cy - 8;
+        ok = px >= 4 && py >= 4 && px + n.w <= w - 4 && py <= h - 36 && free(px, py, n.w, 16);
+      }
+      if (!ok) { if (n.el) n.el.hidden = true; continue; }
+      if (!n.el) {
+        n.el = document.createElement('span');
+        n.el.className = 'gname t' + n.tier; n.el.textContent = n.text;
+        this.o.names.appendChild(n.el);
+      }
+      placed++;
       n.el.hidden = false; n.el.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`;
     }
     this.moonFade();
