@@ -389,11 +389,14 @@ export class GlobeView {
     this.moonMat = new THREE.ShaderMaterial({
       transparent: true,
       uniforms: { tex: { value: tex }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, op: { value: 0 } },
-      vertexShader: 'varying vec2 vUv; varying vec3 vN; void main(){ vUv = uv; vN = normalize((modelMatrix * vec4(normal, 0.0)).xyz); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform sampler2D tex; uniform vec3 sunDir; uniform float op; varying vec2 vUv; varying vec3 vN;
-        void main(){ vec3 c = texture2D(tex, vUv).rgb; float d = dot(normalize(vN), normalize(sunDir));
+      vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vW; void main(){ vUv = uv; vN = normalize((modelMatrix * vec4(normal, 0.0)).xyz); vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      // 어두운 면은 지구빛(지구 반사광)으로 희미하게, 둘레엔 은은한 테두리 → 그믐에도 원이 보임
+      fragmentShader: `uniform sampler2D tex; uniform vec3 sunDir; uniform float op; varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+        void main(){ vec3 c = texture2D(tex, vUv).rgb; vec3 n = normalize(vN); float d = dot(n, normalize(sunDir));
           float lit = smoothstep(-0.03, 0.12, d) * (0.55 + 0.6 * max(d, 0.0));
-          gl_FragColor = vec4(min(c * (lit * 1.45 + 0.05), vec3(1.0)), op); }`,
+          float rim = pow(1.0 - max(dot(n, normalize(cameraPosition - vW)), 0.0), 2.5);
+          vec3 col = c * (lit * 1.45 + 0.16) + vec3(0.55, 0.62, 0.8) * rim * 0.35;
+          gl_FragColor = vec4(min(col, vec3(1.0)), op); }`,
     });
     this.moon = new THREE.Mesh(geo, this.moonMat);
     this.moon.visible = false;
@@ -458,10 +461,22 @@ export class GlobeView {
     this.moonLabel.visible = op > 0.01 && !hidden;
     // 글씨는 화면 안쪽으로 펼침: 달이 오른쪽이면 글씨 끝을 달에, 왼쪽이면 시작을 달에 맞춤
     if (this.moonLabel.visible) {
-      // 화면 가운데가 아니라 보이는 지구의 중심(패널을 피해 옮겨진 위치)을 기준으로 좌우를 정함
+      // 글씨는 지구 바깥쪽으로 펼침. 보이는 영역(오른쪽 패널 제외)을 넘으면 안쪽으로
       const sp = m.clone().project(this.camera), o = new THREE.Vector3().project(this.camera);
+      const W = this.renderer.domElement.clientWidth, off = this.o.viewOffset() || 0, visR = W - 2 * off;
+      // 크기 고정 스프라이트의 화면 폭(px) = scale × P11 × 화면높이 / 2
+      const Hc = this.renderer.domElement.clientHeight, p11 = this.camera.projectionMatrix.elements[5];
+      const px = ((sp.x + 1) / 2) * W, lw = this.moonLabel.scale.x * p11 * Hc / 2, gap = 16;
       const dx = sp.x - o.x, dy = sp.y - o.y;
-      this.moonLabel.center.set(dx > 0.08 ? 0.92 : dx < -0.08 ? 0.08 : 0.5, dy < -0.3 ? -0.9 : 1.7);
+      const leftFits = px - gap - lw >= 6, rightFits = px + gap + lw <= visR - 6;
+      const side = Math.abs(dx) > Math.abs(dy) * 0.6;
+      if (side && dx < 0 && leftFits) this.moonLabel.center.set(1 + gap / lw, 0.5);
+      else if (side && dx > 0 && rightFits) this.moonLabel.center.set(-gap / lw, 0.5);
+      else {
+        // 옆에 자리가 없으면 달의 위(지구보다 위쪽일 때)나 아래에, 화면 안에 들어오게 좌우를 맞춤
+        const left = Math.max(6, Math.min(px - lw / 2, visR - 6 - lw));
+        this.moonLabel.center.set((px - left) / lw, dy > 0 ? -0.9 : 1.9);
+      }
     }
     // 점선은 지구에 가리지 않게 그리므로, 관측지가 지구 뒤편이면 숨김
     const siteFront = this.marker.position.clone().normalize().dot(c.clone().normalize()) > 0.1;
