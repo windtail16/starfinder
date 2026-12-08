@@ -20,6 +20,7 @@ import { Picks } from './components/Picks';
 import { ObjectList } from './components/ObjectList';
 import { GearDrawer } from './components/GearDrawer';
 import { OfflineBanner } from './components/OfflineBanner';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 export default function App() {
   const { catalog, skyReady, placesReady } = useStaticData();
@@ -66,7 +67,7 @@ export default function App() {
     <>
       <IconSprite />
       <OfflineBanner />
-      {overlay && <Suspense fallback={<div className="logPage"><p className="small mute" style={{ padding: 24 }}>불러오는 중…</p></div>}>{overlay}</Suspense>}
+      {overlay && <ErrorBoundary key={route.view} onClose={() => go('/')}><Suspense fallback={<div className="logPage"><p className="small mute" style={{ padding: 24 }}>불러오는 중…</p></div>}>{overlay}</Suspense></ErrorBoundary>}
       <div hidden={route.view !== 'main'}>
       <header className="band hero">
         <div className="wrap top">

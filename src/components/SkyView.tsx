@@ -202,8 +202,8 @@ export function SkyView({ targetId, results, catalog, night }: { targetId?: stri
       const el = canvas.current; if (!el || !sky || !st.current.dirty) return;
       st.current.dirty = false;
       const dpr = Math.min(2, window.devicePixelRatio || 1), W = el.clientWidth, H = el.clientHeight;
-      if (el.width !== Math.round(W * dpr)) { el.width = Math.round(W * dpr); el.height = Math.round(H * dpr); }
-      const g = el.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (el.width !== Math.round(W * dpr) || el.height !== Math.round(H * dpr)) { el.width = Math.round(W * dpr); el.height = Math.round(H * dpr); }
+      const g = el.getContext('2d'); if (!g) return; g.setTransform(dpr, 0, 0, dpr, 0, 0);
       // 센서 모드: 기기 행렬(자북 기준 → 진북으로 편각 보정, 손 보정). 손 모드: 바라보는 방향 행렬
       let m: M3 = mode === 'sensor' && st.current.q ? q2m(st.current.q) : lookMatrix(st.current.look.az, st.current.look.alt);
       // 나침반은 자북 기준: 진북 방위 = 자북 방위 + 편각(한국은 약 −9°)

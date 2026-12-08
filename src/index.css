@@ -313,3 +313,5 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .skyRange{width:100%;accent-color:#ff8a70;height:28px;touch-action:pan-x}
 .skyTimeEnds{display:flex;justify-content:space-between}
 html.skymode .redfab{display:none}
+
+.errMsg{white-space:pre-wrap;word-break:break-all;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:40vh;overflow:auto}
