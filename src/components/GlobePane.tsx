@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { GlobeView } from '../lib/globeView';
 import { setGlobe } from '../lib/globeBus';
-import { sunAndSidereal } from '../lib/engine';
+import { sunAndSidereal, moonGeo, dirName } from '../lib/engine';
+import { fmtTime } from '../lib/format';
 import { colorizedCanvases } from '../lib/lightPollution';
 import { nearestName } from '../lib/places';
 import { useStore, type GlobeMode } from '../store';
@@ -52,9 +53,15 @@ export function GlobePane({ n, skyReady, placesReady, siteLine }: { n: Night; sk
   useEffect(() => { if (placesReady) gv.current?.buildNames(); }, [placesReady]);
   useEffect(() => { if (skyReady) { const c = colorizedCanvases(); if (c) gv.current?.setSky(...c); } }, [skyReady]);
   useEffect(() => {
-    const s = sunAndSidereal(n.dusk ?? n.sunset ?? new Date());
+    const when = n.dusk ?? n.sunset ?? new Date();
+    const s = sunAndSidereal(when);
     gv.current?.setTime(s.subLat, s.subLon, s.gast);
-  }, [n]);
+    // 달: 같은 시각(천문박명) 기준 방향·위상, 관측지에서 떠 있으면 점선으로 연결
+    const m = moonGeo(when, n.lat, n.lon);
+    const pct = Math.round(m.frac * 100);
+    const where = m.alt > 0 ? `${site} ${Math.round(m.alt)}° ${dirName(m.az)}` : `${site}에선 지평선 아래`;
+    gv.current?.setMoon(m.subLat, m.subLon, `달 ${pct}% · ${where} · ${fmtTime(when.getTime(), n.tzMin)}`, m.alt > 0);
+  }, [n, site]);
 
   // 크게 보기
   useEffect(() => {

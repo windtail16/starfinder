@@ -86,6 +86,13 @@ export class GlobeView {
   private uni: Record<string, THREE.IUniform>;
   private earth: THREE.Mesh;
   private skyGroup = new THREE.Group();
+  /** 달: 실제 방향·위상, 거리와 크기는 보기 좋게 줄임(지구 반지름 1.45배 거리). 줌아웃했을 때만 보임 */
+  private moon!: THREE.Mesh;
+  private moonLabel!: THREE.Sprite;
+  private moonLine!: THREE.Line;
+  private moonMat!: THREE.ShaderMaterial;
+  private moonInfo = { text: '', up: false };
+  static MOON_D = 1.45;
   private marker: THREE.Sprite;
   private borderMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22 });
   private sidoMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
@@ -153,6 +160,7 @@ export class GlobeView {
     this.marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true, sizeAttenuation: false }));
     this.marker.renderOrder = 10;
     this.scene.add(this.marker);
+    this.buildMoon();
 
     this.presets = PRESETS.map(p => {
       const el = document.createElement('span'); el.className = 'glab'; el.textContent = p.n; el.hidden = true; o.labels.appendChild(el);
@@ -363,6 +371,7 @@ export class GlobeView {
       if (px < 4 || py < 4 || px + n.w > w - 4 || py > h - 36 || !free(px, py, n.w, 16)) { n.el.hidden = true; continue; }
       n.el.hidden = false; n.el.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`;
     }
+    this.moonFade();
     this.renderer.render(this.scene, cam);
   };
 
@@ -372,7 +381,94 @@ export class GlobeView {
     const mk = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.anisotropy = this.renderer.capabilities.getMaxAnisotropy(); return t; };
     this.uni.lpEA.value = mk(ea); this.uni.lpWorld.value = mk(w); this.uni.lpOn.value = 1; this.dirty = true;
   }
-  setSite(lat: number, lon: number, name: string) { this.marker.position.copy(ll2v(lat, lon, 1.004)); this.site = name; this.dirty = true; }
+  private buildMoon() {
+    // 지구 텍스처와 같이 색 공간 변환 없이 그대로 씀(셰이더 출력도 변환하지 않으므로)
+    const tex = new THREE.TextureLoader().load('/tex/moon.jpg', () => { this.dirty = true; });
+    const geo = new THREE.SphereGeometry(0.07, 48, 24);
+    geo.rotateY(-Math.PI / 2); // 텍스처 가운데(달 앞면)를 +z로 → lookAt(지구)하면 앞면이 지구를 봄
+    this.moonMat = new THREE.ShaderMaterial({
+      transparent: true,
+      uniforms: { tex: { value: tex }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, op: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; varying vec3 vN; void main(){ vUv = uv; vN = normalize((modelMatrix * vec4(normal, 0.0)).xyz); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform sampler2D tex; uniform vec3 sunDir; uniform float op; varying vec2 vUv; varying vec3 vN;
+        void main(){ vec3 c = texture2D(tex, vUv).rgb; float d = dot(normalize(vN), normalize(sunDir));
+          float lit = smoothstep(-0.03, 0.12, d) * (0.55 + 0.6 * max(d, 0.0));
+          gl_FragColor = vec4(min(c * (lit * 1.45 + 0.05), vec3(1.0)), op); }`,
+    });
+    this.moon = new THREE.Mesh(geo, this.moonMat);
+    this.moon.visible = false;
+    this.scene.add(this.moon);
+    this.moonLabel = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, transparent: true, sizeAttenuation: false, opacity: 0 }));
+    this.moonLabel.center.set(0.5, 1.6);
+    this.moonLabel.visible = false;
+    this.scene.add(this.moonLabel);
+    this.moonLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+      new THREE.LineDashedMaterial({ color: 0xffe9a8, dashSize: 0.03, gapSize: 0.022, transparent: true, opacity: 0, depthTest: false }));
+    this.moonLine.renderOrder = 5;
+    this.moonLine.visible = false;
+    this.scene.add(this.moonLine);
+  }
+
+  /** 달 위치·안내 문구. up: 관측지에서 지평선 위에 있는지(관측지 → 달 점선) */
+  setMoon(subLat: number, subLon: number, text: string, up: boolean) {
+    const p = ll2v(subLat, subLon, GlobeView.MOON_D);
+    this.moon.position.copy(p);
+    this.moonLabel.position.copy(p);
+    if (text !== this.moonInfo.text) {
+      const c = document.createElement('canvas'), g = c.getContext('2d')!, dpr = 2;
+      g.font = `600 ${13 * dpr}px Pretendard, system-ui, sans-serif`;
+      const w = Math.ceil(g.measureText(text).width) + 20 * dpr, h = 24 * dpr;
+      c.width = w; c.height = h;
+      g.font = `600 ${13 * dpr}px Pretendard, system-ui, sans-serif`;
+      g.fillStyle = 'rgba(10,14,32,.72)'; g.beginPath(); g.roundRect(0, 0, w, h, h / 2); g.fill();
+      g.fillStyle = '#ffe9a8'; g.textBaseline = 'middle'; g.fillText(text, 10 * dpr, h / 2 + 1);
+      const m = this.moonLabel.material as THREE.SpriteMaterial;
+      m.map?.dispose(); m.map = new THREE.CanvasTexture(c); m.map.colorSpace = THREE.SRGBColorSpace; m.needsUpdate = true;
+      this.moonLabel.scale.set((w / dpr) / 900, (h / dpr) / 900, 1);
+    }
+    this.moonInfo = { text, up };
+    this.updateMoonLine();
+    this.dirty = true;
+  }
+  private updateMoonLine() {
+    const a = this.marker.position.clone(), b = this.moon.position.clone();
+    b.sub(a); b.setLength(Math.max(0, b.length() - 0.085)).add(a); // 달 표면 앞에서 멈춤
+    this.moonLine.geometry.setFromPoints([a, b]);
+    this.moonLine.computeLineDistances();
+  }
+  /** 카메라 거리에 따라 달을 서서히 보이기 (지구에 가까이 가면 숨김) */
+  private moonFade() {
+    const d = this.camera.position.length();
+    const op = Math.min(1, Math.max(0, (d - 1.95) / 0.5));
+    this.moonMat.uniforms.op.value = op;
+    (this.moonLabel.material as THREE.SpriteMaterial).opacity = op;
+    (this.moonLine.material as THREE.LineDashedMaterial).opacity = op * 0.7;
+    // 카메라→달 선분이 지구(반지름 1)를 지나면 달은 지구 뒤: 글씨도 숨김
+    const c = this.camera.position, m = this.moon.position, dir = m.clone().sub(c);
+    const tt = Math.max(0, Math.min(1, -c.dot(dir) / dir.lengthSq()));
+    const hidden = c.clone().addScaledVector(dir, tt).length() < 1.0;
+    this.moon.visible = op > 0.01;
+    // 위상은 '지구에서 본 모습' 그대로: 달 앞면을 카메라 쪽으로 돌리고, 햇빛 방향도 (달→지구)를 (달→카메라)로 옮기는 만큼 돌림
+    if (this.moon.visible) {
+      this.moon.lookAt(c);
+      const toEarth = m.clone().negate().normalize(), toCam = c.clone().sub(m).normalize();
+      const q = new THREE.Quaternion().setFromUnitVectors(toEarth, toCam);
+      (this.moonMat.uniforms.sunDir.value as THREE.Vector3).copy(this.uni.sunDir.value as THREE.Vector3).normalize().applyQuaternion(q);
+    }
+    this.moonLabel.visible = op > 0.01 && !hidden;
+    // 글씨는 화면 안쪽으로 펼침: 달이 오른쪽이면 글씨 끝을 달에, 왼쪽이면 시작을 달에 맞춤
+    if (this.moonLabel.visible) {
+      // 화면 가운데가 아니라 보이는 지구의 중심(패널을 피해 옮겨진 위치)을 기준으로 좌우를 정함
+      const sp = m.clone().project(this.camera), o = new THREE.Vector3().project(this.camera);
+      const dx = sp.x - o.x, dy = sp.y - o.y;
+      this.moonLabel.center.set(dx > 0.08 ? 0.92 : dx < -0.08 ? 0.08 : 0.5, dy < -0.3 ? -0.9 : 1.7);
+    }
+    // 점선은 지구에 가리지 않게 그리므로, 관측지가 지구 뒤편이면 숨김
+    const siteFront = this.marker.position.clone().normalize().dot(c.clone().normalize()) > 0.1;
+    this.moonLine.visible = op > 0.01 && this.moonInfo.up && siteFront;
+  }
+
+  setSite(lat: number, lon: number, name: string) { this.marker.position.copy(ll2v(lat, lon, 1.004)); this.site = name; if (this.moon) this.updateMoonLine(); this.dirty = true; }
   /** 관측 시각의 태양 직하점과 항성시로 밤낮 경계·하늘 배치 맞추기 */
   setTime(subLat: number, subLon: number, gastHours: number) {
     (this.uni.sunDir.value as THREE.Vector3).copy(ll2v(subLat, subLon));

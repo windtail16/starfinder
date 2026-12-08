@@ -277,3 +277,15 @@ export function sunAndSidereal(date: Date) {
   lon = ((lon + 540) % 360) - 180;
   return { subLat: eq.dec, subLon: lon, gast };
 }
+
+/** 지구본에 그릴 달: 지구 중심에서 본 달 방향(달이 천정에 있는 지점의 위경도), 밝은 면 비율, 관측지에서의 고도·방위 */
+export function moonGeo(date: Date, lat: number, lon: number) {
+  const t = A.MakeTime(date);
+  const eq = A.Equator(A.Body.Moon, t, new A.Observer(0, 0, 0), true, true);
+  let subLon = (eq.ra - A.SiderealTime(t)) * 15;
+  subLon = ((subLon + 540) % 360) - 180;
+  const obs = new A.Observer(lat, lon, 0);
+  const top = A.Equator(A.Body.Moon, t, obs, true, true);
+  const hor = A.Horizon(t, obs, top.ra, top.dec, 'normal');
+  return { subLat: eq.dec, subLon, frac: A.Illumination(A.Body.Moon, t).phase_fraction, alt: hor.altitude, az: hor.azimuth };
+}
