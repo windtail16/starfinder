@@ -135,3 +135,16 @@ describe('보는 도구: 맨눈 · 쌍안경 · 망원경', () => {
     expect(run(EYE, 4).find(x => x.o.id === 'M45')!.eyepiece).toMatch(/맨눈/);
   });
 });
+
+describe('남중·대기 질량', () => {
+  it('오리온 대성운: 12월 15일 파주 0시 반쯤 남중, 고도 약 47°', async () => {
+    const { transit, airmass } = await import('../engine');
+    const n = night({ ...PAJU, dateStr: '2026-12-15', tzMin: KST });
+    const r = evaluate(n, catalog, { bortle: 6, minAlt: 20, scope }).find(x => x.o.id === 'M42')!;
+    const tr = transit(n, r.eqDate!.ra, r.eqDate!.dec)!;
+    near(kst(new Date(tr.ms)), '00:34', 4); // 지방항성시 계산값과 비교
+    expect(tr.alt).toBeCloseTo(46.8, 0);
+    expect(airmass(90)).toBeCloseTo(1, 2);
+    expect(airmass(30)).toBeCloseTo(2, 1);
+  });
+});

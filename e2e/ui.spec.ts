@@ -114,6 +114,15 @@ test('가까운 어두운 곳', async ({ page }) => {
   await expect(page.locator('.siteBtn b')).toHaveText(name);
 });
 
+test('상세: 자세한 수치', async ({ page }) => {
+  await open(page);
+  await page.locator('.card').first().click();
+  await page.locator('.adv summary').click();
+  await expect(page.locator('.adv')).toContainText('적경·적위');
+  await expect(page.locator('.adv')).toContainText('남중');
+  expect(report(await audit(page, '.detail')), '자세한 수치 문제').toBe('');
+});
+
 test('이번 주 언제 볼까', async ({ page }) => {
   await open(page);
   await expect(page.locator('.wday')).toHaveCount(7);

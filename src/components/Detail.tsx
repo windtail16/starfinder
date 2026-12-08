@@ -1,6 +1,6 @@
 import { useStore } from '../store';
 import { useEffect, useRef, useState } from 'react';
-import { track } from '../lib/engine';
+import { track, transit, airmass, sep } from '../lib/engine';
 import { CON, TYPE_KO, dispName, fmtTime, localHour, subName } from '../lib/format';
 import { Ic } from './Icons';
 import { Lv } from './common';
@@ -70,6 +70,38 @@ export function Detail({ r, n, minAlt, cloudAt }: { r: EvalResult | null; n: Nig
       <MyHistory objectId={o.id} />
       <Chart n={n} r={r} minAlt={minAlt} cloudAt={cloudAt} />
       <dl className="facts">{facts.map(([k, v]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      <Advanced n={n} r={r} />
     </aside>
+  );
+}
+
+const hms = (h: number) => { const t = Math.round((((h % 24) + 24) % 24) * 3600); return `${Math.floor(t / 3600)}h ${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}m ${String(t % 60).padStart(2, '0')}s`; };
+const dms = (d: number) => { const s = d < 0 ? '−' : '+', a = Math.round(Math.abs(d) * 60); return `${s}${Math.floor(a / 60)}° ${String(a % 60).padStart(2, '0')}′`; };
+
+/** 진지한 관측자용 수치: 좌표, 남중, 대기 질량, 달과의 거리 */
+function Advanced({ n, r }: { n: Night; r: EvalResult }) {
+  const o = r.o, tz = n.tzMin;
+  const rows: [string, string][] = [];
+  const eq = r.eqDate;
+  if (eq && o.t !== 'planet' && o.t !== 'moon') {
+    rows.push(['적경·적위 (J2000)', `${hms(o.ra)} · ${dms(o.dec)}`]);
+    rows.push(['적경·적위 (오늘)', `${hms(eq.ra)} · ${dms(eq.dec)}`]);
+    const tr = transit(n, eq.ra, eq.dec);
+    if (tr) {
+      const inNight = n.grid.some(g => Math.abs(g.ms - tr.ms) < 600000 && g.sunAlt < -6);
+      rows.push(['남중', tr.alt <= 0 ? '지평선 위로 올라오지 않아요' : `${fmtTime(tr.ms, tz)} · 고도 ${Math.round(tr.alt)}°${inNight ? '' : ' (밤이 아닐 때)'}`]);
+    }
+  }
+  rows.push(['가장 좋은 때 대기 질량', `${airmass(r.best.alt).toFixed(2)} (천정 1.00, 낮을수록 대기가 얇아요)`]);
+  const g = n.grid.reduce((a, x) => (Math.abs(x.ms - r.best.ms) < Math.abs(a.ms - r.best.ms) ? x : a), n.grid[0]);
+  if (g && eq && o.t !== 'moon') {
+    const d = sep(eq.ra, eq.dec, g.moonRa, g.moonDec);
+    rows.push(['달과의 거리', g.moonAlt > 0 ? `${Math.round(d)}°${d < 30 ? ' — 가까워서 달빛 영향이 커요' : ''}` : `${Math.round(d)}° (그 시각 달은 지평선 아래)`]);
+  }
+  return (
+    <details className="adv">
+      <summary className="small mute">자세한 수치</summary>
+      <dl className="facts">{rows.map(([k, v]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+    </details>
   );
 }

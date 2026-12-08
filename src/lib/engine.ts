@@ -68,9 +68,17 @@ const NEB_SB: Record<string, number> = { M42: 17.5, M43: 19.5, M8: 19.3, M17: 18
 
 export const bortleSB = (b: number) => BORTLE_SB[b] ?? 19.5;
 export const nelmFromSB = (sb: number) => 7.93 - 5 * Math.log10(Math.pow(10, 4.316 - sb / 5) + 1) + 0.7;
-const airmass = (alt: number) => { const h = Math.max(alt, 2); return 1 / (Math.sin(h * RAD) + 0.025 * Math.exp(-11 * Math.sin(h * RAD))); };
+export const airmass = (alt: number) => { const h = Math.max(alt, 2); return 1 / (Math.sin(h * RAD) + 0.025 * Math.exp(-11 * Math.sin(h * RAD))); };
 const addSB = (a: number, b: number) => -2.5 * Math.log10(Math.pow(10, -0.4 * a) + Math.pow(10, -0.4 * b));
 const refract = (alt: number) => (alt < -1 ? alt : alt + 1.02 / Math.tan((alt + 10.3 / (alt + 5.11)) * RAD) / 60);
+
+/** 남중(정남에 올 때) 시각: 밤 시작 지점의 항성시에서 적경까지 */
+export function transit(n: Night, ra: number, dec: number) {
+  const g0 = n.grid[0];
+  if (!g0) return null;
+  const dh = ((((ra - g0.lst) % 24) + 24) % 24) / 1.00273791;
+  return { ms: g0.ms + dh * 3600000, alt: 90 - Math.abs(n.lat - dec) };
+}
 
 export function altAz(raH: number, dec: number, lstH: number, lat: number) {
   const H = (lstH - raH) * 15 * RAD, d = dec * RAD, p = lat * RAD;
@@ -80,7 +88,7 @@ export function altAz(raH: number, dec: number, lstH: number, lat: number) {
   if (az < 0) az += 360;
   return { alt: refract(alt), az };
 }
-function sep(ra1: number, d1: number, ra2: number, d2: number) {
+export function sep(ra1: number, d1: number, ra2: number, d2: number) {
   const c = Math.sin(d1 * RAD) * Math.sin(d2 * RAD) + Math.cos(d1 * RAD) * Math.cos(d2 * RAD) * Math.cos((ra1 - ra2) * 15 * RAD);
   return Math.acos(Math.max(-1, Math.min(1, c))) / RAD;
 }
