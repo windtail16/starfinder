@@ -16,7 +16,7 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .mute{color:var(--mute)}
 .small{font-size:13px}
-html.red{filter:sepia(1) saturate(6) hue-rotate(-50deg) brightness(.62)}
+html.red{filter:url(#sf-red) brightness(.8)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
 .globe{aspect-ratio:1;max-height:600px;width:100%;margin:0 auto;cursor:grab;touch-action:none;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 0 0 1px #1d2446}
@@ -209,20 +209,33 @@ html.sheet .redfab{display:none}
 .rate button[aria-pressed=true]{border-color:var(--acc);background:#3a1f2a;color:#ffd2c9}
 textarea.inp{resize:vertical;min-height:84px;line-height:1.5}
 .field{min-height:100vh;background:var(--bg)}
-.fieldTop{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 14px;align-items:center;padding:12px max(4vw,14px);background:#0d1126;border-bottom:1px solid var(--line)}
+.fieldTop{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:baseline;padding:12px max(4vw,14px);padding-top:max(12px,env(safe-area-inset-top));background:#0d1126;border-bottom:1px solid var(--line)}
+.fieldTop b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fieldTop .small{white-space:nowrap}
+.fCount{margin-left:auto;font-weight:700;white-space:nowrap;font-size:14px;padding:2px 10px;border-radius:999px;background:#10261d;color:#bff3d2}
 .fieldBar{display:flex;gap:8px;padding:12px max(4vw,14px)}
 .fieldBar .inp{flex:1}
-.fieldList{list-style:none;margin:0;padding:0 max(4vw,14px) 120px;display:grid;gap:8px}
-.fieldRow{width:100%;display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:10px;align-items:center;text-align:left;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--panel);min-height:60px}
+.fieldList{list-style:none;margin:0;padding:0 max(4vw,14px) calc(110px + env(safe-area-inset-bottom));display:grid;gap:8px}
+.fieldRow{width:100%;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--panel);min-height:60px}
 .fieldRow .ic{width:24px;height:24px;color:var(--ice)}
 .fieldRow small{display:block;font-size:12px;color:var(--mute)}
 .fName{font-size:16px;font-weight:600}
-.fNow{text-align:right;font-size:14px;white-space:nowrap}
+.fieldRow .fNow{display:block;margin-top:3px;font-size:13px;font-weight:400;color:#c9d3f5}
+.fieldRow .fNow b{font-size:15px;color:var(--ink)}
 .fState{min-width:84px;text-align:right}
 .fieldRow.done{border-color:#2d6b4a;background:#10261d}
 .fieldRow.down{opacity:.55}
 .ok{color:#bff3d2;font-size:13px;white-space:nowrap}
-@media(max-width:520px){.fieldRow{grid-template-columns:24px minmax(0,1fr) auto}.fNow{display:none}}
+@media(max-width:520px){.fieldRow{grid-template-columns:24px minmax(0,1fr) auto}.fState{min-width:0}}
+html.fieldmode .redfab{display:none}
+.fieldDock{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding:8px max(3vw,10px) calc(8px + env(safe-area-inset-bottom));background:rgba(13,17,38,.96);border-top:1px solid var(--line);backdrop-filter:blur(6px)}
+.fieldDock>button:not(.chip){flex:1;max-width:160px;display:grid;justify-items:center;gap:2px;min-height:56px;padding:6px 4px;border-radius:12px;border:1px solid transparent;background:transparent;color:var(--ink);font-size:13px}
+.fieldDock>button:not(.chip) span{font-size:18px;line-height:1;color:var(--mute)}
+.fieldDock>button[aria-pressed=true]{border-color:#6b2a24;background:#2a1212}
+.fieldDock>button[aria-pressed=true] span{color:#ff6b57}
+.fieldDock .chip{min-height:48px;padding-inline:18px}
+.fAwake{flex-basis:100%;text-align:center}
+@media print{.fieldDock{display:none}}
 .logPage h1{margin:0}
 .logList{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:18px}
 .logCard h3{font-size:18px}

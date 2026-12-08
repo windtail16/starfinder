@@ -12,6 +12,8 @@
     <title>Starfinder · 오늘 밤 별보기</title>
   </head>
   <body>
+    <!-- 적색 야간 모드: 밝기만 남기고 빨강 채널로만 표시 (눈의 암적응 보호) -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="sf-red" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.36 0.62 0.14 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter></svg>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
