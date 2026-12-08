@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RANK, TYPE_KO, dispName, fmtTime, subName } from '../lib/format';
 import { useStore } from '../store';
 import { Ic } from './Icons';
@@ -6,13 +6,14 @@ import { Lv, CloudTag } from './common';
 import { Detail } from './Detail';
 import type { EvalResult, Night, ObjType, Cloud } from '../lib/types';
 import { SkRows, Sk } from './Skeleton';
-import { go } from '../route';
 
+const PAGE = 20;
 const ORDER: ('all' | ObjType)[] = ['all', 'moon', 'planet', 'open', 'globular', 'nebula', 'planetary', 'galaxy', 'double', 'star'];
 
-export function ObjectList({ results, n, cloudAt, ready }: { results: EvalResult[]; n: Night; cloudAt?: (ms: number) => Cloud | null; ready: boolean }) {
+export function ObjectList({ results, n, cloudAt, ready, pickIds = [] }: { results: EvalResult[]; n: Night; cloudAt?: (ms: number) => Cloud | null; ready: boolean; pickIds?: string[] }) {
   const s = useStore();
   const [sheet, setSheet] = useState(false);
+  const [limit, setLimit] = useState(PAGE);
   const counts: Record<string, number> = {};
   results.forEach(r => { if (r.cls !== 'none') counts[r.o.t] = (counts[r.o.t] || 0) + 1; });
   const types = ORDER.filter(t => t === 'all' || counts[t]);
@@ -21,7 +22,13 @@ export function ObjectList({ results, n, cloudAt, ready }: { results: EvalResult
   let list = results.filter(r => RANK[r.cls] >= RANK[s.lvF] && (typeF === 'all' || r.o.t === typeF));
   if (q) list = list.filter(r => [r.o.id, r.o.name, r.o.en, r.o.alt].filter(Boolean).join('|').toLowerCase().replace(/\s+/g, '').includes(q));
   const by = { rec: (a: EvalResult, b: EvalResult) => b.rec - a.rec, time: (a: EvalResult, b: EvalResult) => a.best.ms - b.best.ms, alt: (a: EvalResult, b: EvalResult) => b.best.alt - a.best.alt, mag: (a: EvalResult, b: EvalResult) => a.o.mag - b.o.mag }[s.sortF];
+  // 검색·필터를 안 쓰면 위 추천 카드와 겹치는 천체는 빼고 보여 줌
+  const plain = !q && typeF === 'all' && s.lvF === 'hard';
+  if (plain) list = list.filter(r => !pickIds.includes(r.o.id));
   list = [...list].sort(by);
+  useEffect(() => { setLimit(PAGE); }, [q, typeF, s.lvF, s.sortF, n]);
+  const total = list.length;
+  const shown = list.slice(0, limit);
   const nOn = +(typeF !== 'all') + +(s.lvF !== 'hard') + +(s.sortF !== 'rec');
   const sel = s.selId ? results.find(r => r.o.id === s.selId) ?? null : null;
   const tz = n.tzMin;
@@ -29,7 +36,7 @@ export function ObjectList({ results, n, cloudAt, ready }: { results: EvalResult
   return (
     <section className="band" style={{ paddingTop: 0 }}>
       <div className="wrap">
-        <h2 style={{ fontSize: 26 }}>오늘 밤 보이는 모든 천체</h2>
+        <h2 style={{ fontSize: 26 }}>{plain ? '그 밖에 볼 수 있는 천체' : '찾은 천체'}</h2>
         <div className="fbar">
           <div className="fsearch">
             <input className="inp" type="search" placeholder="이름·번호 검색 (예: 목성, M13)" value={s.q} onChange={e => s.set({ q: e.target.value })} />
@@ -53,11 +60,10 @@ export function ObjectList({ results, n, cloudAt, ready }: { results: EvalResult
             <table className="tbl">
               <thead><tr><th>천체</th><th>난이도</th><th className="num">가장 좋은 때</th><th className="num hide-s">고도·방향</th><th className="num hide-s">밝기</th></tr></thead>
               <tbody aria-busy={!ready}>
-                {!ready ? <SkRows /> : list.map(r => (
+                {!ready ? <SkRows /> : shown.map(r => (
                   <tr key={r.o.id} className={r.o.id === s.selId ? 'sel' : ''} onClick={() => pickRow(r.o.id)}>
                     <td><div className="nm"><Ic t={r.o.t} /><div>{dispName(r.o)}<small>{TYPE_KO[r.o.t]}{subName(r.o) ? ' · ' + subName(r.o) : ''}</small></div></div></td>
-                    <td><div className="lvGo"><Lv c={r.cls} />
-                      <button className="skyGo"  aria-label={`${dispName(r.o)} 하늘에서 찾기`} title="하늘에서 찾기" onClick={e => { e.stopPropagation(); go(`/sky/${encodeURIComponent(r.o.id)}`); }}>✦ 하늘</button></div></td>
+                    <td><Lv c={r.cls} /></td>
                     <td className="num">{fmtTime(r.best.ms, tz)}<CloudTag v={r.best.cloud} /><small>{fmtTime(r.first, tz)}–{fmtTime(r.last, tz)}</small></td>
                     <td className="num hide-s">{Math.round(r.best.alt)}° {r.dir}</td>
                     <td className="num hide-s">{r.o.t === 'moon' ? '–' : r.o.mag.toFixed(1) + '등급'}</td>
@@ -65,7 +71,8 @@ export function ObjectList({ results, n, cloudAt, ready }: { results: EvalResult
                 ))}
               </tbody>
             </table>
-            <p className="small mute">{!ready ? <Sk inline w={220} h={12} /> : list.length ? `${list.length}개 표시 · 시각 아래 작은 글씨는 고도 ${s.minAlt}° 이상으로 보이는 시간대` : '조건에 맞는 천체가 없어요.'}</p>
+            {ready && total > limit && <button className="chip more" onClick={() => setLimit(l => l + 40)}>더 보기 ({total - limit}개 더)</button>}
+            <p className="small mute">{!ready ? <Sk inline w={220} h={12} /> : total ? `${Math.min(limit, total)} / ${total}개 · 시각 아래 작은 글씨는 고도 ${s.minAlt}° 이상으로 보이는 시간대` : '조건에 맞는 천체가 없어요.'}</p>
           </div>
           <Detail r={sel} n={n} minAlt={+s.minAlt} cloudAt={cloudAt} />
         </div>

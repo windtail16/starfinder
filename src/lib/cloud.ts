@@ -8,6 +8,9 @@ import { syncOnce, resetSyncState, lastSyncAt, pendingCount, type Remote, type R
 const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const KEY = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY) as string | undefined;
 export const cloudEnabled = !!(URL_ && KEY);
+/** 로그인·동기화는 준비가 끝날 때까지 숨김. 켜려면 배포 환경 변수 VITE_CLOUD=on */
+export const CLOUD_ON = import.meta.env.VITE_CLOUD === 'on';
+
 /** 대시보드에서 켠 로그인 방법만 보여줌. 예: VITE_AUTH_PROVIDERS=kakao,google,email */
 export const providers = ((import.meta.env.VITE_AUTH_PROVIDERS as string | undefined) ?? 'kakao,email').split(',').map(s => s.trim()).filter(Boolean);
 
@@ -92,6 +95,7 @@ const soon = (ms = 2000) => { clearTimeout(timer); timer = setTimeout(() => void
 let started = false;
 /** 앱 시작 시 한 번. 저장된 로그인이 있거나 로그인 직후(?code=)일 때만 라이브러리를 불러옴 */
 export async function initCloud() {
+  if (!CLOUD_ON) return;
   if (!cloudEnabled || started) return;
   started = true;
   const hasSession = Object.keys(localStorage).some(k => k.startsWith('sb-') && k.endsWith('-auth-token'));

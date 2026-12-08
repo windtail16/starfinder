@@ -16,7 +16,8 @@ import { IconSprite } from './components/Icons';
 import { GlobePane } from './components/GlobePane';
 import { SitePanel } from './components/SitePanel';
 import { NightSection, weatherSummary } from './components/NightSection';
-import { Picks } from './components/Picks';
+import { Picks, topPicks } from './components/Picks';
+import { BORTLE_TXT } from './lib/lightPollution';
 import { ObjectList } from './components/ObjectList';
 import { GearDrawer } from './components/GearDrawer';
 import { OfflineBanner } from './components/OfflineBanner';
@@ -30,6 +31,10 @@ export default function App() {
   const activeCount = useLiveQuery(() => (active ? db.observations.where('sessionId').equals(active.id).count() : 0), [active?.id]) ?? 0;
   const s = useStore();
   const [gear, setGear] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
+  // 넓은 화면은 지구본을 옆에 두고, 휴대폰은 필요할 때만 띄움(첫 화면을 가볍게)
+  const [wide, setWide] = useState(() => window.matchMedia('(min-width: 821px)').matches);
+  useEffect(() => { const q = window.matchMedia('(min-width: 821px)'); const f = () => setWide(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f); }, []);
   useEffect(() => { document.documentElement.classList.toggle('red', s.red); }, [s.red]);
   useEffect(() => { void initCloud(); }, []);
 
@@ -47,7 +52,8 @@ export default function App() {
     : n.darkMin >= 240 && (!ws || ws.clearMin >= 180) ? `${site}, 달 없는 어둠 ${(n.darkMin / 60).toFixed(0)}시간 — 은하 보기 좋은 밤`
     : n.moonFrac > 0.75 ? `${site}, 밝은 달의 밤 — 달과 행성, 성단이 주인공`
     : `${site}, 오늘 밤 볼 수 있는 천체 ${vis}개`;
-  const subline = `${m}월 ${d}일 저녁부터 다음 날 새벽까지 · 하늘 밝기 ${sky.sqm.toFixed(1)} (보틀 ${sky.bortle}${sky.auto ? ', 추정' : ''}) · ${s.ap}mm 망원경 기준 · 고도 ${s.minAlt}° 이상`;
+  const subline = `${m}월 ${d}일 저녁부터 다음 날 새벽까지 · ${BORTLE_TXT[sky.bortle] ?? ''}`;
+  const picks = topPicks(results);
 
   const start = async () => {
     const draft = sessionDraft({ site: s.site, lat: s.lat, lon: s.lon, date: s.date, n, sky, est, scope, weather: weather.data, cloudAt });
@@ -71,13 +77,13 @@ export default function App() {
       <div hidden={route.view !== 'main'}>
       <header className="band hero">
         <div className="wrap top">
-          <GlobePane n={n} skyReady={skyReady} placesReady={placesReady} siteLine={siteLine} />
-          <SitePanel logSlot={<LogButtons active={active} count={activeCount} onStart={start} />} ready={ready} headline={headline} subline={subline} siteLine={siteLine} est={est} sky={sky} onGear={() => setGear(true)} />
+          {(wide || mapOpen) && <GlobePane n={n} skyReady={skyReady} placesReady={placesReady} siteLine={siteLine} startBig={!wide} onClose={wide ? undefined : () => setMapOpen(false)} />}
+          <SitePanel logSlot={<LogButtons active={active} count={activeCount} onStart={start} />} ready={ready} headline={headline} subline={subline} siteLine={siteLine} est={est} onGear={() => setGear(true)} onMap={wide ? undefined : () => setMapOpen(true)} />
         </div>
       </header>
+      <Picks picks={picks} tz={n.tzMin} onPick={openDetail} ready={ready} />
       <NightSection n={n} results={results} weather={weather} cloudAt={cloudAt} ready={ready} />
-      <Picks results={results} tz={n.tzMin} onPick={openDetail} ready={ready} />
-      <ObjectList results={results} n={n} cloudAt={cloudAt} ready={ready} />
+      <ObjectList results={results} n={n} cloudAt={cloudAt} ready={ready} pickIds={picks.map(r => r.o.id)} />
       <footer className="band" style={{ borderTop: '1px solid var(--line)' }}>
         <div className="wrap small mute" style={{ maxWidth: '80ch', display: 'grid', gap: 8 }}>
           <p style={{ margin: 0 }}><b style={{ color: 'var(--ink)' }}>계산 방식</b> — 해·달·행성 위치는 astronomy-engine, 딥스카이 천체는 OpenNGC 카탈로그(메시에 110개 + 밝은 NGC/IC)로 계산해요. 난이도는 하늘 밝기(광해 + 달빛), 대기 소광, 구경에 따른 한계등급과 천체 중심부 표면밝기를 비교한 <b style={{ color: 'var(--ink)' }}>근사 모델</b>이에요.</p>
@@ -86,8 +92,8 @@ export default function App() {
         </div>
       </footer>
       </div>
-      <GearDrawer open={gear} onClose={() => setGear(false)} />
-      <button className="redfab" aria-pressed={s.red} title="눈의 암적응을 지키는 붉은 화면" onClick={() => s.set({ red: !s.red })}>적색 야간 모드</button>
+      <GearDrawer open={gear} onClose={() => setGear(false)} est={est} />
+      {s.red && route.view === 'main' && <button className="redfab" aria-pressed="true" onClick={() => s.set({ red: false })}>적색 끄기</button>}
     </>
   );
 }

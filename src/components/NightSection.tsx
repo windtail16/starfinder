@@ -96,10 +96,10 @@ export function NightSection({ n, results, weather, cloudAt, ready }: { n: Night
   const kpis: [string, string][] = [
     [n.dusk ? `${fmtTime(n.dusk.getTime(), tz)}–${fmtTime(n.dawn?.getTime(), tz)}` : '없음', '완전한 어둠 (천문박명)'],
     [`${Math.round(n.moonFrac * 100)}% ${phaseName(n.phaseDeg)}`, `월출 ${fmtTime(n.moonrise?.getTime(), tz)} · 월몰 ${fmtTime(n.moonset?.getTime(), tz)}`],
-    ws ? [`${(ws.clearMin / 60).toFixed(1)}시간`, `맑은 시간 (어두운 밤 ${(ws.darkMin / 60).toFixed(1)}시간 중)`] : [weather.status === 'loading' ? '…' : '–', weather.status === 'out' ? '예보 범위 밖' : weather.status === 'error' ? '날씨를 못 불러왔어요' : '맑은 시간'],
-    [`${c.easy} · ${c.medium} · ${c.hard}`, '쉬움 · 보통 · 어려움 천체 수'],
-    [darkStart ? fmtTime(darkStart.ms, tz) : '달빛 아래', `달 없는 어둠 ${(n.darkMin / 60).toFixed(1)}시간`],
+    ...(ws ? [[`${(ws.clearMin / 60).toFixed(1)}시간`, `맑은 시간 (어두운 밤 ${(ws.darkMin / 60).toFixed(1)}시간 중)`] as [string, string]] : weather.status === 'loading' || weather.status === 'idle' ? [['…', '맑은 시간'] as [string, string]] : []),
+    [darkStart ? `${fmtTime(darkStart.ms, tz)}부터` : '달빛 아래', `달 없는 어둠 ${(n.darkMin / 60).toFixed(1)}시간`],
   ];
+  const nVis = c.easy + c.medium + c.hard;
 
   // 조언
   const t0 = n.grid[0].ms, t1 = n.grid[n.grid.length - 1].ms;
@@ -128,6 +128,10 @@ export function NightSection({ n, results, weather, cloudAt, ready }: { n: Night
     <section className="band nightband">
       <div className="wrap">
         <h2 style={{ fontSize: 22 }}>오늘 밤의 흐름</h2>
+        {ready ? <>
+          <p className="advice" style={{ marginTop: 8 }}>{a}</p>
+          {warn.map(w => <p className="small" key={w} style={{ margin: '6px 0 0', color: '#ffd2c9' }}>{w}</p>)}
+        </> : <div style={{ marginTop: 12, display: 'grid', gap: 8, maxWidth: '75ch' }} aria-busy="true"><Sk h={16} /><Sk w="70%" h={16} /></div>}
         <Timeline n={n} cloudAt={cloudAt} wxLoading={weather.status === 'loading'} />
         <div className="wx">
           <div className="wxHead">
@@ -135,26 +139,25 @@ export function NightSection({ n, results, weather, cloudAt, ready }: { n: Night
             {weather.status === 'loading' && <span className="wxBadge">불러오는 중…</span>}
             {weather.status === 'ok' && weather.data && <>
               <span className={`wxBadge ${conf === 'high' ? 'good' : conf === 'low' ? 'warn' : ''}`}>
-                {weather.data.source === 'archive' ? '과거 기록' : `신뢰도 ${conf === 'high' ? '높음' : conf === 'mid' ? '보통' : '낮음'}`}
+                {weather.data.source === 'archive' ? '과거 기록' : conf === 'high' ? '예보가 잘 맞는 편' : conf === 'mid' ? '예보 조금 불확실' : '예보 불확실'}
               </span>
-              <span className="wxBadge">{modelNames(weather.data).join(' · ')}</span>
             </>}
             {weather.status === 'error' && <span className="wxBadge warn">{weather.error}</span>}
           </div>
-          <p className="wxNote">
-            {weather.lead ? LEAD_TXT[weather.lead] : ''}
-            {weather.status === 'ok' && weather.data?.source !== 'archive' && ' 여러 기상 모델의 운량을 평균했고, 모델끼리 차이가 클수록 신뢰도를 낮게 표시해요. 맑은 밤의 낮은 구름·안개는 예보가 특히 어려워요.'}
-          </p>
+          {(weather.lead || weather.status === 'ok') && (
+            <details className="wxMore">
+              <summary className="small mute">예보 자세히</summary>
+              <p className="wxNote">
+                {weather.lead ? LEAD_TXT[weather.lead] : ''}
+                {weather.status === 'ok' && weather.data?.source !== 'archive' && ` 여러 기상 모델(${modelNames(weather.data!).join(' · ')})의 구름 양을 평균했고, 모델끼리 차이가 클수록 불확실하다고 표시해요. 맑은 밤의 낮은 구름·안개는 예보가 특히 어려워요.`}
+              </p>
+            </details>
+          )}
         </div>
         <div className="kpis">{kpis.map(([b, s], i) => (
-          <div className="kpi" key={i}>
-            {!ready && (i === 2 || i === 3) ? <><Sk w="60%" h={28} style={{ marginBottom: 6 }} /><Sk w="80%" h={12} /></> : <><b>{b}</b><span>{s}</span></>}
-          </div>
+          <div className="kpi" key={i}><b>{b}</b><span>{s}</span></div>
         ))}</div>
-        {ready ? <>
-          <p className="advice">{a}</p>
-          {warn.map(w => <p className="small" key={w} style={{ margin: '6px 0 0', color: '#ffd2c9' }}>{w}</p>)}
-        </> : <div style={{ marginTop: 16, display: 'grid', gap: 8, maxWidth: '75ch' }} aria-busy="true"><Sk h={16} /><Sk w="70%" h={16} /></div>}
+        {ready && <p className="small mute" style={{ margin: '10px 0 0' }}>오늘 밤 볼 수 있는 천체 {nVis}개 (쉬움 {c.easy} · 보통 {c.medium} · 어려움 {c.hard})</p>}
       </div>
     </section>
   );

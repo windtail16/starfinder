@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useCloud, cloudEnabled, providers, syncNow, signInKakao, signInGoogle, signInEmail, signOut } from '../lib/cloud';
+import { CLOUD_ON, useCloud, cloudEnabled, providers, syncNow, signInKakao, signInGoogle, signInEmail, signOut } from '../lib/cloud';
 
 const ago = (t: number | null) => {
   if (!t) return '';
@@ -12,6 +12,10 @@ const ago = (t: number | null) => {
 
 /** 관측 기록 화면의 계정·동기화 카드 */
 export function AccountCard() {
+  return CLOUD_ON ? <AccountCardInner /> : null;
+}
+
+function AccountCardInner() {
   const c = useCloud();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
@@ -68,7 +72,7 @@ export function AccountCard() {
 /** 계획 화면 버튼 옆 작은 동기화 표시 */
 export function SyncDot() {
   const c = useCloud();
-  if (!c.user) return null;
+  if (!CLOUD_ON || !c.user) return null;
   const t = c.status === 'error' ? '동기화 실패' : c.status === 'offline' ? '오프라인' : c.status === 'syncing' ? '동기화 중' : '동기화됨';
   return <span className={`syncDot s-${c.status}`} title={t} aria-label={t} />;
 }

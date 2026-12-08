@@ -16,15 +16,17 @@ const HINT: Record<GlobeMode, string> = {
   lp: '도시 불빛이 하늘을 밝히는 정도를 위성 사진 위에 색으로 겹쳤어요. 파랑·투명에 가까울수록 별이 잘 보여요. 겹침 막대로 진하기를 바꿀 수 있어요.',
 };
 
-export function GlobePane({ n, skyReady, placesReady, siteLine }: { n: Night; skyReady: boolean; placesReady: boolean; siteLine: string }) {
+export function GlobePane({ n, skyReady, placesReady, siteLine, startBig = false, onClose }: { n: Night; skyReady: boolean; placesReady: boolean; siteLine: string; startBig?: boolean; onClose?: () => void }) {
   const box = useRef<HTMLDivElement>(null), host = useRef<HTMLDivElement>(null), labels = useRef<HTMLDivElement>(null), names = useRef<HTMLDivElement>(null);
   const gv = useRef<GlobeView | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState('');
-  const [big, setBig] = useState(false);
+  const [big, setBigS] = useState(startBig);
+  // 휴대폰: 지도는 따로 열었다가 닫으면 내려놓음
+  const setBig = (v: boolean) => { if (!v && onClose) onClose(); else setBigS(v); };
   /** 작은 지구본에서 누른 곳: 스크롤하다 잘못 눌러도 바뀌지 않게 확인 후 적용 */
   const [pend, setPend] = useState<{ lat: number; lon: number; name: string } | null>(null);
-  const bigRef = useRef(false);
+  const bigRef = useRef(startBig);
   const { lat, lon, site, globeMode, lpAlpha, set } = useStore();
 
   useEffect(() => {
@@ -91,7 +93,8 @@ export function GlobePane({ n, skyReady, placesReady, siteLine }: { n: Night; sk
     if (!big) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setBig(false); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); document.documentElement.classList.remove('gopen'); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [big]);
 
   return (
@@ -102,7 +105,7 @@ export function GlobePane({ n, skyReady, placesReady, siteLine }: { n: Night; sk
         <div id="glabels" ref={labels} />
         <div className="gtools">
           <div className="gmode" role="group" aria-label="지구본 보기">
-            {(['day', 'night', 'lp'] as GlobeMode[]).map(m => (
+            {(['lp', 'day', 'night'] as GlobeMode[]).map(m => (
               <button key={m} aria-pressed={globeMode === m} onClick={() => set({ globeMode: m })}>{{ day: '위성 사진', night: '밤 불빛', lp: '광해 지도' }[m]}</button>
             ))}
           </div>

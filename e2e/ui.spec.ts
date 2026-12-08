@@ -76,9 +76,16 @@ test('계획 화면', async ({ page }, info) => {
 
 test('지구본 크게 보기', async ({ page }, info) => {
   await open(page);
+  // 넓은 화면은 지구본 '크게 보기', 휴대폰은 관측지 '바꾸기' → '지구본·광해 지도에서 고르기'
   const big = page.getByRole('button', { name: '크게 보기' });
-  test.skip(!(await big.isVisible()), '지구본을 그릴 수 없는 환경');
-  await big.click();
+  if (await big.isVisible()) await big.click();
+  else {
+    await page.locator('.siteBtn').click();
+    await expect(page.locator('#sitePick')).toBeVisible();
+    expect(report(await audit(page, '.panel')), '관측지 고르기 문제').toBe('');
+    await page.getByRole('button', { name: '지구본·광해 지도에서 고르기' }).click();
+  }
+  await expect(page.locator('.gfull')).toBeVisible();
   await page.clock.runFor(1500);
   await page.screenshot({ path: info.outputPath('globe-big.png'), scale: 'css' });
   expect(report(await audit(page, '.gfull, body')), '크게 보기 문제').toBe('');
@@ -95,6 +102,15 @@ test('현장 모드 · 기록 창', async ({ page }, info) => {
   await page.clock.runFor(500);
   await page.screenshot({ path: info.outputPath('field-sheet.png'), scale: 'css' });
   expect(report(await audit(page, '.sheet')), '기록 창 문제').toBe('');
+});
+
+test('장비·하늘 설정', async ({ page }, info) => {
+  await open(page);
+  await page.locator('.setLine').click();
+  await expect(page.locator('.drawer.open')).toBeVisible();
+  await page.waitForTimeout(400); // 서랍이 미끄러져 들어오는 시간(실제 시간)
+  await page.screenshot({ path: info.outputPath('gear.png'), scale: 'css' });
+  expect(report(await audit(page, '.drawer')), '설정 창 문제').toBe('');
 });
 
 test('관측 기록 목록', async ({ page }, info) => {
