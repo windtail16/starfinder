@@ -24,6 +24,9 @@ const loadData = () => (dataP ??= Promise.all([
   fetch('/data/constellations.json').then(r => r.json()),
 ]));
 
+/** 휴대폰 기본(1×) 카메라 영상 긴 변의 화각(°). 기종마다 조금 달라 두 손가락으로 맞출 수 있음 */
+const CAM_FOV = 67;
+
 type DOE = DeviceOrientationEvent & { webkitCompassHeading?: number; webkitCompassAccuracy?: number };
 type PermFn = { requestPermission?: () => Promise<'granted' | 'denied'> };
 
@@ -34,6 +37,8 @@ export function SkyView({ targetId, results, catalog }: { targetId?: string; res
   const [mode, setMode] = useState<'ask' | 'sensor' | 'manual'>('ask');
   const [note, setNote] = useState('');
   const [calib, setCalib] = useState(0); // 손 보정(방위 °)
+  const [camOn, setCamOn] = useState(false); // 카메라 화면 겹쳐 보기
+  const video = useRef<HTMLVideoElement>(null);
   const [data, setData] = useState<[Star[], ConstData] | null>(null);
   const [tick, setTick] = useState(0); // 위치 다시 계산(20초마다)
   const decl = useMemo(() => { try { return geomagnetism.model(new Date()).point([lat, lon]).decl; } catch { return 0; } }, [lat, lon]);
@@ -72,7 +77,8 @@ export function SkyView({ targetId, results, catalog }: { targetId?: string; res
   const targetObj = targetId ? (catalog?.find(o => o.id === targetId) ?? null) : null;
 
   // ---- 방향: 센서(부드럽게) 또는 손으로 ----
-  const st = useRef({ q: null as Q | null, offset: null as number | null, absolute: false, look: { az: 180, alt: 35 }, fov: 62, dirty: true });
+  const st = useRef({ q: null as Q | null, offset: null as number | null, absolute: false, look: { az: 180, alt: 35 }, fov: 62, dirty: true,
+    camFov: (() => { try { return Number(localStorage.getItem('sf-camfov')) || CAM_FOV; } catch { return CAM_FOV; } })() });
   useEffect(() => {
     if (mode !== 'sensor') return;
     const angle = () => (screen.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation ?? 0) as number;
@@ -120,17 +126,44 @@ export function SkyView({ targetId, results, catalog }: { targetId?: string; res
     }
   };
 
+  // ---- 카메라 겹쳐 보기: 후면 카메라 영상을 뒤에 깔고 하늘을 그 위에 그림 ----
+  useEffect(() => {
+    if (!camOn || mode !== 'sensor') return;
+    let stream: MediaStream | null = null, dead = false;
+    const v = video.current;
+    void (async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+        if (dead) { stream.getTracks().forEach(t => t.stop()); return; }
+        if (v) { v.srcObject = stream; await v.play().catch(() => {}); }
+        st.current.dirty = true;
+      } catch {
+        setCamOn(false);
+        setNote('카메라를 켤 수 없어요. 권한을 허용했는지 확인해 주세요. (카카오톡 등 앱 안 브라우저라면 Safari·Chrome에서 열어 주세요)');
+      }
+    })();
+    const vis = () => { if (document.hidden) setCamOn(false); }; // 화면을 벗어나면 카메라 끔(배터리)
+    document.addEventListener('visibilitychange', vis);
+    return () => { dead = true; document.removeEventListener('visibilitychange', vis); stream?.getTracks().forEach(t => t.stop()); if (v) v.srcObject = null; };
+  }, [camOn, mode]);
+  const camLive = camOn && mode === 'sensor';
+  const camRef = useRef(camLive); camRef.current = camLive;
+
   // ---- 끌기: 손 모드는 둘러보기, 센서 모드는 방위 보정. 두 손가락은 확대 ----
   useEffect(() => {
     const el = canvas.current; if (!el) return;
     const pts = new Map<number, { x: number; y: number }>();
     let pinch0 = 0, fov0 = 62;
-    const down = (e: PointerEvent) => { el.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); fov0 = st.current.fov; } };
+    const down = (e: PointerEvent) => { el.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); fov0 = camRef.current ? st.current.camFov : st.current.fov; } };
     const move = (e: PointerEvent) => {
       const p = pts.get(e.pointerId); if (!p) return;
       const dx = e.clientX - p.x, dy = e.clientY - p.y;
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) st.current.fov = Math.max(20, Math.min(100, fov0 * pinch0 / d)); st.current.dirty = true; return; }
+      if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) {
+          if (camRef.current) { st.current.camFov = Math.max(40, Math.min(110, fov0 * pinch0 / d)); try { localStorage.setItem('sf-camfov', String(Math.round(st.current.camFov * 10) / 10)); } catch { /* 저장 불가 */ } }
+          else st.current.fov = Math.max(20, Math.min(100, fov0 * pinch0 / d));
+        }
+        st.current.dirty = true; return; }
       const degPerPx = st.current.fov / el.clientHeight;
       if (mode === 'manual' || mode === 'ask') {
         st.current.look.az = (st.current.look.az - dx * degPerPx + 360) % 360;
@@ -139,7 +172,7 @@ export function SkyView({ targetId, results, catalog }: { targetId?: string; res
       st.current.dirty = true;
     };
     const up = (e: PointerEvent) => { pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; };
-    const wheel = (e: WheelEvent) => { e.preventDefault(); st.current.fov = Math.max(20, Math.min(100, st.current.fov * (e.deltaY > 0 ? 1.08 : 0.93))); st.current.dirty = true; };
+    const wheel = (e: WheelEvent) => { e.preventDefault(); if (camRef.current) return; st.current.fov = Math.max(20, Math.min(100, st.current.fov * (e.deltaY > 0 ? 1.08 : 0.93))); st.current.dirty = true; };
     el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', wheel, { passive: false });
@@ -148,7 +181,7 @@ export function SkyView({ targetId, results, catalog }: { targetId?: string; res
 
   // ---- 그리기 ----
   const [hud, setHud] = useState({ az: 0, alt: 0, off: null as null | { ang: number; dir: string } });
-  useEffect(() => { st.current.dirty = true; }, [sky, calib, mode, red]);
+  useEffect(() => { st.current.dirty = true; }, [sky, calib, mode, red, camLive]);
   useEffect(() => {
     let raf = 0, lastHud = 0;
     const draw = () => {
@@ -162,18 +195,28 @@ export function SkyView({ targetId, results, catalog }: { targetId?: string; res
       let m: M3 = mode === 'sensor' && st.current.q ? q2m(st.current.q) : lookMatrix(st.current.look.az, st.current.look.alt);
       // 나침반은 자북 기준: 진북 방위 = 자북 방위 + 편각(한국은 약 −9°)
       if (mode === 'sensor' && st.current.q) m = rotateAz(m, decl + calib);
-      const focal = (H / 2) / Math.tan((st.current.fov / 2) * Math.PI / 180);
+      // 카메라 모드: 영상의 긴 변 화각(camFov)과 화면에 꽉 채운(cover) 배율로 하늘 화각을 맞춤
+      const vid = video.current, cam0 = camLive && vid && vid.videoWidth > 0;
+      let focal = (H / 2) / Math.tan((st.current.fov / 2) * Math.PI / 180);
+      if (cam0) {
+        const vw = vid.videoWidth, vh = vid.videoHeight, sc = Math.max(W / vw, H / vh);
+        focal = (Math.max(vw, vh) / 2) / Math.tan((st.current.camFov / 2) * Math.PI / 180) * sc;
+        st.current.fov = 2 * Math.atan((H / 2) / focal) * 180 / Math.PI;
+      }
+      if (camLive && !cam0) st.current.dirty = true; // 영상 크기가 정해질 때까지만 계속 그림
       const cam: Cam = { m, focal, cx: W / 2, cy: H / 2 };
       const P = (v: V3) => project(cam, v);
       // 배경
-      g.fillStyle = '#04060f'; g.fillRect(0, 0, W, H);
+      if (camLive) g.clearRect(0, 0, W, H); else { g.fillStyle = '#04060f'; g.fillRect(0, 0, W, H); }
+      // 카메라 위에서는 글자에 그림자를 줘 잘 보이게
+      g.shadowColor = camLive ? 'rgba(0,0,0,.9)' : 'transparent'; g.shadowBlur = camLive ? 4 : 0;
       // 땅(지평선 아래)
       g.strokeStyle = 'rgba(120,200,140,.55)'; g.lineWidth = 1.5; g.beginPath();
       let pen = false;
       for (let az = 0; az <= 360; az += 2) { const p = P(enu(0, az)); if (!p) { pen = false; continue; } if (!pen) { g.moveTo(p[0], p[1]); pen = true; } else g.lineTo(p[0], p[1]); }
       g.stroke();
       const nadir = P(enu(-90, 0));
-      if (nadir || viewDir(m).alt < 10) { // 아래를 볼 때 땅을 옅게 칠함
+      if (!camLive && (nadir || viewDir(m).alt < 10)) { // 아래를 볼 때 땅을 옅게 칠함
         g.fillStyle = 'rgba(20,40,28,.35)';
         g.beginPath(); pen = false;
         for (let az = 0; az <= 360; az += 2) { const p = P(enu(0, az)); if (!p) continue; if (!pen) { g.moveTo(p[0], p[1]); pen = true; } else g.lineTo(p[0], p[1]); }
@@ -247,12 +290,13 @@ export function SkyView({ targetId, results, catalog }: { targetId?: string; res
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [sky, mode, calib, decl, target, targetId]);
+  }, [sky, mode, calib, decl, target, targetId, camLive]);
 
   const tName = targetObj ? (targetObj.name || targetObj.id) : target?.name;
   const dirName = (az: number) => DIRS[Math.round(az / 45) % 8];
   return (
-    <div className="skyView">
+    <div className={'skyView' + (camLive ? ' cam' : '')}>
+      <video ref={video} className="skyVideo" playsInline muted autoPlay aria-hidden="true" hidden={!camLive} />
       <canvas ref={canvas} className="skyCanvas" aria-label="하늘 보기 화면" />
       <div className="skyTop">
         <button className="chip" onClick={() => history.length > 1 ? history.back() : go('/')}>‹ 닫기</button>
@@ -283,8 +327,14 @@ export function SkyView({ targetId, results, catalog }: { targetId?: string; res
       <div className="skyBot">
         {note && <p className="small warnTxt">{note}</p>}
         {mode === 'sensor' && (
-          <span className="small mute">옆으로 끌어 방위 보정{calib ? ` (${calib > 0 ? '+' : ''}${Math.round(calib)}°)` : ''} · 두 손가락으로 확대
-            {calib !== 0 && <button className="chip sm" onClick={() => setCalib(0)}>보정 초기화</button>}</span>
+          <>
+            <span className="small mute">옆으로 끌어 방위 보정{calib ? ` (${calib > 0 ? '+' : ''}${Math.round(calib)}°)` : ''} · {camLive ? '두 손가락으로 크기 맞춤' : '두 손가락으로 확대'}
+              {calib !== 0 && <button className="chip sm" onClick={() => setCalib(0)}>보정 초기화</button>}</span>
+            <span className="small mute">
+              <button className="chip sm" aria-pressed={camOn} onClick={() => { setNote(''); setCamOn(c => !c); }}>{camOn ? '카메라 끄기' : '카메라 겹쳐 보기'}</button>
+              {camLive && <button className="chip sm" onClick={() => { st.current.camFov = CAM_FOV; st.current.dirty = true; try { localStorage.removeItem('sf-camfov'); } catch { /* 저장 불가 */ } }}>크기 초기화</button>}
+            </span>
+          </>
         )}
         {mode === 'manual' && <span className="small mute">끌어서 둘러보기 · 두 손가락/휠로 확대 <button className="chip sm" onClick={startSensor}>센서 켜기</button></span>}
       </div>
