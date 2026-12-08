@@ -327,3 +327,5 @@ html.skymode .redfab{display:none}
 .wxMore summary{cursor:pointer;padding:4px 0}
 .wxMore .wxNote{margin-top:4px}
 .title h1,.title p{word-break:keep-all}
+.setLine>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.setLine>.gear-e{flex:none}
