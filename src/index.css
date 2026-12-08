@@ -259,3 +259,7 @@ textarea.inp{resize:vertical;min-height:84px;line-height:1.5}
 .logList .empty{grid-column:1/-1}
 .plist .psub{display:block;font-style:normal;font-size:12px;opacity:.6;margin-top:2px}
 .plist li.pmore{cursor:default;padding-top:6px;padding-bottom:6px;font-size:12px}
+.glRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.glRow .glTitle{margin:0}
+.glAlpha{display:flex;align-items:center;gap:6px;white-space:nowrap;color:#9aa3c4}
+.glAlpha input{width:84px;accent-color:#ff7a66}

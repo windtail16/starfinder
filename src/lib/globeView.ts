@@ -29,7 +29,7 @@ export interface GlobeOptions {
   start: { lat: number; lon: number };
 }
 
-const EARTH_FRAG = `uniform sampler2D dayTex; uniform sampler2D nightTex; uniform sampler2D nightHi; uniform vec4 hiRect; uniform vec3 sunDir; uniform float mode; uniform sampler2D lpWorld; uniform sampler2D lpEA; uniform float lpOn;
+const EARTH_FRAG = `uniform sampler2D dayTex; uniform sampler2D nightTex; uniform sampler2D nightHi; uniform vec4 hiRect; uniform vec3 sunDir; uniform float mode; uniform sampler2D lpWorld; uniform sampler2D lpEA; uniform float lpOn; uniform float lpAlpha;
 varying vec2 vUv; varying vec3 vN; varying vec3 vNV; varying vec3 vV;
 vec2 hiUv(){ return vec2((vUv.x - hiRect.x) / (hiRect.z - hiRect.x), (vUv.y - hiRect.y) / (hiRect.w - hiRect.y)); }
 bool inHi(){ return vUv.x > hiRect.x && vUv.x < hiRect.z && vUv.y > hiRect.y && vUv.y < hiRect.w; }
@@ -37,11 +37,14 @@ void main(){
   vec3 dayC = texture2D(dayTex, vUv).rgb;
   float rim = pow(1.0 - max(dot(normalize(vNV), normalize(vV)), 0.0), 3.0);
   if (mode > 1.5) {
+    // 위성 사진(원래 밝기) 위에 광해 색을 반투명으로 겹침. 진하기는 lpAlpha
+    float shade = 0.82 + 0.25 * max(dot(normalize(vNV), normalize(vV)), 0.0);
     float g = dot(dayC, vec3(0.3, 0.55, 0.15));
-    vec3 base = mix(vec3(g), dayC, 0.35) * 0.42;
+    vec3 base = mix(vec3(g), dayC, 1.0 - lpAlpha * 0.45) * shade * (1.0 - lpAlpha * 0.35);
     vec4 c = vec4(0.0);
     if (lpOn > 0.5) c = inHi() ? texture2D(lpEA, hiUv()) : texture2D(lpWorld, vUv);
-    gl_FragColor = vec4(mix(base, c.rgb, c.a * 0.78) + vec3(0.25, 0.45, 0.9) * rim * 0.35, 1.0); return;
+    float a = clamp(c.a * (0.25 + lpAlpha * 0.85), 0.0, 1.0);
+    gl_FragColor = vec4(mix(base, c.rgb, a) + vec3(0.25, 0.45, 0.9) * rim * 0.4, 1.0); return;
   }
   if (mode < 0.5) {
     float shade = 0.82 + 0.25 * max(dot(normalize(vNV), normalize(vV)), 0.0);
@@ -128,7 +131,7 @@ export class GlobeView {
       nightHi: { value: this.tex('/tex/night-eastasia.jpg') },
       hiRect: { value: new THREE.Vector4(290 / 360, 110 / 180, 330 / 360, 140 / 180) },
       sunDir: { value: new THREE.Vector3(1, 0, 0) },
-      mode: { value: 0 }, lpWorld: { value: null }, lpEA: { value: null }, lpOn: { value: 0 },
+      mode: { value: 0 }, lpWorld: { value: null }, lpEA: { value: null }, lpOn: { value: 0 }, lpAlpha: { value: 0.6 },
     };
     this.earth = new THREE.Mesh(new THREE.SphereGeometry(1, 160, 80), new THREE.ShaderMaterial({ uniforms: this.uni, vertexShader: EARTH_VERT, fragmentShader: EARTH_FRAG }));
     this.scene.add(this.earth);
@@ -360,6 +363,7 @@ export class GlobeView {
     this.renderer.render(this.scene, cam);
   };
 
+  setLpAlpha(a: number) { this.uni.lpAlpha.value = Math.min(1, Math.max(0, a)); this.dirty = true; }
   setMode(m: GlobeMode) { this.uni.mode.value = m === 'night' ? 1 : m === 'lp' ? 2 : 0; this.dirty = true; }
   setSky(ea: HTMLCanvasElement, w: HTMLCanvasElement) {
     const mk = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.anisotropy = this.renderer.capabilities.getMaxAnisotropy(); return t; };

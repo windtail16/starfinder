@@ -12,7 +12,7 @@ import type { Night } from '../lib/types';
 const HINT: Record<GlobeMode, string> = {
   day: '끌어서 돌리기 · 휠/두 손가락으로 확대 · 누르면 그 자리가 관측지',
   night: '관측일 천문박명 시각의 밤 모습이에요. 밝게 빛나는 도시 불빛이 곧 광해라서, 어두운 곳일수록 별이 잘 보여요.',
-  lp: '도시 불빛이 하늘을 밝히는 정도를 추정해 칠한 지도예요. 파랑·검정에 가까울수록 별이 잘 보여요.',
+  lp: '도시 불빛이 하늘을 밝히는 정도를 위성 사진 위에 색으로 겹쳤어요. 파랑·투명에 가까울수록 별이 잘 보여요. 겹침 막대로 진하기를 바꿀 수 있어요.',
 };
 
 export function GlobePane({ n, skyReady, placesReady, siteLine }: { n: Night; skyReady: boolean; placesReady: boolean; siteLine: string }) {
@@ -22,7 +22,7 @@ export function GlobePane({ n, skyReady, placesReady, siteLine }: { n: Night; sk
   const [failed, setFailed] = useState('');
   const [big, setBig] = useState(false);
   const bigRef = useRef(false);
-  const { lat, lon, site, globeMode, set } = useStore();
+  const { lat, lon, site, globeMode, lpAlpha, set } = useStore();
 
   useEffect(() => {
     let g: GlobeView;
@@ -48,6 +48,7 @@ export function GlobePane({ n, skyReady, placesReady, siteLine }: { n: Night; sk
 
   useEffect(() => { gv.current?.setSite(lat, lon, site); }, [lat, lon, site]);
   useEffect(() => { gv.current?.setMode(globeMode); }, [globeMode]);
+  useEffect(() => { gv.current?.setLpAlpha(lpAlpha); }, [lpAlpha]);
   useEffect(() => { if (placesReady) gv.current?.buildNames(); }, [placesReady]);
   useEffect(() => { if (skyReady) { const c = colorizedCanvases(); if (c) gv.current?.setSky(...c); } }, [skyReady]);
   useEffect(() => {
@@ -82,7 +83,13 @@ export function GlobePane({ n, skyReady, placesReady, siteLine }: { n: Night; sk
         </div>
         {globeMode === 'lp' && (
           <div className="glegend">
-            <div className="glTitle">하늘 밝기 (mag/arcsec²) · 보틀</div>
+            <div className="glRow">
+              <span className="glTitle">하늘 밝기 (mag/arcsec²) · 보틀</span>
+              <label className="glAlpha">겹침
+                <input type="range" min={0} max={1} step={0.05} value={lpAlpha} aria-label="광해 지도 겹침 진하기"
+                  onChange={e => set({ lpAlpha: +e.target.value })} />
+              </label>
+            </div>
             <div className="glBar" />
             <div className="glTicks"><span>17.5<br />9</span><span>18.5<br />8</span><span>19.5<br />6</span><span>20.5<br />5</span><span>21.3<br />3</span><span>22<br />1</span></div>
           </div>
