@@ -9,12 +9,12 @@ import { Sk } from './Skeleton';
 import { GearAsk, gearLabel } from './GearPick';
 import { WeekStrip } from './WeekStrip';
 
-interface Props { logSlot?: ReactNode; ready: boolean; headline: string; subline: string; siteLine: string; est: number | null; onGear: () => void; onMap?: () => void }
+interface Props { news?: ReactNode; logSlot?: ReactNode; ready: boolean; headline: string; subline: string; siteLine: string; est: number | null; onGear: () => void; onMap?: () => void }
 
 const SKY_SHORT = (b: number) => b <= 3 ? '어두운 시골 하늘' : b <= 5 ? '교외 하늘' : b <= 7 ? '밝은 교외 하늘' : '도시 하늘';
 
 /** 결론(제목) → 관측지·날짜 한 줄 → 관측 시작 → 장비·하늘 설정 한 줄 */
-export function SitePanel({ logSlot, ready, headline, subline, siteLine, est, onGear, onMap }: Props) {
+export function SitePanel({ news, logSlot, ready, headline, subline, siteLine, est, onGear, onMap }: Props) {
   const s = useStore();
   const [open, setOpen] = useState(false);
   const b = s.bortle === 'auto' ? (est != null ? sqmToBortle(est) : null) : s.bortle;
@@ -43,6 +43,7 @@ export function SitePanel({ logSlot, ready, headline, subline, siteLine, est, on
         </div>
       </div>
       <WeekStrip />
+      {news}
       {open && (
         <div className="sitePick" id="sitePick">
           <PlaceSearch />

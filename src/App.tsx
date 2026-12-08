@@ -17,6 +17,7 @@ import { GlobePane } from './components/GlobePane';
 import { SitePanel } from './components/SitePanel';
 import { NightSection, weatherSummary } from './components/NightSection';
 import { Picks, topPicks } from './components/Picks';
+import { SkyNews, SkyNewsLine, useSkyEvents } from './components/SkyNews';
 import { BORTLE_TXT } from './lib/lightPollution';
 import { resolveName, coordName } from './lib/places';
 import { ObjectList } from './components/ObjectList';
@@ -64,6 +65,7 @@ export default function App() {
     : `${site}, 오늘 밤 볼 수 있는 천체 ${vis}개`;
   const subline = `${m}월 ${d}일 저녁부터 다음 날 새벽까지 · ${BORTLE_TXT[sky.bortle] ?? ''}`;
   const picks = topPicks(results);
+  const events = useSkyEvents();
 
   const start = async () => {
     const draft = sessionDraft({ site: s.site, lat: s.lat, lon: s.lon, date: s.date, n, sky, est, scope, weather: weather.data, cloudAt });
@@ -88,11 +90,12 @@ export default function App() {
       <header className="band hero">
         <div className="wrap top">
           {(wide || mapOpen) && <GlobePane n={n} skyReady={skyReady} placesReady={placesReady} siteLine={siteLine} startBig={!wide} onClose={wide ? undefined : () => setMapOpen(false)} />}
-          <SitePanel logSlot={<LogButtons active={active} count={activeCount} onStart={start} />} ready={ready} headline={headline} subline={subline} siteLine={siteLine} est={est} onGear={() => setGear(true)} onMap={wide ? undefined : () => setMapOpen(true)} />
+          <SitePanel news={<SkyNewsLine ev={events} />} logSlot={<LogButtons active={active} count={activeCount} onStart={start} />} ready={ready} headline={headline} subline={subline} siteLine={siteLine} est={est} onGear={() => setGear(true)} onMap={wide ? undefined : () => setMapOpen(true)} />
         </div>
       </header>
       <Picks picks={picks} tz={n.tzMin} onPick={openDetail} ready={ready} />
       <NightSection n={n} results={results} weather={weather} cloudAt={cloudAt} ready={ready} />
+      <SkyNews ev={events} />
       <ObjectList results={results} n={n} cloudAt={cloudAt} ready={ready} pickIds={picks.map(r => r.o.id)} />
       <footer className="band" style={{ borderTop: '1px solid var(--line)' }}>
         <div className="wrap small mute" style={{ maxWidth: '80ch', display: 'grid', gap: 8 }}>

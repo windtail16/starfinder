@@ -349,3 +349,12 @@ html.skymode .redfab{display:none}
 .wday.s0 .wdS{color:var(--mute);letter-spacing:0;font-size:12px}
 .wday.s3{background:rgba(120,200,160,.12)}
 .wdM{font-size:9.5px;color:var(--mute);white-space:nowrap}
+.newsLine{display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;min-height:42px;padding:8px 12px;border-radius:12px;border:1px solid rgba(255,210,122,.35);background:rgba(255,210,122,.08);color:var(--ink);text-align:left;cursor:pointer;font-size:14px}
+.newsLine>span:nth-child(2){flex:1;min-width:0}
+.newsIc{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(255,210,122,.15);color:#ffd27a;font-size:15px}
+.newsGo{flex:none;font-size:12.5px;color:#ffd27a}
+.news{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.newsItem{display:flex;gap:12px;width:100%;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:left;cursor:pointer}
+.newsItem.on{border-color:#ff8a70}
+.newsBody{display:grid;gap:4px;min-width:0}
+.newsT{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
