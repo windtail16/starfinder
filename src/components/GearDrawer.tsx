@@ -3,6 +3,7 @@ import { useStore, parseEyepieces } from '../store';
 import { nelmFromSB } from '../lib/engine';
 import { sqmToBortle, BORTLE_TXT } from '../lib/lightPollution';
 import { Sk } from './Skeleton';
+import { GearChoice } from './GearPick';
 
 const SCOPES = [
   { n: '8인치 돕소니안', ap: 203, fl: 1200, eps: '25, 10' }, { n: '6인치 돕소니안', ap: 150, fl: 1200, eps: '25, 10' },
@@ -30,7 +31,10 @@ export function GearDrawer({ open, onClose, est }: { open: boolean; onClose: () 
       <aside className={`drawer${open ? ' open' : ''}`} role="dialog" aria-modal="true" aria-labelledby="dTitle" aria-hidden={!open}>
         <div className="row" style={{ justifyContent: 'space-between' }}><h2 id="dTitle">장비·하늘 설정</h2><button ref={closeRef} className="chip" onClick={onClose}>닫기</button></div>
         <p className="dnote" style={{ marginTop: 8 }}>한 번 정해 두면 이 브라우저에 기억돼요. 난이도와 추천 아이피스가 이 값으로 계산돼요.</p>
-        <span className="lbl" style={{ marginTop: 16 }}>빠른 선택</span>
+        <span className="lbl" style={{ marginTop: 16 }}>보는 도구</span>
+        <GearChoice />
+        {s.gear === 'scope' && <>
+        <span className="lbl" style={{ marginTop: 16 }}>망원경 빠른 선택</span>
         <div className="scopes">
           {SCOPES.map(c => <button key={c.n} className="chip" aria-pressed={s.ap === c.ap && s.fl === c.fl} onClick={() => s.set({ ap: c.ap, fl: c.fl, eps: c.eps })}>{c.n}</button>)}
         </div>
@@ -42,6 +46,8 @@ export function GearDrawer({ open, onClose, est }: { open: boolean; onClose: () 
           <label style={{ gridColumn: '1/-1' }}><span className="lbl">최소 고도 (°) — 이보다 낮으면 건물·나무·대기에 가린다고 보고 제외</span><input className="inp" type="number" defaultValue={s.minAlt} key={'ma' + s.minAlt} onBlur={e => s.set({ minAlt: clamp(e.target.value, 0, 60, s.minAlt) })} /></label>
         </div>
         <p className="dnote">배율 · 실시야: {eps.map(f => { const m = s.fl / f; return `${f}mm → ${Math.round(m)}배 · ${(s.afov / m).toFixed(2)}°`; }).join(' / ')} · 최대 유효배율 약 {Math.round(s.ap * 2)}배</p>
+        </>}
+        {s.gear !== 'scope' && <label style={{ display: 'block', marginTop: 14 }}><span className="lbl">최소 고도 (°) — 이보다 낮으면 건물·나무·대기에 가린다고 보고 제외</span><input className="inp" type="number" defaultValue={s.minAlt} key={'ma2' + s.minAlt} onBlur={e => s.set({ minAlt: clamp(e.target.value, 0, 60, s.minAlt) })} /></label>}
         <h3 className="dsub">이곳의 하늘 밝기</h3>
         <div className="lp" aria-live="polite">
           <div className="lpTop">

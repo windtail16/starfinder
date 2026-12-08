@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { todayStr } from './lib/format';
-import type { Level, ObjType } from './lib/types';
+import type { GearKind, Level, ObjType } from './lib/types';
 
 export type GlobeMode = 'day' | 'night' | 'lp';
 export interface State {
@@ -9,6 +9,8 @@ export interface State {
   date: string;
   bortle: 'auto' | number;
   ap: number; fl: number; eps: string; afov: number; minAlt: number;
+  /** 보는 도구, 그리고 처음 방문 때 물어봤는지 */
+  gear: GearKind; asked: boolean;
   globeMode: GlobeMode;
   /** 광해 지도를 위성 사진에 겹치는 진하기 0~1 */
   lpAlpha: number;
@@ -27,7 +29,7 @@ export const useStore = create<State>()(
       lat: 37.76, lon: 126.78, site: '파주',
       date: todayStr(),
       bortle: 'auto',
-      ap: 203, fl: 1200, eps: '25, 10', afov: 52, minAlt: 20,
+      ap: 203, fl: 1200, eps: '25, 10', afov: 52, minAlt: 20, gear: 'scope', asked: false,
       globeMode: 'lp', lpAlpha: 0.6, red: false, recent: [],
       typeF: 'all', lvF: 'hard', sortF: 'rec', q: '', selId: null,
       set: p => set(p),
@@ -40,7 +42,7 @@ export const useStore = create<State>()(
     {
       name: 'starfinder',
       // 날짜·선택·필터·적색모드는 매번 새로 시작
-      partialize: s => ({ lat: s.lat, lon: s.lon, site: s.site, bortle: s.bortle, ap: s.ap, fl: s.fl, eps: s.eps, afov: s.afov, minAlt: s.minAlt, lpAlpha: s.lpAlpha, recent: s.recent }),
+      partialize: s => ({ lat: s.lat, lon: s.lon, site: s.site, bortle: s.bortle, ap: s.ap, fl: s.fl, eps: s.eps, afov: s.afov, minAlt: s.minAlt, gear: s.gear, asked: s.asked, lpAlpha: s.lpAlpha, recent: s.recent }),
     },
   ),
 );

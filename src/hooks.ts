@@ -5,7 +5,7 @@ import { loadSkyGrids, skyAt, sqmToBortle } from './lib/lightPollution';
 import { loadPlaces } from './lib/places';
 import { fetchWeather, cloudLookup, leadOf, type WeatherData, type Lead } from './lib/weather';
 import { tzOf } from './lib/format';
-import type { CatalogObject } from './lib/types';
+import type { CatalogObject, Scope } from './lib/types';
 
 /** 정적 데이터(카탈로그·지명·광해 격자) 한 번 불러오기 */
 export function useStaticData() {
@@ -51,7 +51,9 @@ export function usePlan(catalog: CatalogObject[] | null, skyReady: boolean) {
     : { sqm: bortleSB(typeof s.bortle === 'number' ? s.bortle : 6), bortle: typeof s.bortle === 'number' ? s.bortle : 6, auto: false };
   const weather = useWeather(s.lat, s.lon, s.date, n.grid[0]?.ms ?? null);
   const cloudAt = useMemo(() => (weather.status === 'ok' && weather.data ? cloudLookup(weather.data) : undefined), [weather]);
-  const scope = useMemo(() => ({ aperture: +s.ap || 203, focal: +s.fl || 1200, eyepieces: parseEyepieces(s.eps), afov: +s.afov || 52 }), [s.ap, s.fl, s.eps, s.afov]);
+  const scope = useMemo<Scope>(() => s.gear === 'eye' ? { kind: 'eye', aperture: 7, focal: 0, eyepieces: [], afov: 0 }
+    : s.gear === 'bino' ? { kind: 'bino', aperture: 50, focal: 0, eyepieces: [], afov: 0 }
+    : { kind: 'scope', aperture: +s.ap || 203, focal: +s.fl || 1200, eyepieces: parseEyepieces(s.eps), afov: +s.afov || 52 }, [s.gear, s.ap, s.fl, s.eps, s.afov]);
   const results = useMemo(
     () => (catalog ? evaluate(n, catalog, { bortle: sky.bortle, sqm: sky.sqm, minAlt: +s.minAlt, scope, cloudAt }) : []),
     [n, catalog, sky.bortle, sky.sqm, s.minAlt, scope, cloudAt],

@@ -1,3 +1,4 @@
+import { useStore } from '../store';
 import { useEffect, useRef, useState } from 'react';
 import { track } from '../lib/engine';
 import { CON, TYPE_KO, dispName, fmtTime, localHour, subName } from '../lib/format';
@@ -49,12 +50,13 @@ function Chart({ n, r, minAlt, cloudAt }: { n: Night; r: EvalResult; minAlt: num
 export function Detail({ r, n, minAlt, cloudAt }: { r: EvalResult | null; n: Night; minAlt: number; cloudAt?: (ms: number) => Cloud | null }) {
   if (!r) return <aside className="detail isEmpty"><p className="empty">목록에서 천체를 고르면 밤새 고도 변화와 관측 요령이 여기 나와요.</p></aside>;
   const o = r.o, tz = n.tzMin;
+  const gear = useStore.getState().gear;
   const moved = r.idealBest.ms !== r.best.ms;
   const facts: [string, React.ReactNode][] = [
     ['난이도', <Lv c={r.cls} />],
     ['가장 좋은 때', `${fmtTime(r.best.ms, tz)} · ${r.dir}쪽 하늘 고도 ${Math.round(r.best.alt)}°`],
     ['보이는 시간', `${fmtTime(r.first, tz)} – ${fmtTime(r.last, tz)}`],
-    ['아이피스', r.eyepiece],
+    [gear === 'scope' ? '아이피스' : '보는 법', r.eyepiece],
     ['밝기', o.t === 'moon' ? `${Math.round(n.moonFrac * 100)}% 밝은 면` : `${o.mag.toFixed(1)}등급`],
   ];
   if (r.best.cloud != null) facts.splice(2, 0, ['그 시각 구름', `${Math.round(r.best.cloud * 100)}%${moved ? ` (구름이 적은 시간으로 옮겼어요. 하늘만 보면 ${fmtTime(r.idealBest.ms, tz)}가 최적)` : ''}`]);

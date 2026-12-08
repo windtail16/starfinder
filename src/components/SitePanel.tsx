@@ -6,6 +6,7 @@ import { coordName } from '../lib/places';
 import { PlaceSearch } from './PlaceSearch';
 import { Presets } from './Presets';
 import { Sk } from './Skeleton';
+import { GearAsk, gearLabel } from './GearPick';
 
 interface Props { logSlot?: ReactNode; ready: boolean; headline: string; subline: string; siteLine: string; est: number | null; onGear: () => void; onMap?: () => void }
 
@@ -28,6 +29,7 @@ export function SitePanel({ logSlot, ready, headline, subline, siteLine, est, on
           </div>
         )}
       </div>
+      <GearAsk onScope={onGear} />
       <div className="siteBar">
         <button className="siteBtn" aria-expanded={open} aria-controls="sitePick" onClick={() => setOpen(o => !o)}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" /></svg>
@@ -49,7 +51,7 @@ export function SitePanel({ logSlot, ready, headline, subline, siteLine, est, on
       )}
       {logSlot}
       <button className="setLine" aria-haspopup="dialog" onClick={onGear}>
-        <span>{s.ap}mm 망원경 · {b ? `${SKY_SHORT(b)}(보틀 ${b}${s.bortle === 'auto' ? ', 추정' : ''})` : '하늘 밝기 계산 중'} · 고도 {s.minAlt}° 이상</span>
+        <span>{gearLabel(s.gear, s.ap)} · {b ? `${SKY_SHORT(b)}(보틀 ${b}${s.bortle === 'auto' ? ', 추정' : ''})` : '하늘 밝기 계산 중'} · 고도 {s.minAlt}° 이상</span>
         <span className="gear-e">설정</span>
       </button>
     </div>

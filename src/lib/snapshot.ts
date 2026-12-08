@@ -6,6 +6,8 @@ import type { CatalogObject, Night, Scope, Cloud } from './types';
 import type { Session, Equipment } from './log';
 
 export function equipmentOf(scope: Scope): Equipment {
+  if (scope.kind === 'eye') return { ...scope, label: '맨눈' };
+  if (scope.kind === 'bino') return { ...scope, label: '쌍안경 (7×50 기준)' };
   return { ...scope, label: `${scope.aperture}mm f/${(scope.focal / scope.aperture).toFixed(1)} · 아이피스 ${scope.eyepieces.join('·')}mm` };
 }
 

@@ -107,3 +107,31 @@ describe('evaluate(): 구름 반영', () => {
     expect(allCloudy.rec).toBeLessThan(clear.rec - 5);
   });
 });
+
+describe('보는 도구: 맨눈 · 쌍안경 · 망원경', () => {
+  const EYE: Scope = { kind: 'eye', aperture: 7, focal: 0, eyepieces: [], afov: 0 };
+  const BINO: Scope = { kind: 'bino', aperture: 50, focal: 0, eyepieces: [], afov: 0 };
+  const run = (sc: Scope, bortle: number) => {
+    const n = night({ ...PAJU, dateStr: '2026-12-12', tzMin: KST }); // 그믐 무렵
+    return evaluate(n, catalog, { bortle, minAlt: 20, scope: sc });
+  };
+  const seen = (r: ReturnType<typeof run>) => r.filter(x => x.cls !== 'none');
+  const cls = (r: ReturnType<typeof run>, id: string) => r.find(x => x.o.id === id)?.cls;
+  it('도구가 클수록 보이는 천체가 많음', () => {
+    for (const b of [3, 8]) {
+      const e = seen(run(EYE, b)).length, bi = seen(run(BINO, b)).length, s = seen(run(scope, b)).length;
+      console.log(`보틀 ${b}: 맨눈 ${e} · 쌍안경 ${bi} · 망원경 ${s}`);
+      expect(e).toBeLessThan(bi); expect(bi).toBeLessThan(s);
+    }
+  });
+  it('맨눈: 플레이아데스는 도시에서도, 안드로메다는 시골에서만', () => {
+    expect(cls(run(EYE, 8), 'M45')).not.toBe('none');
+    expect(cls(run(EYE, 8), 'M31')).toBe('none');
+    expect(cls(run(EYE, 3), 'M31')).not.toBe('none');
+    expect(cls(run(EYE, 3), 'M51')).toBe('none'); // 소용돌이 은하는 맨눈 불가
+  });
+  it('쌍안경 안내 문구', () => {
+    expect(run(BINO, 4).find(x => x.o.id === 'M45')!.eyepiece).toMatch(/쌍안경/);
+    expect(run(EYE, 4).find(x => x.o.id === 'M45')!.eyepiece).toMatch(/맨눈/);
+  });
+});

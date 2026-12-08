@@ -54,10 +54,12 @@ export default function App() {
   const ready = !!catalog && skyReady && !wxPending;
   const ws = weatherSummary(n, cloudAt);
   const vis = results.filter(r => r.cls !== 'none').length;
+  // 도시·맨눈처럼 은하가 거의 안 보이는 조건이면 '은하 보기 좋은 밤'이라 하지 않음
+  const galaxies = results.filter(r => r.o.t === 'galaxy' && (r.cls === 'easy' || r.cls === 'medium')).length;
   const [, m, d] = s.date.split('-').map(Number);
   const headline =
     ws && ws.avg > 0.7 ? `${site}, 구름 많은 밤 — 관측이 어려울 수 있어요`
-    : n.darkMin >= 240 && (!ws || ws.clearMin >= 180) ? `${site}, 달 없는 어둠 ${(n.darkMin / 60).toFixed(0)}시간 — 은하 보기 좋은 밤`
+    : n.darkMin >= 240 && (!ws || ws.clearMin >= 180) ? `${site}, 달 없는 어둠 ${(n.darkMin / 60).toFixed(0)}시간 — ${galaxies >= 3 ? '은하' : '별'} 보기 좋은 밤`
     : n.moonFrac > 0.75 ? `${site}, 밝은 달의 밤 — 달과 행성, 성단이 주인공`
     : `${site}, 오늘 밤 볼 수 있는 천체 ${vis}개`;
   const subline = `${m}월 ${d}일 저녁부터 다음 날 새벽까지 · ${BORTLE_TXT[sky.bortle] ?? ''}`;

@@ -57,7 +57,7 @@ export function toOAL(sessions: Session[], observations: Observation[], observer
   const siteKey = (s: Session) => `${s.site.name}|${s.site.lat.toFixed(4)}|${s.site.lon.toFixed(4)}`;
   for (const s of used) {
     sites.set(siteKey(s), s.site);
-    scopes.set(s.equipment.label, s.equipment);
+    if (s.equipment.kind !== 'eye') scopes.set(s.equipment.label, s.equipment);
   }
   const sesById = new Map(used.map(s => [s.id, s]));
   for (const o of observations) {
@@ -95,7 +95,9 @@ export function toOAL(sessions: Session[], observations: Observation[], observer
   }
   L.push('  </targets>');
   L.push('  <scopes>');
-  for (const [k, e] of scopes) L.push(`    <scope id="${scopeId.get(k)}" xsi:type="oal:scopeType"><model>${esc(k)}</model><type>N</type><aperture>${e.aperture}</aperture><focalLength>${e.focal}</focalLength></scope>`);
+  for (const [k, e] of scopes) L.push(e.kind === 'bino'
+    ? `    <scope id="${scopeId.get(k)}" xsi:type="oal:fixedMagnificationOpticsType"><model>${esc(k)}</model><type>B</type><aperture>${e.aperture}</aperture><magnification>7</magnification></scope>`
+    : `    <scope id="${scopeId.get(k)}" xsi:type="oal:scopeType"><model>${esc(k)}</model><type>N</type><aperture>${e.aperture}</aperture><focalLength>${e.focal}</focalLength></scope>`);
   L.push('  </scopes>');
   L.push('  <eyepieces>');
   for (const [f, afov] of eps) L.push(`    <eyepiece id="${epId.get(f)}"><model>${f}mm</model><focalLength>${f}</focalLength><apparentFOV unit="deg">${afov}</apparentFOV></eyepiece>`);
@@ -116,7 +118,7 @@ export function toOAL(sessions: Session[], observations: Observation[], observer
       (c.nelm ? `<faintestStar>${c.nelm}</faintestStar>` : '') +
       (sq ? `<sky-quality unit="mags-per-squarearcsec">${sq}</sky-quality>` : '') +
       (oalSeeing(c.seeing) ? `<seeing>${oalSeeing(c.seeing)}</seeing>` : '') +
-      `<scope>${scopeId.get(s.equipment.label)}</scope>` +
+      (scopeId.has(s.equipment.label) ? `<scope>${scopeId.get(s.equipment.label)}</scope>` : '') +
       (o.eyepiece ? `<eyepiece>${epId.get(o.eyepiece)}</eyepiece>` : '') +
       (o.filter ? `<filter>${fId.get(o.filter)}</filter>` : '') +
       (o.magnification ? `<magnification>${o.magnification}</magnification>` : '') +

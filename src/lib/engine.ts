@@ -141,16 +141,21 @@ function skySB(n: Night, g: GridPoint, base: number, ra: number, dec: number) {
 function margin(o: CatalogObject, alt: number, sky: number, scope: Scope) {
   const ext = EXT_K * (airmass(alt) - 1);
   const nelm = nelmFromSB(sky);
-  // 구경 집광력 + 배율을 올리면 배경이 어두워지는 효과(광해 지역일수록 이득)
-  const gain = 2.5 * Math.log10(Math.pow(scope.aperture / 7, 2) * 0.8) + Math.max(0, 0.5 * (6.5 - nelm));
+  // 구경 집광력 + 배율을 올리면 배경이 어두워지는 효과(광해 지역일수록 이득). 맨눈은 집광·배율 이득 없음, 쌍안경(7배)은 조금
+  const k = scope.kind ?? 'scope';
+  const gain = k === 'eye' ? 0 : 2.5 * Math.log10(Math.pow(scope.aperture / 7, 2) * 0.8) + Math.max(0, (k === 'bino' ? 0.2 : 0.5) * (6.5 - nelm));
   const tlm = nelm + gain - ext;
   const magE = o.mag + ext;
   switch (o.t) {
     case 'open': case 'globular':
+      // 맨눈은 넓은 산개성단(플레이아데스·벌집)의 밝은 별들이 먼저 보임
+      if (k === 'eye') return tlm - magE - (o.t === 'open' ? 1.5 : 3.0);
       return tlm - magE - 3.5 - (o.t === 'open' && o.size > 40 ? 0.5 : 0);
     case 'planetary':
       return Math.min(tlm - magE - 1.0, sky - (o.sb + ext) + 3.2);
     case 'galaxy': case 'nebula': {
+      // 맨눈: 밝은 성운(오리온 대성운·석호 성운)은 별처럼 밝기로 판단
+      if (k === 'eye' && o.t === 'nebula') return tlm - magE - 0.5;
       // 은하·성운은 평균 표면밝기보다 밝은 중심부가 먼저 보임
       const c = o.t === 'galaxy' ? 0.3 : 0.5;
       const core = Math.max(o.size * c, 0.5), coreW = Math.max((o.w || o.size) * c, 0.5);
@@ -163,7 +168,63 @@ function margin(o: CatalogObject, alt: number, sky: number, scope: Scope) {
 }
 const klass = (m: number) => (m >= 2.5 ? 'easy' : m >= 1.2 ? 'medium' : m >= 0.3 ? 'hard' : 'none') as EvalResult['cls'];
 
+/** 행성: 망원경이면 늘 보임(천왕성·해왕성·수성은 조금 까다로움). 맨눈·쌍안경은 밝기로 판단 */
+function planetMargin(o: CatalogObject, kind: Scope['kind'], nelm: number) {
+  const k = kind ?? 'scope';
+  if (k === 'scope') return o.id === 'Neptune' || o.id === 'Uranus' || o.id === 'Mercury' ? 2.0 : 4;
+  if (o.id === 'Mercury') return 2.0;
+  const lim = k === 'eye' ? nelm - 0.3 : nelm + 3.5; // 7×50 쌍안경은 맨눈보다 약 3.5등급 더
+  return Math.min(4, lim - o.mag);
+}
+/** 맨눈·쌍안경으로 볼 때의 모습 (망원경 설명과 다름) */
+const LOOK_EYE: Record<string, string> = {
+  Jupiter: '깜빡이지 않는 아주 밝은 노란 별처럼 보여요. 쌍안경이 있으면 옆에 위성이 점처럼 보여요.',
+  Saturn: '깜빡이지 않는 누르스름한 밝은 점. 고리는 망원경으로 봐야 보여요.',
+  Mars: '붉은빛이 도는 밝은 점. 별과 달리 깜빡임이 적어요.',
+  Venus: '해 진 뒤 서쪽(또는 해 뜨기 전 동쪽)에서 가장 밝게 빛나는 점이에요.',
+  Uranus: '아주 어두운 하늘에서만 겨우 보이는 희미한 점. 별지도로 위치를 먼저 확인하세요.',
+  M45: '좁은 곳에 별 6~7개가 국자 모양으로 모여 있어요. 곁눈질하면 더 많이 보여요.',
+  M44: '게자리 한가운데 뿌연 얼룩처럼 보여요. 어두운 하늘에서 곁눈질로.',
+  M42: '오리온 허리띠 아래 칼 부분의 별 하나가 뿌옇게 번져 보여요.',
+  M31: '카시오페이아 근처의 길쭉하고 희미한 얼룩. 250만 광년 떨어진 빛이에요.',
+  'NGC 869': '페르세우스와 카시오페이아 사이의 작은 뿌연 얼룩 두 개(이중성단).',
+  Mizar: '북두칠성 손잡이 가운데 별 바로 옆에 작은 별(알코르)이 붙어 있어요. 옛날 시력 검사로 쓰였대요.',
+};
+const LOOK_BINO: Record<string, string> = {
+  Jupiter: '밝은 원반 옆에 위성 2~4개가 일렬로 늘어서 보여요. 쌍안경을 고정하면 더 또렷해요.',
+  Saturn: '작은 점이 살짝 길쭉하게 보여요(고리). 고리 모양은 망원경으로.',
+  Venus: '눈부신 점. 쌍안경으로 보면 달처럼 이지러진 모양이 보일 때도 있어요.',
+  M45: '시야 가득 푸른빛 별 수십 개. 쌍안경으로 보기에 가장 좋은 대상 중 하나예요.',
+  M44: '벌집이란 이름처럼 별 수십 개가 모여 있어요. 쌍안경에 딱 맞는 크기예요.',
+  M42: '별 몇 개를 감싼 뿌연 날개 모양 구름이 보여요.',
+  M31: '밝은 중심부와 길게 퍼진 타원형 빛. 근처에 동반 은하 M32도 작은 점처럼.',
+  'NGC 869': '한 시야에 두 성단이 나란히 — 쌍안경으로 보면 특히 멋져요.',
+};
+function lookFor(o: CatalogObject, kind: 'eye' | 'bino') {
+  const d = kind === 'eye' ? LOOK_EYE : LOOK_BINO;
+  if (d[o.id]) return d[o.id];
+  if (o.id === 'NGC 884') return d['NGC 869'];
+  if (o.t === 'galaxy') return kind === 'eye' ? '아주 희미한 얼룩이에요. 정면보다 살짝 옆을 보면(곁눈질) 더 잘 보여요.' : '희미한 타원형 얼룩. 곁눈질하면 크기가 커 보여요.';
+  if (o.t === 'globular') return '솜뭉치 같은 둥근 빛 덩어리. 별 하나하나는 망원경으로 갈라져요.';
+  if (o.t === 'open') return kind === 'eye' ? '뿌연 작은 얼룩처럼 보여요.' : '작은 별들이 모여 반짝이는 무리.';
+  if (o.t === 'nebula') return '별 주위가 뿌옇게 번져 보여요. 어두운 하늘일수록 커져요.';
+  if (o.t === 'planetary') return '별처럼 작은 점이라 알아보기 어려워요. 망원경 대상이에요.';
+  return '';
+}
+
+/** 맨눈·쌍안경으로 갈라 보이는 넓은 이중성 */
+const WIDE_DOUBLE: Record<'eye' | 'bino', Record<string, EvalResult['cls']>> = {
+  eye: { Mizar: 'easy', EpsLyr: 'hard' },
+  bino: { Mizar: 'easy', EpsLyr: 'easy', Albireo: 'hard', '61Cyg': 'hard', M40: 'hard' },
+};
+
 function eyepieceFor(o: CatalogObject, scope: Scope) {
+  if (scope.kind === 'eye') return o.t === 'moon' || o.t === 'planet' ? '맨눈으로 바로' : '맨눈 — 불빛을 등지고 눈을 15분 이상 어둠에 익히세요';
+  if (scope.kind === 'bino') {
+    if (o.t === 'planet') return '쌍안경으론 밝은 점(목성은 위성 4개까지). 무늬는 망원경으로';
+    if (o.t === 'double' || o.t === 'star' || o.t === 'planetary' || (o.size && o.size < 5)) return '쌍안경으론 작은 점 — 망원경이면 더 좋아요';
+    return '쌍안경 — 팔꿈치를 고정하거나 삼각대에 올리면 훨씬 잘 보여요';
+  }
   const eps = [...scope.eyepieces].sort((a, b) => b - a);
   const lo = eps[0], hi = eps[eps.length - 1];
   const mag = (f: number) => Math.round(scope.focal / f);
@@ -204,7 +265,7 @@ export function evaluate(n: Night, catalog: CatalogObject[], s: EvalSettings): E
       if (first === null) first = g.ms;
       last = g.ms;
       const m = o.t === 'planet' || o.t === 'moon'
-        ? (o.id === 'Neptune' || o.id === 'Uranus' || o.id === 'Mercury' ? 2.0 : 4)
+        ? planetMargin(o, s.scope.kind, nelmFromSB(skySB(n, g, base, p.ra, p.dec)))
         : margin(o, p.alt, skySB(n, g, base, p.ra, p.dec), s.scope);
       const score = m + (p.alt - 30) / 60; // 고도가 높을수록 대기 흔들림이 적어 가점
       const cand = { score, m, ms: g.ms, alt: p.alt, az: p.az };
@@ -242,13 +303,17 @@ export function evaluate(n: Night, catalog: CatalogObject[], s: EvalSettings): E
     const r = evalObj(o, pos, idx.length ? idx : twiIdx);
     if (r) {
       if (o.force && r.cls !== 'none') r.cls = o.force; // 밝기만으로는 판단할 수 없는 대상(예: 시리우스 B)
+      // 맨눈·쌍안경은 대부분의 이중성을 가를 수 없음: 간격이 넓은 몇 쌍만
+      const kind = s.scope.kind ?? 'scope';
+      if (o.t === 'double' && kind !== 'scope') r.cls = r.cls === 'none' ? 'none' : (WIDE_DOUBLE[kind][o.id] ?? 'none');
       r.wow = (WOW[o.id] || (o.t === 'galaxy' ? 2 : 3)) + (o.mag < 6 ? 1 : 0);
       r.eqDate = { ra: eq.ra, dec: eq.dec };
       out.push(r);
     }
   }
+  const kind = s.scope.kind ?? 'scope';
   for (const r of out) {
-    r.look = LOOK_ID[r.o.id] || r.o.note || LOOK[r.o.t] || '';
+    r.look = (kind !== 'scope' && lookFor(r.o, kind)) || LOOK_ID[r.o.id] || r.o.note || LOOK[r.o.t] || '';
     r.eyepiece = eyepieceFor(r.o, s.scope);
     r.dir = dirName(r.best.az);
     r.rec = { easy: 3, medium: 2, hard: 1, none: 0 }[r.cls] * 10 + r.wow + Math.min(r.best.m, 5) * 0.3 - (r.best.cloud ?? 0) * 8;

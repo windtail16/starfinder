@@ -48,7 +48,10 @@ export interface Night {
   darkMin: number;
 }
 
+/** 보는 도구: 맨눈 · 쌍안경(7×50 기준) · 망원경 */
+export type GearKind = 'eye' | 'bino' | 'scope';
 export interface Scope {
+  kind?: GearKind;
   aperture: number;
   focal: number;
   eyepieces: number[];

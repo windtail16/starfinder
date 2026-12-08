@@ -15,7 +15,7 @@ export interface SessionConditions {
   /** 관측자가 직접 */
   seeing?: number; transparency?: number; nelm?: number; sqmMeasured?: number; weatherNote?: string;
 }
-export interface Equipment { aperture: number; focal: number; eyepieces: number[]; afov: number; label: string }
+export interface Equipment { kind?: 'eye' | 'bino' | 'scope'; aperture: number; focal: number; eyepieces: number[]; afov: number; label: string }
 export interface Session {
   id: string;
   createdAt: number; startAt: number; endAt: number | null;

@@ -104,6 +104,15 @@ test('현장 모드 · 기록 창', async ({ page }, info) => {
   expect(report(await audit(page, '.sheet')), '기록 창 문제').toBe('');
 });
 
+test('처음 방문: 보는 도구 고르기', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('.gearAsk')).toBeVisible();
+  await page.getByRole('radio', { name: /쌍안경/ }).first().click();
+  await expect(page.locator('.gearAsk')).toHaveCount(0);
+  await expect(page.locator('.setLine')).toContainText('쌍안경');
+  expect(report(await audit(page)), '도구 고른 뒤 화면 문제').toBe('');
+});
+
 test('장비·하늘 설정', async ({ page }, info) => {
   await open(page);
   await page.locator('.setLine').click();
