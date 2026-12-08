@@ -53,6 +53,20 @@ export default defineConfig({
       },
     }),
   ],
-  build: { chunkSizeWarningLimit: 1200 },
+  build: {
+    chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      output: {
+        // 잘 안 바뀌는 라이브러리는 따로 묶어서, 앱을 다시 배포해도 재방문자는 다시 받지 않게
+        manualChunks(id: string) {
+          if (!id.includes('node_modules')) return;
+          if (id.includes('/three/')) return 'three';
+          if (id.includes('/react-dom/') || id.includes('/react/') || id.includes('/scheduler/')) return 'react';
+          if (id.includes('/dexie')) return 'dexie';
+          if (id.includes('/astronomy-engine/')) return 'astronomy';
+        },
+      },
+    },
+  },
   test: { environment: 'node', include: ['src/**/*.test.ts', 'api/**/*.test.ts'] },
 });

@@ -5,6 +5,9 @@ import { mesh as topoMesh } from 'topojson-client';
 import { PRESETS, getPlaces } from './places';
 
 const RAD = Math.PI / 180;
+/** 밤 사진을 받기 전 자리표시용 1×1 검정 텍스처 */
+const blackTex = () => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return t; };
+
 export const ll2v = (lat: number, lon: number, r = 1) => {
   const ph = (lon + 180) * RAD, th = (90 - lat) * RAD;
   return new THREE.Vector3(-Math.cos(ph) * Math.sin(th) * r, Math.cos(th) * r, Math.sin(ph) * Math.sin(th) * r);
@@ -106,9 +109,13 @@ export class GlobeView {
   private visible = true;
   private lost = false;
   private big: boolean;
-  private up = { day: false, night: false };
+  /** 텍스처 단계: 처음엔 가벼운 것, 확대하면 고해상도로 (밤 사진은 밤 불빛 모드를 처음 고를 때) */
+  static DAY = ['/tex/earth-day-2k.webp', '/tex/earth-day-4k.webp', '/tex/earth-day-8k.webp'];
+  static NIGHT = ['/tex/earth-night-4k.webp', '/tex/earth-night-8k.webp'];
+  private lvl = { day: 0, night: -1 };
+  private loadingTex = { day: false, night: false };
   private fly: { t0: number; a: THREE.Vector3; b: THREE.Vector3; da: number; db: number } | null = null;
-  private pending = 3;
+  private pending = 2;
   private raf = 0;
   private ro: ResizeObserver;
   private io: IntersectionObserver;
@@ -128,7 +135,7 @@ export class GlobeView {
 
     // 우주 배경
     this.scene.add(this.skyGroup);
-    const mwTex = this.tex('/tex/milkyway.jpg');
+    const mwTex = this.tex('/tex/milkyway.webp');
     mwTex.minFilter = THREE.LinearFilter; mwTex.generateMipmaps = false;
     this.skyGroup.add(new THREE.Mesh(new THREE.SphereGeometry(80, 64, 32), new THREE.ShaderMaterial({
       uniforms: { map: { value: mwTex } }, side: THREE.BackSide, depthWrite: false,
@@ -139,9 +146,9 @@ export class GlobeView {
 
     // 지구
     this.uni = {
-      dayTex: { value: this.tex('/tex/earth-day.jpg') },
-      nightTex: { value: this.tex('/tex/earth-night.jpg') },
-      nightHi: { value: this.tex('/tex/night-eastasia.jpg') },
+      dayTex: { value: this.tex(GlobeView.DAY[0]) },
+      nightTex: { value: blackTex() },
+      nightHi: { value: blackTex() },
       hiRect: { value: new THREE.Vector4(290 / 360, 110 / 180, 330 / 360, 140 / 180) },
       sunDir: { value: new THREE.Vector3(1, 0, 0) },
       mode: { value: 0 }, lpWorld: { value: null }, lpEA: { value: null }, lpOn: { value: 0 }, lpAlpha: { value: 0.6 },
@@ -329,14 +336,25 @@ export class GlobeView {
     this.camera.updateProjectionMatrix();
   };
 
-  private upgrade(key: 'day' | 'night', url: string) {
-    if (!this.big || this.up[key] || this.lost) return;
-    this.up[key] = true;
-    this.loader.load(url, t => {
+  /** 텍스처를 level 단계로 올림 (이미 그 이상이거나 받는 중이면 무시, 8K는 고사양 기기만) */
+  private want(key: 'day' | 'night', level: number) {
+    const tiers = key === 'day' ? GlobeView.DAY : GlobeView.NIGHT;
+    if (level <= this.lvl[key] || level >= tiers.length || this.loadingTex[key] || this.lost) return;
+    if (tiers[level].includes('-8k') && !this.big) return;
+    this.loadingTex[key] = true;
+    const first = key === 'night' && this.lvl.night < 0;
+    this.loader.load(tiers[level], t => {
+      this.loadingTex[key] = false;
       if (this.lost) { t.dispose(); return; }
       t.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
       const u = key === 'day' ? this.uni.dayTex : this.uni.nightTex;
-      (u.value as THREE.Texture).dispose(); u.value = t; this.dirty = true;
+      (u.value as THREE.Texture).dispose(); u.value = t; this.lvl[key] = level; this.dirty = true;
+    }, undefined, () => { this.loadingTex[key] = false; });
+    // 동아시아 고해상도 밤 사진도 밤 모드 처음 고를 때 함께
+    if (first) this.loader.load('/tex/night-eastasia.webp', t => {
+      if (this.lost) { t.dispose(); return; }
+      t.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+      (this.uni.nightHi.value as THREE.Texture).dispose(); this.uni.nightHi.value = t; this.dirty = true;
     });
   }
 
@@ -351,7 +369,9 @@ export class GlobeView {
     this.raf = requestAnimationFrame(this.frame);
     if (!this.visible || this.lost) return;
     const cam = this.camera, dist = cam.position.length();
-    if (dist < 2.0) { this.upgrade('day', '/tex/earth-day-8k.jpg'); if ((this.uni.mode.value as number) === 1) this.upgrade('night', '/tex/earth-night-8k.jpg'); }
+    if (dist < 2.6) this.want('day', 1);
+    if (dist < 2.0) this.want('day', 2);
+    if ((this.uni.mode.value as number) === 1) { this.want('night', 0); if (dist < 2.0) this.want('night', 1); }
     this.controls.rotateSpeed = Math.min(1, Math.max(0.05, (dist - 1) * 0.55));
     if (this.fly) {
       const f = this.fly, t = Math.min(1, (performance.now() - f.t0) / 1200), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -407,7 +427,7 @@ export class GlobeView {
   }
   private buildMoon() {
     // 지구 텍스처와 같이 색 공간 변환 없이 그대로 씀(셰이더 출력도 변환하지 않으므로)
-    const tex = new THREE.TextureLoader().load('/tex/moon.jpg', () => { this.dirty = true; });
+    const tex = new THREE.TextureLoader().load('/tex/moon.webp', () => { this.dirty = true; });
     const geo = new THREE.SphereGeometry(0.07, 48, 24);
     geo.rotateY(-Math.PI / 2); // 텍스처 가운데(달 앞면)를 +z로 → lookAt(지구)하면 앞면이 지구를 봄
     this.moonMat = new THREE.ShaderMaterial({

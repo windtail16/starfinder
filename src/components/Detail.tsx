@@ -3,7 +3,7 @@ import { track } from '../lib/engine';
 import { CON, TYPE_KO, dispName, fmtTime, localHour, subName } from '../lib/format';
 import { Ic } from './Icons';
 import { Lv } from './common';
-import { MyHistory } from './LogViews';
+import { MyHistory } from './LogBits';
 import type { EvalResult, Night, Cloud } from '../lib/types';
 
 function Chart({ n, r, minAlt, cloudAt }: { n: Night; r: EvalResult; minAlt: number; cloudAt?: (ms: number) => Cloud | null }) {

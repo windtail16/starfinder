@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, RATING_TXT, SEEING_TXT, deleteSession, exportAll, importAll, summarize, historyOf, type Session, type Observation } from '../lib/log';
+import { db, RATING_TXT, SEEING_TXT, deleteSession, exportAll, importAll, summarize, type Session, type Observation } from '../lib/log';
 import { dirName } from '../lib/engine';
 import { TYPE_KO, fmtTime, phaseName } from '../lib/format';
 import { go } from '../route';
 import { Ic } from './Icons';
 import { ObsSheet } from './ObsSheet';
 import { ConditionsSheet } from './ConditionsSheet';
-import { AccountCard, SyncDot } from './AccountCard';
+import { AccountCard } from './AccountCard';
 import { useCloud } from '../lib/cloud';
 import { toCSV, toOAL } from '../lib/exporters';
 const exportAs = (kind: 'csv' | 'oal', name: string, sessions: Session[], obs: Observation[]) =>
@@ -154,33 +154,5 @@ export function SessionView({ id, catalog }: { id: string; catalog: CatalogObjec
       {edit && <ObsSheet session={s} obj={objOf(edit)} existing={edit} onClose={() => setEdit(null)} />}
       {cond && <ConditionsSheet session={s} onClose={() => setCond(false)} />}
     </main>
-  );
-}
-
-/** 상세 패널 안: 이 천체를 내가 언제 봤는지 */
-export function MyHistory({ objectId }: { objectId: string }) {
-  const h = useLiveQuery(() => historyOf(objectId), [objectId]);
-  if (!h || !h.length) return null;
-  return (
-    <div className="myHist">
-      <b>내 관측 기록 {h.length}회</b>
-      <ul>
-        {h.slice(0, 5).map(({ o, s }) => (
-          <li key={o.id}><a href={`#/log/${o.sessionId}`}>{s ? dateKo(s.date) : '날짜 없음'}</a> · {s?.site.name ?? ''} · {RATING_TXT[o.rating]}{o.magnification ? ` · ${o.magnification}배` : ''}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/** 계획 화면 패널의 관측 시작/이어서 버튼 */
-export function LogButtons({ active, count, onStart }: { active: Session | null | undefined; count: number; onStart: () => void }) {
-  return (
-    <div className="logBtns">
-      {active
-        ? <button className="gfOk" onClick={() => go('/field')}>관측 중 · {count}개 기록 → 이어서 기록</button>
-        : <button className="gfOk" onClick={onStart}>관측 시작</button>}
-      <button className="chip" onClick={() => go('/log')}>관측 기록 <SyncDot /></button>
-    </div>
   );
 }

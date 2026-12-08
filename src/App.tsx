@@ -1,11 +1,14 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { activeSession, startSession, db } from './lib/log';
 import { initCloud } from './lib/cloud';
 import { sessionDraft } from './lib/snapshot';
 import { useRoute, go } from './route';
-import { FieldMode } from './components/FieldMode';
-import { LogList, SessionView, LogButtons } from './components/LogViews';
+import { LogButtons } from './components/LogBits';
+// 현장 모드·기록 화면은 들어갈 때 받음 (첫 화면 용량 절약)
+const FieldMode = lazy(() => import('./components/FieldMode').then(m => ({ default: m.FieldMode })));
+const LogList = lazy(() => import('./components/LogViews').then(m => ({ default: m.LogList })));
+const SessionView = lazy(() => import('./components/LogViews').then(m => ({ default: m.SessionView })));
 import { useStore } from './store';
 import { useStaticData, usePlan } from './hooks';
 import { IconSprite } from './components/Icons';
@@ -61,7 +64,7 @@ export default function App() {
     <>
       <IconSprite />
       <OfflineBanner />
-      {overlay}
+      {overlay && <Suspense fallback={<div className="logPage"><p className="small mute" style={{ padding: 24 }}>불러오는 중…</p></div>}>{overlay}</Suspense>}
       <div hidden={route.view !== 'main'}>
       <header className="band hero">
         <div className="wrap top">

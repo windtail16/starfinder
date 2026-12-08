@@ -10,6 +10,12 @@
     <meta name="description" content="관측지와 날짜를 고르면 그 밤에 볼 수 있는 천체를 난이도·최적 시각·날씨와 함께 정리해 주는 별관측 도우미" />
     <meta name="theme-color" content="#0b0e1d" />
     <title>Starfinder · 오늘 밤 별보기</title>
+    <!-- 글꼴: CSS 안 @import 대신 미리 연결 + 바로 불러오기 (화면 그리기 전 단계 줄임). display=swap이라 받기 전엔 시스템 글꼴 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" media="print" onload="this.media='all'" />
+    <!-- 첫 화면 지구본 텍스처는 미리 받기 시작 -->
+    <link rel="preload" as="image" href="/tex/earth-day-2k.webp" type="image/webp" crossorigin="anonymous" />
   </head>
   <body>
     <!-- 적색 야간 모드: 밝기만 남기고 빨강 채널로만 표시 (눈의 암적응 보호) -->
