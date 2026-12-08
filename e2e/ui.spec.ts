@@ -70,7 +70,7 @@ const report = (issues: Issue[]) => issues.map(i => `[${i.kind}] ${i.what} — $
 
 test('계획 화면', async ({ page }, info) => {
   await open(page);
-  await page.screenshot({ path: info.outputPath('plan.png'), fullPage: true });
+  await page.screenshot({ path: info.outputPath('plan.png'), fullPage: true, scale: 'css' });
   expect(report(await audit(page)), '계획 화면 문제').toBe('');
 });
 
@@ -80,7 +80,7 @@ test('지구본 크게 보기', async ({ page }, info) => {
   test.skip(!(await big.isVisible()), '지구본을 그릴 수 없는 환경');
   await big.click();
   await page.clock.runFor(1500);
-  await page.screenshot({ path: info.outputPath('globe-big.png') });
+  await page.screenshot({ path: info.outputPath('globe-big.png'), scale: 'css' });
   expect(report(await audit(page, '.gfull, body')), '크게 보기 문제').toBe('');
 });
 
@@ -89,11 +89,11 @@ test('현장 모드 · 기록 창', async ({ page }, info) => {
   await page.locator('.logBtns .gfOk').click();
   await expect(page.locator('.field')).toBeVisible();
   await page.clock.runFor(800);
-  await page.screenshot({ path: info.outputPath('field.png') });
+  await page.screenshot({ path: info.outputPath('field.png'), scale: 'css' });
   expect(report(await audit(page, '.field')), '현장 모드 문제').toBe('');
   await page.locator('.fieldRow').first().click();
   await page.clock.runFor(500);
-  await page.screenshot({ path: info.outputPath('field-sheet.png') });
+  await page.screenshot({ path: info.outputPath('field-sheet.png'), scale: 'css' });
   expect(report(await audit(page, '.sheet')), '기록 창 문제').toBe('');
 });
 
@@ -101,6 +101,6 @@ test('관측 기록 목록', async ({ page }, info) => {
   await open(page);
   await page.goto('/#/log');
   await page.clock.runFor(800);
-  await page.screenshot({ path: info.outputPath('log.png'), fullPage: true });
+  await page.screenshot({ path: info.outputPath('log.png'), fullPage: true, scale: 'css' });
   expect(report(await audit(page)), '기록 목록 문제').toBe('');
 });
