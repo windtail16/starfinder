@@ -104,6 +104,16 @@ test('현장 모드 · 기록 창', async ({ page }, info) => {
   expect(report(await audit(page, '.sheet')), '기록 창 문제').toBe('');
 });
 
+test('가까운 어두운 곳', async ({ page }) => {
+  await open(page);
+  await page.locator('.siteBtn').click();
+  await expect(page.locator('.spot').first()).toBeVisible();
+  expect(report(await audit(page, '.panel')), '어두운 곳 목록 문제').toBe('');
+  const name = (await page.locator('.spot b').first().textContent())!;
+  await page.locator('.spot').first().click();
+  await expect(page.locator('.siteBtn b')).toHaveText(name);
+});
+
 test('이번 주 언제 볼까', async ({ page }) => {
   await open(page);
   await expect(page.locator('.wday')).toHaveCount(7);

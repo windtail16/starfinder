@@ -1,4 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { darkSpots } from '../lib/darkSpots';
+import { pickSite } from '../actions';
 import { useStore } from '../store';
 import { sqmToBortle } from '../lib/lightPollution';
 import { shiftDate } from '../lib/format';
@@ -19,6 +21,7 @@ export function SitePanel({ news, logSlot, ready, headline, subline, siteLine, e
   const [open, setOpen] = useState(false);
   const b = s.bortle === 'auto' ? (est != null ? sqmToBortle(est) : null) : s.bortle;
   const [, m, d] = s.date.split('-').map(Number);
+  const spots = useMemo(() => (open ? darkSpots(s.lat, s.lon, est) : []), [open, s.lat, s.lon, est]);
   return (
     <div className="panel">
       <div className="title">
@@ -42,16 +45,29 @@ export function SitePanel({ news, logSlot, ready, headline, subline, siteLine, e
           <button className="sq" aria-label="하루 뒤" onClick={() => s.set({ date: shiftDate(s.date, 1) })}>›</button>
         </div>
       </div>
-      <WeekStrip />
-      {news}
       {open && (
         <div className="sitePick" id="sitePick">
           <PlaceSearch />
           <p className="small mute" style={{ margin: '6px 0 10px' }}>{siteLine}</p>
           <Presets />
+          {spots.length > 0 && <>
+            <h3 className="spotH">가까운 어두운 곳</h3>
+            <ul className="spots">
+              {spots.map(p => (
+                <li key={p.name}><button className="spot" onClick={() => pickSite(p.lat, p.lon, p.name)}>
+                  <b>{p.name}</b>
+                  <span className="small">보틀 {p.bortle} · 하늘이 약 {p.times >= 10 ? Math.round(p.times) : p.times.toFixed(1)}배 어두움</span>
+                  <span className="small mute">직선 {Math.round(p.km)}km · 차로 {p.drive}</span>
+                </button></li>
+              ))}
+            </ul>
+            <p className="small mute" style={{ margin: '6px 0 0' }}>위성 광해 지도로 고른 읍·면 중심이에요. 이동 시간은 직선거리로 어림한 값이고, 실제 관측 장소(주차·출입·안전)는 지도에서 확인하세요.</p>
+          </>}
           {onMap && <button className="chip mapBtn" onClick={onMap}>지구본·광해 지도에서 고르기</button>}
         </div>
       )}
+      <WeekStrip />
+      {news}
       {logSlot}
       <button className="setLine" aria-haspopup="dialog" onClick={onGear}>
         <span>{gearLabel(s.gear, s.ap)} · {b ? `${SKY_SHORT(b)}(보틀 ${b}${s.bortle === 'auto' ? ', 추정' : ''})` : '하늘 밝기 계산 중'} · 고도 {s.minAlt}° 이상</span>

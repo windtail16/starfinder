@@ -358,3 +358,7 @@ html.skymode .redfab{display:none}
 .newsItem.on{border-color:#ff8a70}
 .newsBody{display:grid;gap:4px;min-width:0}
 .newsT{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.spotH{font-size:15px;margin:14px 0 6px}
+.spots{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.spot{display:grid;gap:2px;width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:left;cursor:pointer}
+.spot:hover{border-color:rgba(120,200,160,.6)}
