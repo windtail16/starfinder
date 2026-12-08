@@ -86,6 +86,7 @@ export function FieldMode({ session, results, cloudAt }: { session: Session; res
         </> : <>
           <button onClick={() => setCond(true)}><span aria-hidden="true">☁</span>하늘 상태</button>
           <button aria-pressed={red} onClick={() => setStore({ red: !red })}><span aria-hidden="true">●</span>{red ? '적색 켬' : '적색 끔'}</button>
+          <button onClick={() => go('/sky')}><span aria-hidden="true">✦</span>하늘 보기</button>
           <button onClick={() => go('/')}><span aria-hidden="true">☰</span>계획 화면</button>
           <button onClick={() => setEnding(true)}><span aria-hidden="true">■</span>관측 종료</button>
         </>}

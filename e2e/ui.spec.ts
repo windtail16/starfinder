@@ -104,3 +104,16 @@ test('관측 기록 목록', async ({ page }, info) => {
   await page.screenshot({ path: info.outputPath('log.png'), fullPage: true, scale: 'css' });
   expect(report(await audit(page)), '기록 목록 문제').toBe('');
 });
+
+test('하늘 보기 (AR)', async ({ page }, info) => {
+  await open(page);
+  await page.goto('/#/sky/M42');
+  await expect(page.locator('.skyAsk')).toBeVisible();
+  await page.clock.runFor(800);
+  expect(report(await audit(page, '.skyView')), '하늘 보기 시작 화면 문제').toBe('');
+  await page.getByRole('button', { name: '손으로 둘러보기' }).click();
+  await page.clock.runFor(800);
+  await page.screenshot({ path: info.outputPath('sky.png'), scale: 'css' });
+  await expect(page.locator('.skyTarget')).toContainText('오리온 대성운');
+  expect(report(await audit(page, '.skyView')), '하늘 보기 화면 문제').toBe('');
+});

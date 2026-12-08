@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-/** 해시 기반 화면 전환: #/ 메인, #/field 현장 기록, #/log 기록 목록, #/log/<id> 세션 상세 */
-export type Route = { view: 'main' } | { view: 'field' } | { view: 'log' } | { view: 'session'; id: string };
+/** 해시 기반 화면 전환: #/ 메인, #/field 현장 기록, #/log 기록 목록, #/log/<id> 세션 상세, #/sky[/<천체>] 하늘 보기 */
+export type Route = { view: 'main' } | { view: 'field' } | { view: 'log' } | { view: 'session'; id: string } | { view: 'sky'; target?: string };
 export const parseRoute = (h: string): Route => {
   const p = h.replace(/^#\/?/, '').split('/');
   if (p[0] === 'field') return { view: 'field' };
+  if (p[0] === 'sky') return { view: 'sky', target: p[1] ? decodeURIComponent(p[1]) : undefined };
   if (p[0] === 'log' && p[1]) return { view: 'session', id: decodeURIComponent(p[1]) };
   if (p[0] === 'log') return { view: 'log' };
   return { view: 'main' };

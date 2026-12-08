@@ -4,6 +4,7 @@ import { positionNow } from '../lib/snapshot';
 import { dirName } from '../lib/engine';
 import { TYPE_KO, dispName, fmtTime } from '../lib/format';
 import { Sheet } from './Sheet';
+import { go } from '../route';
 import type { CatalogObject, Cloud } from '../lib/types';
 
 const FILTERS = ['없음', 'UHC', 'OIII', '문 필터', '컬러 필터'];
@@ -56,6 +57,7 @@ export function ObsSheet({ session, obj, existing, firstTime, cloudAt, onClose }
         {TYPE_KO[obj.t]}{obj.name && obj.id !== obj.name ? ` · ${obj.id}` : ''} · {existing ? `${fmtTime(existing.observedAt, session.site.tzMin)} 기록` : '지금'} · 고도 {Math.round(pos.alt)}° {dirName(pos.az)}
         {firstTime && !existing && <span className="cloudTag" style={{ background: '#21406b' }}>첫 관측</span>}
       </p>
+      {!existing && <button className="chip skyFind" onClick={() => go(`/sky/${encodeURIComponent(obj.id)}`)}>✦ 하늘에서 찾기</button>}
       <fieldset className="fs">
         <legend>얼마나 보였나요?</legend>
         <div className="rate">

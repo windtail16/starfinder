@@ -8,6 +8,7 @@ import { LogButtons } from './components/LogBits';
 // 현장 모드·기록 화면은 들어갈 때 받음 (첫 화면 용량 절약)
 const FieldMode = lazy(() => import('./components/FieldMode').then(m => ({ default: m.FieldMode })));
 const LogList = lazy(() => import('./components/LogViews').then(m => ({ default: m.LogList })));
+const SkyView = lazy(() => import('./components/SkyView').then(m => ({ default: m.SkyView })));
 const SessionView = lazy(() => import('./components/LogViews').then(m => ({ default: m.SessionView })));
 import { useStore } from './store';
 import { useStaticData, usePlan } from './hooks';
@@ -57,6 +58,7 @@ export default function App() {
     : active === null ? <main className="band"><div className="wrap"><h1 style={{ fontSize: 30 }}>진행 중인 관측이 없어요</h1><p className="mute">계획 화면에서 관측지와 날짜를 확인한 뒤 시작하세요.</p><div className="row"><button className="gfOk" onClick={start}>지금 관측 시작</button><button className="chip" onClick={() => go('/')}>계획 화면</button></div></div></main> : null;
   if (route.view === 'log') overlay = <LogList />;
   if (route.view === 'session') overlay = <SessionView id={route.id} catalog={catalog} />;
+  if (route.view === 'sky') overlay = <SkyView targetId={route.target} results={results} catalog={catalog} />;
 
   const openDetail = (id: string) => { s.set({ selId: id }); requestAnimationFrame(() => document.getElementById('detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
 
@@ -79,7 +81,7 @@ export default function App() {
         <div className="wrap small mute" style={{ maxWidth: '80ch', display: 'grid', gap: 8 }}>
           <p style={{ margin: 0 }}><b style={{ color: 'var(--ink)' }}>계산 방식</b> — 해·달·행성 위치는 astronomy-engine, 딥스카이 천체는 OpenNGC 카탈로그(메시에 110개 + 밝은 NGC/IC)로 계산해요. 난이도는 하늘 밝기(광해 + 달빛), 대기 소광, 구경에 따른 한계등급과 천체 중심부 표면밝기를 비교한 <b style={{ color: 'var(--ink)' }}>근사 모델</b>이에요.</p>
           <p style={{ margin: 0 }}>날씨는 Open-Meteo를 통해 유럽(ECMWF)·독일(ICON)·미국(GFS)·일본(JMA) 모델의 시간별 운량을 받아 평균하고, 국내 관측지는 3일 이내 기상청 단기예보(하늘상태를 운량으로 환산)도 함께 써요. 또 90일보다 오래된 날짜는 ERA5 재분석 자료를 써요. 광해 수치는 David Lorenz의 2025 광해 지도(NOAA VIIRS 위성 밤 불빛 → Cinzano 모델로 계산한 천정 하늘 밝기)를 쓴 모델 추정값이라 실제 측정과 차이 날 수 있어요. 보틀 등급은 이 하늘 밝기에서 환산한 참고값이에요.</p>
-          <p style={{ margin: 0 }}>지구본 이미지: 낮은 Solar System Scope(CC BY 4.0, NASA 자료 기반), 밤 불빛은 NASA Black Marble 2016, 광해 지도는 <a href="https://djlorenz.github.io/astronomy/lp/" target="_blank" rel="noopener">Light Pollution Atlas 2025 (D. Lorenz)</a>, 은하수는 Solar System Scope(CC BY 4.0), 달 표면은 Stellarium·R. Kabatsayev(LROC WAC, CC BY-SA 4.0), 별 목록은 d3-celestial. 행정 경계는 vuski/admdongkor(2026.10), 국경·해외 행정구역·지명은 Natural Earth(퍼블릭 도메인). 날씨 데이터: Open-Meteo.com (CC BY 4.0), 기상청 단기예보(공공데이터포털, 공공누리 제1유형).</p>
+          <p style={{ margin: 0 }}>지구본 이미지: 낮은 Solar System Scope(CC BY 4.0, NASA 자료 기반), 밤 불빛은 NASA Black Marble 2016, 광해 지도는 <a href="https://djlorenz.github.io/astronomy/lp/" target="_blank" rel="noopener">Light Pollution Atlas 2025 (D. Lorenz)</a>, 은하수는 Solar System Scope(CC BY 4.0), 달 표면은 Stellarium·R. Kabatsayev(LROC WAC, CC BY-SA 4.0), 별 목록은 d3-celestial. 행정 경계는 vuski/admdongkor(2026.10), 국경·해외 행정구역·지명은 Natural Earth(퍼블릭 도메인), 별자리 선·이름은 d3-celestial(BSD-3). 날씨 데이터: Open-Meteo.com (CC BY 4.0), 기상청 단기예보(공공데이터포털, 공공누리 제1유형).</p>
         </div>
       </footer>
       </div>
