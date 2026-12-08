@@ -11,7 +11,7 @@ import { Presets } from './Presets';
 import type { Night } from '../lib/types';
 
 const HINT: Record<GlobeMode, string> = {
-  day: '끌어서 돌리기 · 휠/두 손가락으로 확대 · 누르면 그 자리가 관측지 · 멀리서 보면 달이 보여요(점선: 관측지에서 떠 있음, 달을 누르면 정보)',
+  day: '끌어서 돌리기 · 휠/두 손가락으로 확대 · 누르면 그 자리가 관측지 · 멀리서 보면 달이 보여요(오늘 밤은 실시간, 점선: 관측지에서 떠 있음, 달을 누르면 정보)',
   night: '지구 전체의 밤 불빛 위성 사진이에요. 밝게 빛나는 도시 불빛이 곧 광해라서, 어두운 곳일수록 별이 잘 보여요.',
   lp: '도시 불빛이 하늘을 밝히는 정도를 위성 사진 위에 색으로 겹쳤어요. 파랑·투명에 가까울수록 별이 잘 보여요. 겹침 막대로 진하기를 바꿀 수 있어요.',
 };
@@ -52,15 +52,26 @@ export function GlobePane({ n, skyReady, placesReady, siteLine }: { n: Night; sk
   useEffect(() => { gv.current?.setLpAlpha(lpAlpha); }, [lpAlpha]);
   useEffect(() => { if (placesReady) gv.current?.buildNames(); }, [placesReady]);
   useEffect(() => { if (skyReady) { const c = colorizedCanvases(); if (c) gv.current?.setSky(...c); } }, [skyReady]);
+  // 해·별·달 시각: 오늘 밤(보고 있는 날짜의 낮 12시경 ~ 다음 날 해 뜰 때)이면 현재 시각을 따라 10초마다 갱신,
+  // 다른 날짜면 그날 천문박명 시각에 고정
   useEffect(() => {
-    const when = n.dusk ?? n.sunset ?? new Date();
-    const s = sunAndSidereal(when);
-    gv.current?.setTime(s.subLat, s.subLon, s.gast);
-    // 달: 같은 시각(천문박명) 기준 방향·위상, 관측지에서 떠 있으면 점선으로 연결
-    const m = moonGeo(when, n.lat, n.lon);
-    const pct = Math.round(m.frac * 100);
-    const where = m.alt > 0 ? `${site} ${Math.round(m.alt)}° ${dirName(m.az)}` : `${site}에선 지평선 아래`;
-    gv.current?.setMoon(m.subLat, m.subLon, `달 ${pct}% · ${where} · ${fmtTime(when.getTime(), n.tzMin)}`, m.alt > 0);
+    const ref = n.dusk ?? n.sunset;
+    const from = ref ? ref.getTime() - 8 * 3600000 : 0, to = (n.sunrise ?? n.dawn)?.getTime() ?? 0;
+    const isLive = () => { const t = Date.now(); return !!ref && t >= from && t <= to; };
+    const draw = () => {
+      const live = isLive();
+      const when = live ? new Date() : ref ?? new Date();
+      const sp = sunAndSidereal(when);
+      gv.current?.setTime(sp.subLat, sp.subLon, sp.gast);
+      const m = moonGeo(when, n.lat, n.lon);
+      const pct = Math.round(m.frac * 100);
+      const where = m.alt > 0 ? `${site} ${Math.round(m.alt)}° ${dirName(m.az)}` : `${site}에선 지평선 아래`;
+      gv.current?.setMoon(m.subLat, m.subLon, `달 ${pct}% · ${where} · ${live ? '지금 ' : ''}${fmtTime(when.getTime(), n.tzMin)}`, m.alt > 0);
+    };
+    draw();
+    if (!isLive() && Date.now() > to) return;
+    const t = setInterval(() => { if (document.visibilityState === 'visible') draw(); }, 10000);
+    return () => clearInterval(t);
   }, [n, site]);
 
   // 크게 보기
