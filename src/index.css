@@ -338,3 +338,14 @@ html.skymode .redfab{display:none}
 .gearOpt span{font-size:11.5px;color:var(--mute);text-align:center;word-break:keep-all}
 .gearOpt[aria-checked=true]{border-color:#ff8a70;background:rgba(255,138,112,.16)}
 .linkBtn{background:none;border:0;color:#ff9b85;cursor:pointer;padding:6px 2px;min-height:32px}
+.week{margin-top:10px}
+.weekHead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.weekRow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wday{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0 5px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;min-width:0}
+.wday.on{border-color:#ff8a70;box-shadow:inset 0 0 0 1px #ff8a70}
+.wdN{font-size:11px;color:var(--mute)}
+.wdD{font-size:15px;font-weight:700}
+.wdS{font-size:10px;letter-spacing:-1px;color:#ffd27a;min-height:14px}
+.wday.s0 .wdS{color:var(--mute);letter-spacing:0;font-size:12px}
+.wday.s3{background:rgba(120,200,160,.12)}
+.wdM{font-size:9.5px;color:var(--mute);white-space:nowrap}

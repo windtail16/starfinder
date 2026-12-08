@@ -3,8 +3,9 @@ import { useStore, parseEyepieces } from './store';
 import { night as calcNight, evaluate, bortleSB } from './lib/engine';
 import { loadSkyGrids, skyAt, sqmToBortle } from './lib/lightPollution';
 import { loadPlaces } from './lib/places';
-import { fetchWeather, cloudLookup, leadOf, type WeatherData, type Lead } from './lib/weather';
-import { tzOf } from './lib/format';
+import { fetchWeather, fetchWeatherRange, cloudLookup, leadOf, type WeatherData, type Lead } from './lib/weather';
+import { nightScore, type NightScore } from './lib/week';
+import { tzOf, todayStr, shiftDate } from './lib/format';
 import type { CatalogObject, Scope } from './lib/types';
 
 /** 정적 데이터(카탈로그·지명·광해 격자) 한 번 불러오기 */
@@ -38,6 +39,28 @@ export function useWeather(lat: number, lon: number, date: string, nightStart: n
     return () => { clearTimeout(t); ac.abort(); };
   }, [lat, lon, date, nightStart]);
   return st;
+}
+
+/** 오늘부터 7일 밤의 관측 지수 (날씨 한 번에 받아 밤마다 계산) */
+export function useWeek(lat: number, lon: number): { days: NightScore[]; status: 'loading' | 'ok' | 'error' } {
+  const start = todayStr();
+  const [wx, setWx] = useState<{ key: string; data?: WeatherData; err?: boolean }>({ key: '' });
+  const key = `${lat.toFixed(2)},${lon.toFixed(2)},${start}`;
+  useEffect(() => {
+    const ac = new AbortController();
+    const t = setTimeout(() => {
+      fetchWeatherRange(lat, lon, start, shiftDate(start, 7), ac.signal)
+        .then(d => setWx({ key, data: d.status === 'ok' ? d : undefined, err: d.status !== 'ok' }))
+        .catch(() => { if (!ac.signal.aborted) setWx({ key, err: true }); });
+    }, 600); // 그날 밤 날씨를 먼저 받도록 조금 늦게
+    return () => { clearTimeout(t); ac.abort(); };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tz = tzOf(lat, lon);
+  const nights = useMemo(() => Array.from({ length: 7 }, (_, i) => { const d = shiftDate(start, i); return { d, n: calcNight({ lat, lon, dateStr: d, tzMin: tz }) }; }), [lat, lon, start, tz]);
+  const cur = wx.key === key ? wx : null;
+  const cloudAt = useMemo(() => (cur?.data ? cloudLookup(cur.data) : undefined), [cur?.data]);
+  const days = useMemo(() => nights.map(({ d, n }) => nightScore(d, n, cloudAt)), [nights, cloudAt]);
+  return { days, status: !cur ? 'loading' : cur.data ? 'ok' : 'error' };
 }
 
 /** 관측지·날짜·장비·날씨로 그날 밤 상황과 천체 평가 계산 */

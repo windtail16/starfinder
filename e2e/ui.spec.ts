@@ -104,6 +104,14 @@ test('현장 모드 · 기록 창', async ({ page }, info) => {
   expect(report(await audit(page, '.sheet')), '기록 창 문제').toBe('');
 });
 
+test('이번 주 언제 볼까', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('.wday')).toHaveCount(7);
+  await page.locator('.wday').nth(2).click();
+  await expect(page.locator('.wday').nth(2)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.datebox input')).toHaveValue('2026-12-17');
+});
+
 test('처음 방문: 보는 도구 고르기', async ({ page }) => {
   await open(page);
   await expect(page.locator('.gearAsk')).toBeVisible();

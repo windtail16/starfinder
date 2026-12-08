@@ -7,6 +7,7 @@ import { PlaceSearch } from './PlaceSearch';
 import { Presets } from './Presets';
 import { Sk } from './Skeleton';
 import { GearAsk, gearLabel } from './GearPick';
+import { WeekStrip } from './WeekStrip';
 
 interface Props { logSlot?: ReactNode; ready: boolean; headline: string; subline: string; siteLine: string; est: number | null; onGear: () => void; onMap?: () => void }
 
@@ -41,6 +42,7 @@ export function SitePanel({ logSlot, ready, headline, subline, siteLine, est, on
           <button className="sq" aria-label="하루 뒤" onClick={() => s.set({ date: shiftDate(s.date, 1) })}>›</button>
         </div>
       </div>
+      <WeekStrip />
       {open && (
         <div className="sitePick" id="sitePick">
           <PlaceSearch />

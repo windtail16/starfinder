@@ -15,11 +15,13 @@ export interface WeatherData {
 const MODEL_KO: Record<string, string> = { kma: '기상청', icon_seamless: '독일(ICON)', ecmwf_ifs025: '유럽(ECMWF)', gfs_seamless: '미국(GFS)', jma_seamless: '일본(JMA)', era5: 'ERA5 재분석' };
 export const modelNames = (d: WeatherData) => Object.keys(d.models).map(k => MODEL_KO[k] ?? k);
 
-export async function fetchWeather(lat: number, lon: number, dateStr: string, signal?: AbortSignal): Promise<WeatherData> {
-  const end = shiftDate(dateStr, 1);
+export const fetchWeather = (lat: number, lon: number, dateStr: string, signal?: AbortSignal) => fetchWeatherRange(lat, lon, dateStr, shiftDate(dateStr, 1), signal);
+
+/** start~end 날짜(관측지 기준)의 시간별 날씨 */
+export async function fetchWeatherRange(lat: number, lon: number, start: string, end: string, signal?: AbortSignal): Promise<WeatherData> {
   let r: Response;
   try {
-    r = await fetch(`/api/weather?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&start=${dateStr}&end=${end}`, { signal });
+    r = await fetch(`/api/weather?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&start=${start}&end=${end}`, { signal });
   } catch (e) {
     if (signal?.aborted) throw e;
     throw new Error(navigator.onLine ? '날씨 서버에 연결하지 못했어요' : '인터넷 연결이 없어 날씨를 불러오지 못했어요');
