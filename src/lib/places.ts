@@ -97,12 +97,45 @@ function worldName(lat: number, lon: number) {
 }
 /** 좌표를 읽기 쉬운 글자로 (지명을 못 찾을 때) */
 export const coordName = (lat: number, lon: number) => `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'} ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`;
-/** 이름 없는 관측지에 붙일 이름: 국내 지명 → 해외 도시·행정구역(필요하면 받아 옴) → 좌표 */
+// ---- 바다 이름 (Natural Earth 해양 구역, 작은 바다부터 정렬) ----
+type Sea = { n: string; rings: Float32Array[]; box: [number, number, number, number] };
+let SEAS: Sea[] | null = null, seaP: Promise<void> | null = null;
+const loadSeas = () => (seaP ??= fetch('/data/seas.json').then(r => r.json()).then((rows: [string, number, number[][]][]) => {
+  SEAS = rows.map(([n, , rs]) => {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    const rings = rs.map(fl => {
+      const a = new Float32Array(fl.length); let x = 0, y = 0;
+      for (let i = 0; i < fl.length; i += 2) { x += fl[i]; y += fl[i + 1]; a[i] = x / 100; a[i + 1] = y / 100; x0 = Math.min(x0, a[i]); x1 = Math.max(x1, a[i]); y0 = Math.min(y0, a[i + 1]); y1 = Math.max(y1, a[i + 1]); }
+      return a;
+    });
+    return { n, rings, box: [x0, y0, x1, y1] as [number, number, number, number] };
+  });
+}).catch(() => { seaP = null; }));
+const inRing = (a: Float32Array, x: number, y: number) => {
+  let c = false;
+  for (let i = 0, j = a.length - 2; i < a.length; j = i, i += 2) {
+    const xi = a[i], yi = a[i + 1], xj = a[j], yj = a[j + 1];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+};
+/** 그 점이 들어 있는 가장 구체적인 바다 이름 (없으면 '') */
+export function seaName(lat: number, lon: number) {
+  if (!SEAS) return '';
+  for (const s of SEAS) {
+    const [x0, y0, x1, y1] = s.box;
+    if (lon < x0 || lon > x1 || lat < y0 || lat > y1) continue;
+    if (s.rings.some(r => inRing(r, lon, lat))) return s.n;
+  }
+  return '';
+}
+/** 관측지 이름: 바다면 바다 이름(가까운 육지가 있으면 '앞바다'), 아니면 국내 지명 → 해외 도시·행정구역 → 좌표 */
 export async function resolveName(lat: number, lon: number) {
-  const n = nearestName(lat, lon);
-  if (n) return n;
-  await loadWorldNames();
-  return nearestName(lat, lon) || coordName(lat, lon);
+  await Promise.all([loadSeas(), nearestName(lat, lon) ? null : loadWorldNames()]);
+  const land = nearestName(lat, lon), sea = seaName(lat, lon);
+  // 가까운 지명(국내 40km·해외 도시 50km)이 있을 때만 '앞바다', 넓은 행정구역 이름은 쓰지 않음
+  if (sea) return land.endsWith(' 부근') ? `${sea} · ${land.replace(/ 부근$/, '')} 앞바다` : sea;
+  return land || coordName(lat, lon);
 }
 
 export const PRESETS = [

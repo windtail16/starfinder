@@ -80,3 +80,18 @@ describe('해외 지명', () => {
     expect(await resolveName(-40, -150)).toBe('40.00°S 150.00°W');
   });
 });
+
+describe('바다 이름', () => {
+  it('서해·동해·태평양, 육지는 바다 아님', async () => {
+    const fs = await import('node:fs');
+    const orig = globalThis.fetch;
+    globalThis.fetch = (async (u: string) => ({ json: async () => JSON.parse(fs.readFileSync('public' + u, 'utf8')) })) as unknown as typeof fetch;
+    try {
+      const { resolveName, seaName } = await import('../places');
+      expect(await resolveName(36, 125)).toBe('서해');
+      expect(seaName(37.5, 131)).toBe('동해');
+      expect(seaName(20, -150)).toBe('태평양');
+      expect(seaName(37.5, 127)).toBe('');
+    } finally { globalThis.fetch = orig; }
+  });
+});

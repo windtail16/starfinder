@@ -4,7 +4,7 @@ import { setGlobe } from '../lib/globeBus';
 import { sunAndSidereal, moonGeo, dirName } from '../lib/engine';
 import { fmtTime } from '../lib/format';
 import { colorizedCanvases } from '../lib/lightPollution';
-import { nearestName, coordName } from '../lib/places';
+import { nearestName, coordName, resolveName } from '../lib/places';
 import { useStore, type GlobeMode } from '../store';
 import { PlaceSearch } from './PlaceSearch';
 import { Presets } from './Presets';
@@ -41,6 +41,13 @@ export function GlobePane({ n, skyReady, placesReady, siteLine, startBig = false
           const name = preset ?? nearestName(la, lo);
           if (bigRef.current) useStore.getState().setSite(la, lo, name);
           else setPend({ lat: la, lon: lo, name });
+          // 바다·해외면 바다 이름이나 해외 지명을 받아 와서 바꿈(그 사이 다른 곳을 고르지 않았을 때만)
+          if (!preset) void resolveName(la, lo).then(nm => {
+            if (!nm || nm === name) return;
+            const st = useStore.getState(), same = st.lat === +la.toFixed(3) && st.lon === +lo.toFixed(3);
+            if (bigRef.current) { if (same && st.site === name) st.setSite(la, lo, nm); }
+            else setPend(p => p && p.lat === la && p.lon === lo ? { ...p, name: nm } : p);
+          });
         },
         viewOffset: () => {
           const panel = document.querySelector<HTMLElement>('.hero .panel');

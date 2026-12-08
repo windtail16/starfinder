@@ -33,7 +33,7 @@ export const useStore = create<State>()(
       set: p => set(p),
       setSite: (lat, lon, site) => set(s => {
         const p = { n: site, lat: +lat.toFixed(3), lon: +lon.toFixed(3) };
-        const recent = site ? [p, ...s.recent.filter(r => r.n !== site)].slice(0, 3) : s.recent;
+        const recent = site ? [p, ...s.recent.filter(r => r.n !== site && !(r.lat === p.lat && r.lon === p.lon))].slice(0, 3) : s.recent;
         return { lat: p.lat, lon: p.lon, site, recent };
       }),
     }),
