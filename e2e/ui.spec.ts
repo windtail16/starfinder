@@ -116,4 +116,11 @@ test('하늘 보기 (AR)', async ({ page }, info) => {
   await page.screenshot({ path: info.outputPath('sky.png'), scale: 'css' });
   await expect(page.locator('.skyTarget')).toContainText('오리온 대성운');
   expect(report(await audit(page, '.skyView')), '하늘 보기 화면 문제').toBe('');
+  // 시각 미리 보기
+  await page.getByRole('button', { name: '1시간 후' }).click();
+  await expect(page.locator('.skyInfo')).toContainText('22:00 미리 보기');
+  await page.getByRole('button', { name: /가장 좋은 때/ }).click();
+  await expect(page.locator('.skyInfo')).toContainText('미리 보기');
+  await page.getByRole('button', { name: '지금', exact: true }).click();
+  await expect(page.locator('.skyInfo')).toContainText('지금 21:00');
 });

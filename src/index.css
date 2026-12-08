@@ -308,4 +308,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .skyBot{position:absolute;left:0;right:0;bottom:0;display:grid;gap:4px;justify-items:center;padding:10px 12px calc(12px + env(safe-area-inset-bottom));text-align:center;background:linear-gradient(rgba(4,6,15,0),rgba(4,6,15,.9))}
 .skyBot .chip.sm{margin-left:8px;min-height:30px;padding:2px 10px;font-size:12px}
 .skyFind{margin-top:10px}
+.skyTime{width:min(460px,100%);display:grid;gap:2px;margin-bottom:4px}
+.skyTimeRow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.skyRange{width:100%;accent-color:#ff8a70;height:28px;touch-action:pan-x}
+.skyTimeEnds{display:flex;justify-content:space-between}
 html.skymode .redfab{display:none}

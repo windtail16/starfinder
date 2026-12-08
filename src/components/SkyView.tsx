@@ -1,17 +1,17 @@
 /* AR 하늘 보기: 휴대폰을 든 방향의 하늘(별·별자리·행성·달·오늘의 대상)을 그리고, 고른 천체로 화살표 안내.
-   센서가 없거나 거절되면 손으로 끌어서 둘러보기. 시각은 항상 '지금', 위치는 고른 관측지. */
+   센서가 없거나 거절되면 손으로 끌어서 둘러보기. 위치는 고른 관측지, 시각은 '지금' 또는 고른 날 밤의 아무 시각(미리 보기). */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as A from 'astronomy-engine';
 import geomagnetism from 'geomagnetism';
 import { useStore } from '../store';
 import { altAz, PLANETS } from '../lib/engine';
 import { go } from '../route';
-import type { CatalogObject, EvalResult } from '../lib/types';
+import type { CatalogObject, EvalResult, Night } from '../lib/types';
 import {
   deviceMatrix, lookMatrix, rotateAz, viewDir, project, offscreen, enu, m2q, q2m, slerp, wrap180, bvColor,
   type M3, type Q, type V3, type Cam,
 } from '../lib/skyMath';
-import { TYPE_KO } from '../lib/format';
+import { TYPE_KO, fmtTime, todayStr } from '../lib/format';
 
 type Star = [number, number, number, number]; // 적경° 적위° 등급 B−V
 type ConstData = { lines: [number, number][][]; names: [string, number, number, number][] };
@@ -30,8 +30,8 @@ const CAM_FOV = 67;
 type DOE = DeviceOrientationEvent & { webkitCompassHeading?: number; webkitCompassAccuracy?: number };
 type PermFn = { requestPermission?: () => Promise<'granted' | 'denied'> };
 
-export function SkyView({ targetId, results, catalog }: { targetId?: string; results: EvalResult[]; catalog: CatalogObject[] | null }) {
-  const { lat, lon, site } = useStore();
+export function SkyView({ targetId, results, catalog, night }: { targetId?: string; results: EvalResult[]; catalog: CatalogObject[] | null; night: Night }) {
+  const { lat, lon, site, date } = useStore();
   const red = useStore(s => s.red);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState<'ask' | 'sensor' | 'manual'>('ask');
@@ -41,16 +41,29 @@ export function SkyView({ targetId, results, catalog }: { targetId?: string; res
   const video = useRef<HTMLVideoElement>(null);
   const [data, setData] = useState<[Star[], ConstData] | null>(null);
   const [tick, setTick] = useState(0); // 위치 다시 계산(20초마다)
+  // 시각: null이면 '지금'(실시간). 계획 화면에서 다른 날을 골랐다면 그날 밤(대상이 있으면 가장 좋은 때)으로 시작
+  const tz = night.tzMin;
+  const range = useMemo(() => {
+    const g = night.grid, lo = (night.sunset?.getTime() ?? g[0]?.ms ?? Date.now()) - 30 * 60000;
+    const hi = (night.sunrise?.getTime() ?? g[g.length - 1]?.ms ?? lo + 12 * 3600000) + 30 * 60000;
+    return { lo, hi };
+  }, [night]);
+  const bestOf = (id?: string) => id ? results.find(r => r.o.id === id && r.cls !== 'none')?.best.ms : undefined;
+  const [when, setWhen] = useState<number | null>(() => {
+    if (date === todayStr()) return null;
+    return bestOf(targetId) ?? night.dusk?.getTime() ?? Math.round((range.lo + range.hi) / 2);
+  });
+  const clampT = (ms: number) => Math.max(range.lo, Math.min(range.hi, ms));
   const decl = useMemo(() => { try { return geomagnetism.model(new Date()).point([lat, lon]).decl; } catch { return 0; } }, [lat, lon]);
 
   useEffect(() => { void loadData().then(setData); }, []);
   useEffect(() => { document.documentElement.classList.add('skymode'); return () => document.documentElement.classList.remove('skymode'); }, []);
-  useEffect(() => { const t = setInterval(() => setTick(x => x + 1), 20000); return () => clearInterval(t); }, []);
+  useEffect(() => { if (when != null) return; const t = setInterval(() => setTick(x => x + 1), 20000); return () => clearInterval(t); }, [when]);
 
-  // 지금 이 관측지에서의 고도·방위 (별·별자리·행성·달·오늘의 대상)
+  // 그 시각 이 관측지에서의 고도·방위 (별·별자리·행성·달·오늘의 대상)
   const sky = useMemo(() => {
     if (!data) return null;
-    const now = new Date();
+    const now = when != null ? new Date(when) : new Date();
     const t = A.MakeTime(now);
     const lst = (A.SiderealTime(t) + lon / 15 + 24) % 24;
     const star = data[0].map(([ra, dec, mag, bv]) => { const h = altAz(ra / 15, dec, lst, lat); return { v: enu(h.alt, h.az), alt: h.alt, mag, col: bvColor(bv) }; });
@@ -72,7 +85,7 @@ export function SkyView({ targetId, results, catalog }: { targetId?: string; res
     }
     return { star, lines, cnames, bodies, at: now };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, lat, lon, results, catalog, targetId, tick]);
+  }, [data, lat, lon, results, catalog, targetId, tick, when]);
   const target = sky?.bodies.find(b => b.id === targetId);
   const targetObj = targetId ? (catalog?.find(o => o.id === targetId) ?? null) : null;
 
@@ -294,6 +307,9 @@ export function SkyView({ targetId, results, catalog }: { targetId?: string; res
 
   const tName = targetObj ? (targetObj.name || targetObj.id) : target?.name;
   const dirName = (az: number) => DIRS[Math.round(az / 45) % 8];
+  const md = (ms: number) => { const d = new Date(ms + tz * 60000); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
+  const tBest = bestOf(targetId);
+  const shown = when ?? clampT(sky?.at.getTime() ?? Date.now());
   return (
     <div className={'skyView' + (camLive ? ' cam' : '')}>
       <video ref={video} className="skyVideo" playsInline muted autoPlay aria-hidden="true" hidden={!camLive} />
@@ -302,7 +318,7 @@ export function SkyView({ targetId, results, catalog }: { targetId?: string; res
         <button className="chip" onClick={() => history.length > 1 ? history.back() : go('/')}>‹ 닫기</button>
         <div className="skyInfo">
           <b>{site}</b>
-          <span className="small mute">지금 {sky ? sky.at.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : ''} · 보는 방향 {dirName(hud.az)} {hud.az}° · 고도 {hud.alt}°</span>
+          <span className="small mute">{when != null ? `${md(when)} ${fmtTime(when, tz)} 미리 보기` : `지금 ${sky ? fmtTime(sky.at.getTime(), tz) : ''}`} · 보는 방향 {dirName(hud.az)} {hud.az}° · 고도 {hud.alt}°</span>
         </div>
         <button className="chip" aria-pressed={red} onClick={() => useStore.getState().set({ red: !red })}>적색</button>
       </div>
@@ -310,7 +326,7 @@ export function SkyView({ targetId, results, catalog }: { targetId?: string; res
         <div className="skyTarget">
           <b>{tName}</b>{targetObj && <span className="small mute"> {TYPE_KO[targetObj.t]}</span>}
           {target ? (target.alt < 0
-            ? <span className="small"> · 지금은 지평선 아래예요</span>
+            ? <span className="small"> · {when != null ? '이 시각엔' : '지금은'} 지평선 아래예요</span>
             : hud.off ? <span className="small"> · {hud.off.dir}으로 {hud.off.ang}° 돌려 보세요 (고도 {Math.round(target.alt)}° {dirName(target.az)})</span>
               : <span className="small"> · 화면 안 빨간 고리 (고도 {Math.round(target.alt)}° {dirName(target.az)})</span>)
             : <span className="small"> · 위치 계산 중</span>}
@@ -326,6 +342,19 @@ export function SkyView({ targetId, results, catalog }: { targetId?: string; res
       )}
       <div className="skyBot">
         {note && <p className="small warnTxt">{note}</p>}
+        {mode !== 'ask' && (
+          <div className="skyTime" aria-label="시각 고르기">
+            <div className="skyTimeRow">
+              <button className="chip sm" aria-pressed={when == null} onClick={() => setWhen(null)}>지금</button>
+              {tBest != null && <button className="chip sm" aria-pressed={when === tBest} onClick={() => setWhen(tBest)}>가장 좋은 때 {fmtTime(tBest, tz)}</button>}
+              <button className="chip sm" aria-label="1시간 전" onClick={() => setWhen(clampT(shown - 3600000))}>−1시간</button>
+              <button className="chip sm" aria-label="1시간 후" onClick={() => setWhen(clampT(shown + 3600000))}>+1시간</button>
+            </div>
+            <input type="range" className="skyRange" aria-label={`${md(range.lo)} 밤 시각`} min={range.lo} max={range.hi} step={5 * 60000} value={shown}
+              onChange={e => setWhen(+e.target.value)} />
+            <div className="skyTimeEnds small mute"><span>{fmtTime(range.lo, tz)}</span><span>{md(range.lo)} 밤</span><span>{fmtTime(range.hi, tz)}</span></div>
+          </div>
+        )}
         {mode === 'sensor' && (
           <>
             <span className="small mute">옆으로 끌어 방위 보정{calib ? ` (${calib > 0 ? '+' : ''}${Math.round(calib)}°)` : ''} · {camLive ? '두 손가락으로 크기 맞춤' : '두 손가락으로 확대'}

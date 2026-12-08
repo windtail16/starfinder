@@ -58,7 +58,7 @@ export default function App() {
     : active === null ? <main className="band"><div className="wrap"><h1 style={{ fontSize: 30 }}>진행 중인 관측이 없어요</h1><p className="mute">계획 화면에서 관측지와 날짜를 확인한 뒤 시작하세요.</p><div className="row"><button className="gfOk" onClick={start}>지금 관측 시작</button><button className="chip" onClick={() => go('/')}>계획 화면</button></div></div></main> : null;
   if (route.view === 'log') overlay = <LogList />;
   if (route.view === 'session') overlay = <SessionView id={route.id} catalog={catalog} />;
-  if (route.view === 'sky') overlay = <SkyView targetId={route.target} results={results} catalog={catalog} />;
+  if (route.view === 'sky') overlay = <SkyView targetId={route.target} results={results} catalog={catalog} night={n} />;
 
   const openDetail = (id: string) => { s.set({ selId: id }); requestAnimationFrame(() => document.getElementById('detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
 
