@@ -178,6 +178,14 @@ export class GlobeView {
     this.marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true, sizeAttenuation: false }));
     this.marker.renderOrder = 10;
     this.scene.add(this.marker);
+    // 확인 전 선택 후보 (흰 점선 고리)
+    const c2 = document.createElement('canvas'); c2.width = c2.height = 64;
+    const x2 = c2.getContext('2d')!;
+    x2.setLineDash([7, 5]); x2.beginPath(); x2.arc(32, 32, 26, 0, 7); x2.strokeStyle = '#fff'; x2.lineWidth = 4; x2.stroke();
+    x2.setLineDash([]); x2.beginPath(); x2.arc(32, 32, 5, 0, 7); x2.fillStyle = '#fff'; x2.fill();
+    this.pendMark = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c2), depthTest: false, transparent: true, sizeAttenuation: false }));
+    this.pendMark.renderOrder = 11; this.pendMark.visible = false;
+    this.scene.add(this.pendMark);
     this.buildMoon();
 
     this.presets = PRESETS.map(p => {
@@ -269,6 +277,13 @@ export class GlobeView {
   }
 
   /** 지명 사전이 준비되면 시·도/시·군/구 이름표 만들기 */
+  private pendMark!: THREE.Sprite;
+  /** 확인 전 선택 후보 표시 (null이면 숨김) */
+  setPending(p: { lat: number; lon: number } | null) {
+    this.pendMark.visible = !!p;
+    if (p) { this.pendMark.position.copy(ll2v(p.lat, p.lon, 1.004)); this.pendMark.scale.copy(this.marker.scale); }
+    this.dirty = true;
+  }
   private korNames = false;
   buildNames() {
     if (this.korNames) return;
@@ -423,6 +438,7 @@ export class GlobeView {
 
     const w = this.o.host.clientWidth, h = this.o.host.clientHeight;
     this.marker.scale.setScalar((24 / Math.max(1, h)) * Math.tan((cam.fov * Math.PI) / 360) * 2);
+    this.pendMark.scale.copy(this.marker.scale);
     this.borderMat.opacity = Math.min(0.45, Math.max(0.08, 0.6 - dist * 0.12));
     this.sidoMat.opacity = Math.max(0, Math.min(0.55, (2.4 - dist) * 0.6));
     this.sggMat.opacity = Math.max(0, Math.min(0.35, (1.5 - dist) * 1.2));
@@ -467,6 +483,9 @@ export class GlobeView {
         n.el = document.createElement('span');
         n.el.className = 'gname t' + n.tier; n.el.textContent = n.text;
         this.o.names.appendChild(n.el);
+        // 실제 폭으로 다시 잼(인앱 브라우저 글자 크기 설정 등으로 추정과 다를 수 있음). 이번 자리가 겹치면 다음 프레임에 재배치
+        const real = n.el.offsetWidth + 4;
+        if (real > n.w + 2) { n.w = real; n.el.hidden = true; this.dirty = true; continue; }
       }
       placed++;
       n.el.hidden = false; n.el.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`;

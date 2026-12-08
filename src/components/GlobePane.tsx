@@ -22,6 +22,8 @@ export function GlobePane({ n, skyReady, placesReady, siteLine }: { n: Night; sk
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState('');
   const [big, setBig] = useState(false);
+  /** 작은 지구본에서 누른 곳: 스크롤하다 잘못 눌러도 바뀌지 않게 확인 후 적용 */
+  const [pend, setPend] = useState<{ lat: number; lon: number; name: string } | null>(null);
   const bigRef = useRef(false);
   const { lat, lon, site, globeMode, lpAlpha, set } = useStore();
 
@@ -33,7 +35,11 @@ export function GlobePane({ n, skyReady, placesReady, siteLine }: { n: Night; sk
         start: { lat: useStore.getState().lat, lon: useStore.getState().lon },
         onLoaded: () => setLoading(false),
         onLost: () => setFailed('그래픽 메모리가 부족해 지구본이 멈췄어요. 페이지를 새로 고치면 가벼운 화질로 다시 그려요.'),
-        onPick: (la, lo, preset) => useStore.getState().setSite(la, lo, preset ?? nearestName(la, lo)),
+        onPick: (la, lo, preset) => {
+          const name = preset ?? nearestName(la, lo);
+          if (bigRef.current) useStore.getState().setSite(la, lo, name);
+          else setPend({ lat: la, lon: lo, name: name || `${la.toFixed(2)}°, ${lo.toFixed(2)}°` });
+        },
         viewOffset: () => {
           const panel = document.querySelector<HTMLElement>('.hero .panel');
           return !bigRef.current && window.innerWidth > 820 && panel ? Math.round((panel.offsetWidth + 24) / 2) : 0;
@@ -47,7 +53,10 @@ export function GlobePane({ n, skyReady, placesReady, siteLine }: { n: Night; sk
     return () => { setGlobe(null); g.dispose(); gv.current = null; };
   }, []);
 
-  useEffect(() => { gv.current?.setSite(lat, lon, site); }, [lat, lon, site]);
+  useEffect(() => { gv.current?.setSite(lat, lon, site); setPend(null); }, [lat, lon, site]);
+  useEffect(() => { gv.current?.setPending(pend); }, [pend]);
+  useEffect(() => { if (big) setPend(null); }, [big]);
+  const cancelPend = () => { setPend(null); gv.current?.focus(lat, lon, false); };
   useEffect(() => { gv.current?.setMode(globeMode); }, [globeMode]);
   useEffect(() => { gv.current?.setLpAlpha(lpAlpha); }, [lpAlpha]);
   useEffect(() => { if (placesReady) gv.current?.buildNames(); }, [placesReady]);
@@ -99,6 +108,13 @@ export function GlobePane({ n, skyReady, placesReady, siteLine }: { n: Night; sk
           </div>
           {!big && <button className="gbig" aria-expanded={big} onClick={() => setBig(true)}>크게 보기</button>}
         </div>
+        {pend && !big && (
+          <div className="gpend" role="dialog" aria-label="관측지 바꾸기 확인">
+            <span><b>{pend.name}</b>관측지를 여기로 바꿀까요?</span>
+            <button className="chip" onClick={cancelPend}>취소</button>
+            <button className="gfOk" onClick={() => useStore.getState().setSite(pend.lat, pend.lon, pend.name)}>바꾸기</button>
+          </div>
+        )}
         {globeMode === 'lp' && (
           <div className="glegend">
             <div className="glRow">

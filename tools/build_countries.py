@@ -14,7 +14,11 @@ for f in json.load(open(f'{src}/ne_50m_admin_0_countries.geojson'))['features']:
     name = SHORT.get(p['ADM0_A3']) or p.get('NAME_KO') or p.get('NAME')
     if p.get('TYPE') == 'Indeterminate': continue  # 분쟁 지역(시아첸 빙하 등)
     if p.get('TYPE') == 'Dependency' and (p.get('POP_EST') or 0) < 50000 and p['ADM0_A3'] != 'GRL': continue  # 작은 해외 영토 제외
+    if '령 ' in name or name.endswith('령'): continue  # ○○령 해외 영토(영국령 인도양 지역 등)
     rows.append([name, round(p['LABEL_Y'] * 100), round(p['LABEL_X'] * 100), p.get('LABELRANK') or 9])
+# 같은 이름이 둘이면(영국 해외 군사기지 등) 중요한 쪽 하나만
+rows.sort(key=lambda r: r[3])
+seen = set(); rows = [r for r in rows if not (r[0] in seen or seen.add(r[0]))]
 rows += [[n, round(la * 100), round(lo * 100), r] for n, la, lo, r in EXTRA]
 rows.sort(key=lambda r: r[3])
 json.dump(rows, open(out, 'w'), ensure_ascii=False, separators=(',', ':'))

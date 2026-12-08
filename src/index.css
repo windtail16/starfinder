@@ -280,3 +280,11 @@ html.fieldmode .redfab{display:none}
 .glRow .glTitle{margin:0}
 .glAlpha{display:flex;align-items:center;gap:6px;white-space:nowrap;color:#9aa3c4}
 .glAlpha input{width:84px;accent-color:#ff7a66}
+/* 작은 지구본에서 누른 곳 확인 막대 */
+.gpend{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:8px;width:calc(100% - 24px);max-width:440px;box-sizing:border-box;padding:8px 8px 8px 14px;border-radius:14px;background:rgba(10,14,32,.92);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.gpend span{flex:1;min-width:0;font-size:13px;line-height:1.35;color:#cfd6f5}
+.gpend span b{display:block;font-size:15px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gpend .chip,.gpend .gfOk{flex:none;min-height:40px}
+.gpend .gfOk{padding:0 16px}
+/* 인앱 브라우저의 글자 확대 설정이 화면 배치를 흐트러뜨리지 않게 */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
