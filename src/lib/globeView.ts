@@ -78,7 +78,10 @@ void main(){
 
 type NameLabel = { text: string; tier: number; v: THREE.Vector3; n: THREE.Vector3; el: HTMLSpanElement | null; w: number };
 /** 이름표 폭 추정(px): 한글 등 전각은 넓게, 라틴 문자는 좁게 */
-const nameW = (t: string, tier: number) => { let w = 0; for (const ch of t) w += ch.charCodeAt(0) > 0x2e80 ? 1 : 0.58; return Math.ceil(w * (tier === 0 ? 14 : tier === 1 ? 12 : 11)) + 6; };
+const nameW = (t: string, tier: number) => { let w = 0; for (const ch of t) w += ch.charCodeAt(0) > 0x2e80 ? 1 : 0.58; return Math.ceil(w * (tier === 0 ? 14 : tier === 1 ? 12 : tier === 3 ? 14.5 : 11)) + 6; };
+/** 이름 단계: 3=국가, 0=행정구역(시·도/주·성), 1=주요 도시·시군구, 2=기타. 겹칠 때 남는 순서 */
+const PRI: Record<number, number> = { 3: 0, 0: 1, 1: 2, 2: 3 };
+const byPri = (a: { tier: number }, b: { tier: number }) => PRI[a.tier] - PRI[b.tier];
 type PresetLabel = { name: string; el: HTMLSpanElement; v: THREE.Vector3; sx: number; sy: number };
 
 export class GlobeView {
@@ -246,6 +249,11 @@ export class GlobeView {
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const w: any = await fetch('/data/world.json').then(r => r.json());
+      // 국가 이름 (작은 파일, 처음부터)
+      void fetch('/data/countries.json').then(r => r.json()).then((rows: [string, number, number, number][]) => {
+        const cs: NameLabel[] = rows.map(([text, la, lo]) => { const v = ll2v(la / 100, lo / 100, 1.002); return { text, tier: 3, v, n: v.clone().normalize(), el: null, w: nameW(text, 3) }; });
+        this.names = [...this.names, ...cs].sort(byPri); this.dirty = true;
+      }).catch(() => { /* 국가 이름 없이도 동작 */ });
       // 남한 해안선은 더 정밀한 국내 자료로 대체
       const inSK = (lo: number, la: number) => lo > 124.4 && lo < 131.2 && la > 32.8 && la < 37.75 + (lo - 126.1) * 0.37 - 0.08;
       this.scene.add(new THREE.LineSegments(seg(topoMesh(w, w.objects.countries).coordinates as number[][][], 1.0012, inSK), this.borderMat));
@@ -261,8 +269,10 @@ export class GlobeView {
   }
 
   /** 지명 사전이 준비되면 시·도/시·군/구 이름표 만들기 */
+  private korNames = false;
   buildNames() {
-    if (this.names.length) return;
+    if (this.korNames) return;
+    this.korNames = true;
     const SIDO_NAME: Record<string, string> = { 서울: '서울', 부산: '부산', 대구: '대구', 인천: '인천', 광주: '광주', 대전: '대전', 울산: '울산', 세종: '세종', 경기: '경기도', 강원: '강원도', 충북: '충청북도', 충남: '충청남도', 전북: '전라북도', 전남: '전라남도', 경북: '경상북도', 경남: '경상남도', 제주: '제주도' };
     const METRO = new Set(['서울', '부산', '대구', '인천', '광주', '대전', '울산']);
     const metroPos: Record<string, [number, number]> = { 서울: [37.5665, 126.978], 부산: [35.1796, 129.0756], 대구: [35.8714, 128.6014], 인천: [37.4563, 126.7052], 광주: [35.1595, 126.8526], 대전: [36.3504, 127.3845], 울산: [35.5384, 129.3114], 세종: [36.48, 127.289] };
@@ -281,11 +291,11 @@ export class GlobeView {
       const pos = metroPos[k] ?? (acc[k] && [acc[k][0] / acc[k][2], acc[k][1] / acc[k][2]]);
       if (pos) raw.push({ text: SIDO_NAME[k], lat: pos[0], lon: pos[1], tier: 0 });
     }
-    raw.sort((a, b) => a.tier - b.tier);
-    this.names = raw.map(r => {
+    const kor: NameLabel[] = raw.map(r => {
       const v = ll2v(r.lat, r.lon, 1.002);
       return { text: r.text, tier: r.tier, v, n: v.clone().normalize(), el: null, w: nameW(r.text, r.tier) };
     });
+    this.names = [...this.names, ...kor].sort(byPri);
     this.dirty = true;
   }
 
@@ -309,7 +319,7 @@ export class GlobeView {
         return { text, tier, v, n: v.clone().normalize(), el: null, w: nameW(text, tier) };
       });
       // 단계 순서(행정구역 → 주요 도시 → 기타)로, 같은 단계에선 국내 이름을 먼저
-      this.names = [...this.names, ...world].sort((a, b) => a.tier - b.tier);
+      this.names = [...this.names, ...world].sort(byPri);
       this.adminState = 'done';
       this.dirty = true;
     } catch { this.adminState = 'none'; }
@@ -429,15 +439,17 @@ export class GlobeView {
     };
     const tmp = new THREE.Vector3();
     const toScreen = (v: THREE.Vector3) => { tmp.copy(v).project(cam); return [((tmp.x + 1) / 2) * w, ((1 - tmp.y) / 2) * h]; };
-    if (this.marker.visible) { const [mx, my] = toScreen(this.marker.position); taken.push([mx - 14, my - 14, 28, 28]); }
+    // 관측지 표시 자리는 비워 두되, 국가 이름은 예외(나라 이름이 가려지지 않게)
+    const mk = this.marker.visible ? (() => { const [mx, my] = toScreen(this.marker.position); return [mx - 14, my - 14, 28, 28]; })() : null;
     for (const L of this.presets) {
       if (dist >= 2.1 || L.v.clone().normalize().dot(camDir) < 0.15 || L.name === this.site) { L.el.hidden = true; L.sx = -1e4; continue; }
       const [px, py] = toScreen(L.v);
       L.sx = px; L.sy = py;
-      if (!free(px - 6, py - 8, L.name.length * 11 + 12, 16)) { L.el.hidden = true; continue; }
+      const lw = L.name.length * 11 + 12, onMk = mk && px - 6 < mk[0] + mk[2] && px - 6 + lw > mk[0] && py - 8 < mk[1] + mk[3] && py + 8 > mk[1];
+      if (onMk || !free(px - 6, py - 8, lw, 16)) { L.el.hidden = true; continue; }
       L.el.hidden = false; L.el.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`;
     }
-    const tierOn = [dist < 2.7 && dist > 1.32, dist < 1.62, dist < 1.24];
+    const tierOn = [dist < 2.7 && dist > 1.32, dist < 1.62, dist < 1.24, dist > 1.75];
     // 이름 수가 많으므로: 뒤편·화면 밖은 계산 전에 거르고, 화면에 충분히 놓이면 멈춤. 글자 요소는 처음 보일 때 만듦
     const facing = 0.2 + Math.max(0, 2.4 - dist) * 0.25; // 확대할수록 화면 가운데 근처만
     let placed = 0;
@@ -447,7 +459,8 @@ export class GlobeView {
       if (show) {
         const [cx, cy] = toScreen(n.v);
         px = cx - n.w / 2; py = cy - 8;
-        ok = px >= 4 && py >= 4 && px + n.w <= w - 4 && py <= h - 36 && free(px, py, n.w, 16);
+        const hitMk = mk && n.tier !== 3 && px < mk[0] + mk[2] && px + n.w > mk[0] && py < mk[1] + mk[3] && py + 16 > mk[1];
+        ok = !hitMk && px >= 4 && py >= 4 && px + n.w <= w - 4 && py <= h - 36 && free(px, py, n.w, 16);
       }
       if (!ok) { if (n.el) n.el.hidden = true; continue; }
       if (!n.el) {

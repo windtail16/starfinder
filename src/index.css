@@ -25,6 +25,7 @@ html.red{filter:url(#sf-red) brightness(.8)}
 .gname{position:absolute;left:0;top:0;white-space:nowrap;color:#f2f4ff;font-size:12px;line-height:1;text-shadow:0 0 3px #000,0 0 6px rgba(0,0,0,.9),0 1px 2px #000;transform-origin:0 0;will-change:transform}
 .gname.t0{font-size:14px;font-weight:700;letter-spacing:.02em;color:#fff}
 .gname.t2{font-size:11px;color:#dfe3f8}
+.gname.t3{font-size:14px;font-weight:600;letter-spacing:.12em;color:#ffe6b0;opacity:.92}
 .glab{position:absolute;left:0;top:0;margin:-7px 0 0 7px;pointer-events:none;color:#d9d0ff;font-size:11px;line-height:14px;white-space:nowrap;text-shadow:0 0 3px #000,0 0 6px rgba(0,0,0,.9)}
 .glab::before{content:"";position:absolute;left:-7px;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#c5b6ff;box-shadow:0 0 0 1.5px rgba(0,0,0,.6)}
 .gtools{position:absolute;left:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;z-index:3}
