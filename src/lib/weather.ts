@@ -55,6 +55,28 @@ export function cloudLookup(d: WeatherData) {
   };
 }
 
+/** 상대습도(%) — 기온과 이슬점으로 (Magnus 식) */
+export const humidity = (t: number, td: number) => Math.round(100 * Math.exp((17.625 * td) / (243.04 + td) - (17.625 * t) / (243.04 + t)));
+
+export interface NightWx { minTemp: number | null; maxWind: number | null; rh: number | null; minSpread: number | null; dewFrom: number | null }
+/** 어두운 시간(해 고도 −12° 아래) 동안의 기온·습도·바람·이슬 */
+export function nightWx(d: WeatherData, from: number, to: number): NightWx {
+  let minTemp: number | null = null, maxWind: number | null = null, minSpread: number | null = null, dewFrom: number | null = null, rh: number | null = null;
+  d.time.forEach((s, i) => {
+    const ms = s * 1000;
+    if (ms < from - 1800000 || ms > to + 1800000) return;
+    const t = d.temperature_2m[i], td = d.dew_point_2m[i], w = d.wind_speed_10m[i];
+    if (t != null) minTemp = minTemp == null ? t : Math.min(minTemp, t);
+    if (w != null) maxWind = maxWind == null ? w : Math.max(maxWind, w);
+    if (t != null && td != null) {
+      const sp = t - td;
+      if (minSpread == null || sp < minSpread) { minSpread = sp; rh = humidity(t, td); }
+      if (sp < 2.5 && dewFrom == null) dewFrom = ms;
+    }
+  });
+  return { minTemp, maxWind, rh, minSpread, dewFrom };
+}
+
 export function extraAt(d: WeatherData, ms: number) {
   const i = d.time.findIndex(s => Math.abs(s * 1000 - ms) <= 1800000);
   if (i < 0) return null;

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { fmtTime, localHour, phaseName } from '../lib/format';
-import { LEAD_TXT, modelNames, extraAt } from '../lib/weather';
+import { LEAD_TXT, modelNames, nightWx } from '../lib/weather';
+import { useStore } from '../store';
 import type { Night, EvalResult, Cloud } from '../lib/types';
 import type { WeatherState } from '../hooks';
 import { Sk } from './Skeleton';
@@ -99,6 +100,10 @@ export function NightSection({ n, results, weather, cloudAt, ready }: { n: Night
     ...(ws ? [[`${(ws.clearMin / 60).toFixed(1)}시간`, `맑은 시간 (어두운 밤 ${(ws.darkMin / 60).toFixed(1)}시간 중)`] as [string, string]] : weather.status === 'loading' || weather.status === 'idle' ? [['…', '맑은 시간'] as [string, string]] : []),
     [darkStart ? `${fmtTime(darkStart.ms, tz)}부터` : '달빛 아래', `달 없는 어둠 ${(n.darkMin / 60).toFixed(1)}시간`],
   ];
+  const wxKpi = (w: NonNullable<ReturnType<typeof nightWx>>): [string, string][] => [
+    ...(w.minTemp != null ? [[`${Math.round(w.minTemp)}°C`, `밤사이 최저 기온${w.maxWind != null ? ` · 바람 ${Math.round(w.maxWind)}m/s` : ''}`] as [string, string]] : []),
+    ...(w.rh != null ? [[w.dewFrom != null ? `이슬 ${fmtTime(w.dewFrom, tz)}~` : '이슬 걱정 적음', `습도 최고 ${w.rh}%`] as [string, string]] : []),
+  ];
   const nVis = c.easy + c.medium + c.hard;
 
   // 조언
@@ -113,14 +118,17 @@ export function NightSection({ n, results, weather, cloudAt, ready }: { n: Night
   else a = '달빛이 조금 있지만 밝은 딥스카이 천체는 충분히 볼 수 있어요. 난이도 쉬움부터 차례로 도전해 보세요.';
   if (ws?.best && ws.avg <= 0.7) a += ` 가장 길게 맑은 시간은 ${fmtTime(ws.best[0], tz)}–${fmtTime(ws.best[1] + 600000, tz)}예요.`;
 
-  // 이슬·바람 경고 (가장 좋은 시각 기준)
+  // 밤사이 기온·습도·바람·이슬 (어두운 시간 전체)
+  const gear = useStore(st => st.gear);
   const warn: string[] = [];
-  if (weather.status === 'ok' && weather.data) {
-    const mid = n.dusk ? n.dusk.getTime() + 3 * 3600e3 : (t0 + t1) / 2;
-    const ex = extraAt(weather.data, mid);
-    if (ex?.temp != null && ex.dew != null && ex.temp - ex.dew < 2.5) warn.push('기온과 이슬점이 가까워 이슬이 맺히기 쉬워요. 경통 후드나 열선을 준비하세요.');
-    if (ex?.wind != null && ex.wind > 7) warn.push(`바람이 초속 ${Math.round(ex.wind)}m 안팎으로 강해 상이 흔들릴 수 있어요.`);
-    if (ex?.temp != null && ex.temp < -5) warn.push(`기온이 ${Math.round(ex.temp)}°C까지 내려가요. 방한 준비를 단단히 하세요.`);
+  const darkG = n.grid.filter(g => g.sunAlt < -12);
+  const wx = weather.status === 'ok' && weather.data && darkG.length ? nightWx(weather.data, darkG[0].ms, darkG[darkG.length - 1].ms) : null;
+  if (wx) {
+    if (wx.dewFrom != null) warn.push(gear === 'eye'
+      ? `${fmtTime(wx.dewFrom, tz)}쯤부터 이슬이 내려요. 돗자리·의자가 젖을 수 있어요.`
+      : `${fmtTime(wx.dewFrom, tz)}쯤부터 이슬이 맺히기 쉬워요(기온과 이슬점 차 ${Math.max(0, wx.minSpread!).toFixed(1)}°). ${gear === 'bino' ? '쌍안경 렌즈' : '경통 앞 렌즈·파인더·아이피스'}에 김이 서리기 쉬우니 후드, 열선, 핫팩을 준비하세요.`);
+    if (wx.maxWind != null && wx.maxWind > 7) warn.push(`바람이 초속 ${Math.round(wx.maxWind)}m까지 불어 ${gear === 'scope' ? '상이 흔들릴' : '춥게 느껴질'} 수 있어요.`);
+    if (wx.minTemp != null && wx.minTemp < -5) warn.push(`기온이 ${Math.round(wx.minTemp)}°C까지 내려가요. 방한 준비를 단단히 하세요.`);
   }
   const conf = ws ? (weather.lead !== 'near' ? 'low' : ws.spread > 35 ? 'low' : ws.spread > 20 ? 'mid' : 'high') : null;
 
@@ -154,7 +162,7 @@ export function NightSection({ n, results, weather, cloudAt, ready }: { n: Night
             </details>
           )}
         </div>
-        <div className="kpis">{kpis.map(([b, s], i) => (
+        <div className="kpis">{[...kpis, ...(wx ? wxKpi(wx) : [])].map(([b, s], i) => (
           <div className="kpi" key={i}><b>{b}</b><span>{s}</span></div>
         ))}</div>
         {ready && <p className="small mute" style={{ margin: '10px 0 0' }}>오늘 밤 볼 수 있는 천체 {nVis}개 (쉬움 {c.easy} · 보통 {c.medium} · 어려움 {c.hard})</p>}
