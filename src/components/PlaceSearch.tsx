@@ -53,12 +53,15 @@ export function PlaceSearch({ idPrefix = 'p', autoFocus = false }: { idPrefix?: 
     navigator.geolocation.getCurrentPosition(
       pos => {
         setBusy(false);
-        const { latitude: la, longitude: lo } = pos.coords;
+        const { latitude: la, longitude: lo, accuracy } = pos.coords;
         const nm = nearestName(la, lo);
         pickSite(la, lo, nm ? `내 위치 (${nm})` : '내 위치');
+        // 휴대폰에서 앱에 '대략적인 위치'만 허용하면(아이폰 '정확한 위치' 끔, 카카오톡 등 인앱 브라우저 포함) 수~수십 km 흐린 위치가 옴
+        if (accuracy > 2000) setMsg(`대략적인 위치예요 (오차 약 ${Math.round(accuracy / 1000)}km). 휴대폰 설정에서 이 브라우저(카카오톡 안에서 열었다면 카카오톡 앱)의 '정확한 위치'를 켜면 더 정확해요. 또는 지역 이름으로 찾아 주세요.`);
       },
       err => { setBusy(false); fail(err.code === 1 ? '위치 권한이 거부됐어요. ' : '위치를 가져오지 못했어요. '); },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 },
+      // 정확한 위치로 요청, 1분 넘은 저장 위치는 쓰지 않음
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
     );
   };
   const listId = `${idPrefix}-list`;
