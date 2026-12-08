@@ -6,6 +6,7 @@ import { Lv, CloudTag } from './common';
 import { Detail } from './Detail';
 import type { EvalResult, Night, ObjType, Cloud } from '../lib/types';
 import { SkRows, Sk } from './Skeleton';
+import { go } from '../route';
 
 const ORDER: ('all' | ObjType)[] = ['all', 'moon', 'planet', 'open', 'globular', 'nebula', 'planetary', 'galaxy', 'double', 'star'];
 
@@ -55,7 +56,8 @@ export function ObjectList({ results, n, cloudAt, ready }: { results: EvalResult
                 {!ready ? <SkRows /> : list.map(r => (
                   <tr key={r.o.id} className={r.o.id === s.selId ? 'sel' : ''} onClick={() => pickRow(r.o.id)}>
                     <td><div className="nm"><Ic t={r.o.t} /><div>{dispName(r.o)}<small>{TYPE_KO[r.o.t]}{subName(r.o) ? ' · ' + subName(r.o) : ''}</small></div></div></td>
-                    <td><Lv c={r.cls} /></td>
+                    <td><div className="lvGo"><Lv c={r.cls} />
+                      <button className="skyGo"  aria-label={`${dispName(r.o)} 하늘에서 찾기`} title="하늘에서 찾기" onClick={e => { e.stopPropagation(); go(`/sky/${encodeURIComponent(r.o.id)}`); }}>✦ 하늘</button></div></td>
                     <td className="num">{fmtTime(r.best.ms, tz)}<CloudTag v={r.best.cloud} /><small>{fmtTime(r.first, tz)}–{fmtTime(r.last, tz)}</small></td>
                     <td className="num hide-s">{Math.round(r.best.alt)}° {r.dir}</td>
                     <td className="num hide-s">{r.o.t === 'moon' ? '–' : r.o.mag.toFixed(1) + '등급'}</td>
