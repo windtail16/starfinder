@@ -52,6 +52,18 @@ export function searchPlaces(q: string): Place[] {
   return out.sort((a, b) => b[0] - a[0]).slice(0, 8).map(x => x[1]);
 }
 
+/** 가장 가까운 내장 지명 (읍·면·동, 해외는 도시). 외부 검색 결과를 저장하지 않고 우리 데이터로 바꿀 때 씀 */
+export function nearestPlace(lat: number, lon: number, maxKm = 40): Place | null {
+  let best: Place | null = null, bd = 1e9;
+  const cl = Math.cos((lat * Math.PI) / 180);
+  for (const p of PL) {
+    if (p.kind !== 0 && p.kind !== 2) continue;
+    const d = Math.hypot(p.lat - lat, (p.lon - lon) * cl) * 111;
+    if (d < bd) { bd = d; best = p; }
+  }
+  return best && bd <= maxKm ? best : null;
+}
+
 /** 가장 가까운 지명 (40km 이내) */
 export function nearestName(lat: number, lon: number) {
   let best: Place | null = null, bd = 1e9;

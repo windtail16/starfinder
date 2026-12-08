@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { parseCoords, searchPlaces, nearestName, loadPlaces, shortName } from '../places';
+import { parseCoords, searchPlaces, nearestName, nearestPlace, loadPlaces, shortName } from '../places';
 import { sqmToBortle } from '../lightPollution';
 
 beforeAll(async () => {
@@ -58,4 +58,14 @@ describe('sqmToBortle', () => {
     expect(sqmToBortle(18.22)).toBe(8);
     expect(sqmToBortle(17.5)).toBe(9);
   });
+});
+
+describe('외부 검색 결과 → 내장 지명으로 바꾸기', () => {
+  it('국립청소년우주센터 좌표 → 가까운 읍·면·동 (카카오 좌표를 저장하지 않음)', () => {
+    const p = nearestPlace(36.7836, 127.2567)!;
+    expect(p.kind).toBe(0);
+    expect(shortName(p)).toMatch(/천안/);
+    expect(Math.hypot(p.lat - 36.7836, p.lon - 127.2567) * 111).toBeLessThan(15);
+  });
+  it('바다 한가운데는 없음', () => expect(nearestPlace(33, 140)).toBeNull());
 });

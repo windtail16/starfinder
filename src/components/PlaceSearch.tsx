@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { parseCoords, searchPlaces, shortName, nearestName } from '../lib/places';
+import { parseCoords, searchPlaces, shortName, nearestName, nearestPlace } from '../lib/places';
 import { pickSite } from '../actions';
-import { searchKakao, kakaoEnabled, kakaoShortName } from '../lib/kakao';
+import { searchKakao, kakaoEnabled } from '../lib/kakao';
 import type { Place } from '../lib/types';
 
 /** 지역 이름 검색 + 지도 링크·좌표 붙여넣기 + 내 위치 */
@@ -34,8 +34,16 @@ export function PlaceSearch({ idPrefix = 'p', autoFocus = false }: { idPrefix?: 
 
   const choose = (p?: Place) => {
     if (!p) return;
-    setQ(''); setOpen(false);
-    pickSite(p.lat, p.lon, p.kind === 9 ? nearestName(p.lat, p.lon) : p.kind === 3 ? kakaoShortName(p) : shortName(p));
+    setQ(''); setOpen(false); setMsg('');
+    if (p.kind === 3) {
+      // 카카오 결과는 저장할 수 없음(실시간 표시만 허용) → 가장 가까운 내장 읍·면·동의 이름·좌표로 관측지를 잡음
+      const np = nearestPlace(p.lat, p.lon);
+      if (!np) { setMsg('이 장소 근처의 지역을 찾지 못했어요. 지구본에서 직접 눌러 주세요.'); return; }
+      pickSite(np.lat, np.lon, shortName(np));
+      setMsg(`${p.label} → 관측지는 가까운 지역 "${shortName(np)}" 기준으로 계산해요.`);
+      return;
+    }
+    pickSite(p.lat, p.lon, p.kind === 9 ? nearestName(p.lat, p.lon) : shortName(p));
   };
   const locate = () => {
     setMsg('');
@@ -93,7 +101,7 @@ export function PlaceSearch({ idPrefix = 'p', autoFocus = false }: { idPrefix?: 
           </ul>
         )}
       </div>
-      {msg && <p className="small" role="status" style={{ margin: '6px 0 0', color: '#ffd2c9' }}>{msg}</p>}
+      {msg && <p className="small" role="status" style={{ margin: '6px 0 0', color: msg.includes('→') ? undefined : '#ffd2c9', opacity: msg.includes('→') ? 0.75 : 1 }}>{msg}</p>}
     </>
   );
 }

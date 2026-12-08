@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toPlaces, kakaoShortName } from '../kakao';
+import { toPlaces } from '../kakao';
 
 const P = (name: string, x: string, y: string, cat = '여행') => ({ place_name: name, address_name: '충남 천안시 동남구 목천읍', road_address_name: '충남 천안시 동남구 목천읍 교천지산길 1', x, y, category_group_name: cat, category_name: `여행 > 관광명소 > ${name}` });
 
@@ -13,9 +13,5 @@ describe('카카오 장소 검색 결과 변환', () => {
     const r = toPlaces([P('별빛캠핑장', '128.1', '37.1', ''), P('별빛캠핑장', '128.10001', '37.10002', '')]);
     expect(r).toHaveLength(1);
     expect(r[0].cat).toBe('별빛캠핑장');
-  });
-  it('관측지 이름: 장소는 그대로, 주소는 시·도를 뗌', () => {
-    expect(kakaoShortName({ label: '강원 화천군 화천읍', lat: 0, lon: 0, kind: 3, key: '', cat: '주소' })).toBe('화천군 화천읍');
-    expect(kakaoShortName({ label: '송암스페이스센터', lat: 0, lon: 0, kind: 3, key: '', cat: '여행' })).toBe('송암스페이스센터');
   });
 });

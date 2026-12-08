@@ -1,5 +1,7 @@
 /* 카카오 장소 검색 (천문대·캠핑장·주소 등). 카카오 JavaScript 키는 등록한 사이트 도메인에서만 작동하는 공개용 키라
-   서버 없이 브라우저에서 바로 씀. 키가 없거나 오프라인이면 내장 지명 검색만 동작. */
+   서버 없이 브라우저에서 바로 씀. 키가 없거나 오프라인이면 내장 지명 검색만 동작.
+   카카오맵 API 운영정책: 응답(이름·좌표·주소)과 이를 가공한 값은 기기·서버에 저장 금지, 실시간 표시만 허용.
+   → 결과는 화면의 후보 목록에만 쓰고, 고르면 가장 가까운 내장 지명(우리 데이터)으로 관측지를 잡음. 캐시도 하지 않음. */
 import type { Place } from './types';
 
 const KEY = import.meta.env.VITE_KAKAO_JS_KEY as string | undefined;
@@ -46,8 +48,6 @@ export function toPlaces(places: KakaoPlace[], addrs: KakaoAddr[] = []): Place[]
   return out.filter(p => { const k = `${p.label}|${p.lat.toFixed(3)}|${p.lon.toFixed(3)}`; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 
-/** 장소 이름으로 쓸 짧은 이름: "국립청소년우주센터" / 주소는 시·군·구 이하 */
-export const kakaoShortName = (p: Place) => (p.cat === '주소' ? p.label.split(' ').slice(1).join(' ') : p.label);
 
 export async function searchKakao(q: string, size = 7): Promise<Place[]> {
   if (!kakaoEnabled || !q.trim() || (typeof navigator !== 'undefined' && !navigator.onLine)) return [];
