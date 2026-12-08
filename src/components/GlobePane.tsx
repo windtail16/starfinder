@@ -38,14 +38,15 @@ export function GlobePane({ n, skyReady, placesReady, siteLine, startBig = false
         onLoaded: () => setLoading(false),
         onLost: () => setFailed('그래픽 메모리가 부족해 지구본이 멈췄어요. 페이지를 새로 고치면 가벼운 화질로 다시 그려요.'),
         onPick: (la, lo, preset) => {
-          const name = preset ?? nearestName(la, lo);
-          if (bigRef.current) useStore.getState().setSite(la, lo, name);
+          const name = preset ?? nearestName(la, lo), wasBig = bigRef.current;
+          if (wasBig) useStore.getState().setSite(la, lo, name);
           else setPend({ lat: la, lon: lo, name });
+          const seq = useStore.getState().seq;
           // 바다·해외면 바다 이름이나 해외 지명을 받아 와서 바꿈(그 사이 다른 곳을 고르지 않았을 때만)
           if (!preset) void resolveName(la, lo).then(nm => {
             if (!nm || nm === name) return;
-            const st = useStore.getState(), same = st.lat === +la.toFixed(3) && st.lon === +lo.toFixed(3);
-            if (bigRef.current) { if (same && st.site === name) st.setSite(la, lo, nm); }
+            const st = useStore.getState();
+            if (wasBig) { if (st.site === name) st.renameSite(seq, nm); }
             else setPend(p => p && p.lat === la && p.lon === lo ? { ...p, name: nm } : p);
           });
         },

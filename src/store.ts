@@ -21,6 +21,10 @@ export interface State {
   selId: string | null;
   set: (p: Partial<State>) => void;
   setSite: (lat: number, lon: number, site: string) => void;
+  /** 관측지를 바꿀 때마다 1씩 늘어남 — 늦게 도착한 이름 찾기 결과가 새 관측지를 덮어쓰지 않게 */
+  seq: number;
+  /** 같은 관측지(seq)일 때만 이름을 바꿈 */
+  renameSite: (seq: number, site: string) => void;
 }
 
 export const useStore = create<State>()(
@@ -33,10 +37,19 @@ export const useStore = create<State>()(
       globeMode: 'lp', lpAlpha: 0.6, red: false, recent: [],
       typeF: 'all', lvF: 'hard', sortF: 'rec', q: '', selId: null,
       set: p => set(p),
+      seq: 0,
       setSite: (lat, lon, site) => set(s => {
         const p = { n: site, lat: +lat.toFixed(3), lon: +lon.toFixed(3) };
-        const recent = site ? [p, ...s.recent.filter(r => r.n !== site && !(r.lat === p.lat && r.lon === p.lon))].slice(0, 3) : s.recent;
-        return { lat: p.lat, lon: p.lon, site, recent };
+        // 떠나는 관측지도 최근 목록에 남김(처음 쓰던 곳으로 쉽게 돌아오게)
+        const prev = s.site && !(s.lat === p.lat && s.lon === p.lon) ? [{ n: s.site, lat: s.lat, lon: s.lon }] : [];
+        const list = [...(site ? [p] : []), ...prev, ...s.recent];
+        const seen = new Set<string>();
+        const recent = list.filter(r => { const k = `${r.lat},${r.lon}`; if (!r.n || seen.has(r.n) || seen.has(k)) return false; seen.add(r.n); seen.add(k); return true; }).slice(0, 4);
+        return { lat: p.lat, lon: p.lon, site, recent, seq: s.seq + 1 };
+      }),
+      renameSite: (seq, site) => set(s => {
+        if (s.seq !== seq || !site) return {};
+        return { site, recent: s.recent.map(r => (r.lat === s.lat && r.lon === s.lon ? { ...r, n: site } : r)).concat(s.recent.some(r => r.lat === s.lat && r.lon === s.lon) ? [] : [{ n: site, lat: s.lat, lon: s.lon }]).slice(0, 4) };
       }),
     }),
     {

@@ -43,10 +43,9 @@ export default function App() {
   // 이름 없는 관측지(바다·해외 등 지도에서 고른 곳)는 가까운 도시·행정구역 이름을 찾아 붙임
   useEffect(() => {
     if (s.site) return;
-    const { lat, lon } = s; let alive = true;
-    void resolveName(lat, lon).then(nm => { const t = useStore.getState(); if (alive && !t.site && t.lat === lat && t.lon === lon) t.setSite(lat, lon, nm); });
-    return () => { alive = false; };
-  }, [s.site, s.lat, s.lon]);
+    const { lat, lon, seq } = s;
+    void resolveName(lat, lon).then(nm => { if (!useStore.getState().site) useStore.getState().renameSite(seq, nm); });
+  }, [s.site, s.lat, s.lon, s.seq]);
   const site = s.site || coordName(s.lat, s.lon);
   const ns = `${s.lat >= 0 ? s.lat.toFixed(2) + '°N' : (-s.lat).toFixed(2) + '°S'} ${s.lon >= 0 ? s.lon.toFixed(2) + '°E' : (-s.lon).toFixed(2) + '°W'}`;
   const siteLine = `선택된 곳: ${s.site || '지도에서 고른 위치'} · ${ns}`;
