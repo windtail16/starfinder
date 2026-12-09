@@ -61,9 +61,9 @@ function Chart({ n, r, minAlt, cloudAt }: { n: Night; r: EvalResult; minAlt: num
 }
 
 export function Detail({ r, n, minAlt, cloudAt }: { r: EvalResult | null; n: Night; minAlt: number; cloudAt?: (ms: number) => Cloud | null }) {
+  const gear = useStore(st => st.gear);
   if (!r) return <aside className="detail isEmpty"><p className="empty">목록에서 천체를 고르면 밤새 고도 변화와 관측 요령이 여기 나와요.</p></aside>;
   const o = r.o, tz = n.tzMin;
-  const gear = useStore.getState().gear;
   const moved = r.idealBest.ms !== r.best.ms;
   const facts: [string, React.ReactNode][] = [
     ['보이는 정도', <Lv c={r.cls} />],

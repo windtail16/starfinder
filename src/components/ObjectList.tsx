@@ -16,17 +16,21 @@ export function ObjectList({ results, n, cloudAt, ready, pickIds = [] }: { resul
   const s = useStore();
   const [sheet, setSheet] = useState(false);
   const [limit, setLimit] = useState(PAGE);
-  const counts: Record<string, number> = {};
-  results.forEach(r => { if (r.cls !== 'none') counts[r.o.t] = (counts[r.o.t] || 0) + 1; });
-  const types = ORDER.filter(t => t === 'all' || counts[t]);
-  const typeF = types.includes(s.typeF) ? s.typeF : 'all';
   const q = s.q.trim().toLowerCase().replace(/\s+/g, '');
-  let list = results.filter(r => RANK[r.cls] >= RANK[s.lvF] && (typeF === 'all' || r.o.t === typeF));
-  if (q) list = list.filter(r => [r.o.id, r.o.name, r.o.en, r.o.alt].filter(Boolean).join('|').toLowerCase().replace(/\s+/g, '').includes(q));
+  // 난이도 범위·검색어로 먼저 거르고, 종류별 개수도 이 기준으로 셈 (필터 칩 숫자 = 누르면 나오는 개수)
+  let base = results.filter(r => RANK[r.cls] >= RANK[s.lvF]);
+  if (q) base = base.filter(r => [r.o.id, r.o.name, r.o.en, r.o.alt].filter(Boolean).join('|').toLowerCase().replace(/\s+/g, '').includes(q));
+  const counts: Record<string, number> = {};
+  base.forEach(r => { counts[r.o.t] = (counts[r.o.t] || 0) + 1; });
+  const types = ORDER.filter(t => t === 'all' || counts[t] || t === s.typeF);
+  const typeF = s.typeF;
+  let list = base.filter(r => typeF === 'all' || r.o.t === typeF);
   const by = { rec: (a: EvalResult, b: EvalResult) => b.rec - a.rec, time: (a: EvalResult, b: EvalResult) => a.best.ms - b.best.ms, alt: (a: EvalResult, b: EvalResult) => b.best.alt - a.best.alt, mag: (a: EvalResult, b: EvalResult) => a.o.mag - b.o.mag }[s.sortF];
   // 검색·필터를 안 쓰면 위 추천 카드와 겹치는 천체는 빼고 보여 줌
   const plain = !q && typeF === 'all' && s.lvF === 'hard';
+  const before = list.length;
   if (plain) list = list.filter(r => !pickIds.includes(r.o.id));
+  const hidPicks = before - list.length;
   list = [...list].sort(by);
   useEffect(() => { setLimit(PAGE); }, [q, typeF, s.lvF, s.sortF, n]);
   const total = list.length;
@@ -55,7 +59,7 @@ export function ObjectList({ results, n, cloudAt, ready, pickIds = [] }: { resul
           <div className={`fpanel${sheet ? ' open' : ''}`} role="group" aria-label="목록 필터">
             <div className="shead"><b>필터</b><button className="chip" onClick={() => setSheet(false)}>적용</button></div>
             <div className="filters">
-              {!ready ? <><Sk inline w={64} h={40} r={20} /> <Sk inline w={88} h={40} r={20} /> <Sk inline w={96} h={40} r={20} /></> : types.map(t => <button key={t} className="chip" aria-pressed={t === typeF} onClick={() => s.set({ typeF: t })}>{t === 'all' ? '전체' : `${TYPE_KO[t]} ${counts[t]}`}</button>)}
+              {!ready ? <><Sk inline w={64} h={40} r={20} /> <Sk inline w={88} h={40} r={20} /> <Sk inline w={96} h={40} r={20} /></> : types.map(t => <button key={t} className="chip" aria-pressed={t === typeF} onClick={() => s.set({ typeF: t })}>{t === 'all' ? `전체 ${base.length}` : `${TYPE_KO[t]} ${counts[t] ?? 0}`}</button>)}
             </div>
             <div className="fsel">
               <select className="inp" aria-label="난이도 범위" value={s.lvF} onChange={e => s.set({ lvF: e.target.value as EvalResult['cls'] })}><option value="hard">어려운 천체까지</option><option value="medium">보통까지</option><option value="easy">쉬운 것만</option><option value="none">안 보이는 천체도</option></select>
@@ -82,7 +86,7 @@ export function ObjectList({ results, n, cloudAt, ready, pickIds = [] }: { resul
               </tbody>
             </table>
             {ready && total > limit && <button className="chip more" onClick={() => setLimit(l => l + 40)}>더 보기 ({total - limit}개 더)</button>}
-            <p className="small mute">{!ready ? <Sk inline w={220} h={12} /> : total ? `${Math.min(limit, total)} / ${total}개 · 시각 아래 작은 글씨는 고도 ${s.minAlt}° 이상으로 보이는 시간대` : '조건에 맞는 천체가 없어요.'}</p>
+            <p className="small mute">{!ready ? <Sk inline w={220} h={12} /> : total ? `${Math.min(limit, total)} / ${total}개${hidPicks ? ` (위 추천 ${hidPicks}개 제외)` : ''} · 시각 아래 작은 글씨는 고도 ${s.minAlt}° 이상으로 보이는 시간대` : '조건에 맞는 천체가 없어요.'}</p>
           </div>
           {!desk && <Detail r={sel} n={n} minAlt={+s.minAlt} cloudAt={cloudAt} />}
         </div>

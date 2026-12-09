@@ -170,6 +170,25 @@ test('문구: 예전 이름이 화면에 다시 나오지 않음', async ({ page
   await page.goto('/#/sky/M42'); await page.getByRole('button', { name: '손으로 둘러보기' }).click(); await check('하늘 보기');
 });
 
+test('상태 공유: 추천 카드는 목록 필터를 바꾸지 않고, 칩 숫자 = 목록 개수', async ({ page }) => {
+  await open(page);
+  const sel = page.getByRole('combobox', { name: '난이도 범위' });
+  const apply = page.getByRole('button', { name: '적용' });
+  const openF = async () => { if (!(await sel.isVisible())) await page.locator('.fbar button', { hasText: '필터' }).first().click(); };
+  const closeF = async () => { if (await apply.isVisible()) await apply.click(); };
+  await openF(); const before = await sel.inputValue(); await closeF();
+  await page.locator('.card').first().click();
+  await openF(); expect(await sel.inputValue(), '추천 카드를 눌러도 난이도 범위 그대로').toBe(before);
+  // '안 보이는 천체도'로 넓히면 종류 칩 숫자도 함께 늘어나고, 칩을 누르면 그 숫자만큼 나옴
+  const chip = page.locator('.filters .chip', { hasText: '산개성단' });
+  const n0 = +((await chip.textContent())!.match(/\d+/)![0]);
+  await sel.selectOption('none');
+  const n1 = +((await chip.textContent())!.match(/\d+/)![0]);
+  expect(n1).toBeGreaterThanOrEqual(n0);
+  await chip.click(); await closeF();
+  await expect(page.locator('.lst p.small')).toContainText(`/ ${n1}개`);
+});
+
 test('이번 주 언제 볼까', async ({ page }) => {
   await open(page);
   await expect(page.locator('.wday')).toHaveCount(7);

@@ -38,8 +38,7 @@ export default function App() {
   const [gear, setGear] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   // 넓은 화면은 지구본을 옆에 두고, 휴대폰은 필요할 때만 띄움(첫 화면을 가볍게)
-  const [wide, setWide] = useState(() => window.matchMedia('(min-width: 821px)').matches);
-  useEffect(() => { const q = window.matchMedia('(min-width: 821px)'); const f = () => setWide(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f); }, []);
+  const wide = useMedia('(min-width: 821px)');
   useEffect(() => { document.documentElement.classList.toggle('red', s.red); }, [s.red]);
   useEffect(() => { void initCloud(); }, []);
 
