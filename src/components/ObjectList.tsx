@@ -1,3 +1,4 @@
+import { SectionHead } from './SectionHead';
 import { useMedia } from '../hooks';
 import { useEffect, useState } from 'react';
 import { RANK, TYPE_KO, dispName, fmtTime, subName } from '../lib/format';
@@ -45,7 +46,7 @@ export function ObjectList({ results, n, cloudAt, ready, pickIds = [] }: { resul
   return (
     <section className="band">
       <div className="wrap">
-        <h2 style={{ fontSize: 26 }}>{plain ? '그 밖에 볼 수 있는 천체' : '찾은 천체'}</h2>
+        <SectionHead title={plain ? '그 밖에 볼 수 있는 천체' : '찾은 천체'} />
         <div className="fbar">
           <div className="fsearch">
             <input className="inp" type="search" placeholder="이름·번호 검색 (예: 목성, M13)" value={s.q} onChange={e => s.set({ q: e.target.value })} />

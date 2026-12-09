@@ -127,7 +127,7 @@ export function SessionView({ id, catalog }: { id: string; catalog: CatalogObjec
         <p className="mute" style={{ margin: '6px 0 16px' }}>천체 {obs.length}개 · Starfinder로 기록</p>
         <dl className="facts reportFacts">{rows.map(([k, v]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         {s.notes && <p style={{ whiteSpace: 'pre-wrap' }}>{s.notes}</p>}
-        <h2 style={{ fontSize: 22, margin: '24px 0 8px' }}>관측한 천체</h2>
+        <h2 className="h2s" style={{ margin: '24px 0 8px' }}>관측한 천체</h2>
         {obs.length === 0 ? <p className="empty">아직 기록한 천체가 없어요.</p> : (
           <table className="tbl reportTbl">
             <thead><tr><th>시각</th><th>천체</th><th>보인 정도</th><th className="num">고도</th><th>배율·필터</th><th>메모</th></tr></thead>

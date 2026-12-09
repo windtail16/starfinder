@@ -35,6 +35,8 @@ export function GlobePane({ n, skyReady, placesReady, siteLine, startBig = false
       g = new GlobeView({
         host: host.current!, labels: labels.current!, names: names.current!,
         start: { lat: useStore.getState().lat, lon: useStore.getState().lon },
+        // PC 첫 화면은 지구본을 무대로: 조금 더 크게
+        startDist: !startBig && window.innerWidth >= 1100 ? 3.4 : undefined,
         onLoaded: () => setLoading(false),
         onLost: () => setFailed('그래픽 메모리가 부족해 지구본이 멈췄어요. 페이지를 새로 고치면 가벼운 화질로 다시 그려요.'),
         onPick: (la, lo, preset) => {
@@ -149,7 +151,7 @@ export function GlobePane({ n, skyReady, placesReady, siteLine, startBig = false
         {loading && !failed && <p className="gload">위성 사진을 불러오는 중…</p>}
         {failed && <p className="nogl" style={{ background: 'rgba(0,0,0,.7)' }}>{failed}</p>}
       </div>
-      <p className="ghint small mute">{HINT[globeMode]}</p>
+      <details className="ghint small mute"><summary>지구본 사용법</summary>{HINT[globeMode]}</details>
     </div>
   );
 }

@@ -28,6 +28,8 @@ export interface GlobeOptions {
   labels: HTMLElement;
   names: HTMLElement;
   onPick: (lat: number, lon: number, preset: string | null) => void;
+  /** 처음 카메라 거리(지구 반지름 1 기준). 작을수록 크게 보임 */
+  startDist?: number;
   onLoaded: () => void;
   onLost: () => void;
   /** 지구 중심을 왼쪽으로 옮길 픽셀 (오른쪽 패널을 피하기 위해) */
@@ -200,7 +202,7 @@ export class GlobeView {
     // 조작
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     Object.assign(this.controls, { enablePan: false, enableDamping: true, dampingFactor: 0.08, minDistance: 1.06, maxDistance: 7, zoomSpeed: 0.8 });
-    this.camera.position.copy(ll2v(o.start.lat - 6, o.start.lon, 4.3));
+    this.camera.position.copy(ll2v(o.start.lat - 6, o.start.lon, o.startDist ?? 4.3));
     this.controls.addEventListener('change', () => { this.dirty = true; });
     const el = this.renderer.domElement;
     el.addEventListener('pointerdown', this.onDown);

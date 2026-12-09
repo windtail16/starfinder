@@ -34,6 +34,7 @@ export function SitePanel({ week, open, setOpen, news, logSlot, ready, headline,
         )}
       </div>
       <GearAsk onScope={onGear} />
+      <div className="planCard">
       <div className="siteBar">
         <button className="siteBtn" aria-expanded={open} aria-controls="sitePick" onClick={() => setOpen(o => !o)}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" /></svg>
@@ -67,6 +68,7 @@ export function SitePanel({ week, open, setOpen, news, logSlot, ready, headline,
         </div>
       )}
       <WeekStrip week={week} />
+      </div>
       {news}
       {logSlot}
       <button className="setLine" aria-haspopup="dialog" onClick={onGear}>

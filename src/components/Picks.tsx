@@ -1,3 +1,4 @@
+import { SectionHead } from './SectionHead';
 import { RANK, TYPE_KO, dispName, fmtTime } from '../lib/format';
 import { useStore } from '../store';
 import { Ic } from './Icons';
@@ -16,8 +17,7 @@ export function Picks({ picks, tz, onPick, ready }: { picks: EvalResult[]; tz: n
   return (
     <section className="band">
       <div className="wrap">
-        <h2 style={{ fontSize: 26 }}>오늘 밤의 추천 천체</h2>
-        <p className="mute small" style={{ margin: '6px 0 0' }}>하늘 밝기·달·구름을 따져 고른 5개예요. 누르면 고도 그래프와 찾는 법이 나와요.</p>
+        <SectionHead title="오늘 밤의 추천 천체" desc="하늘 밝기·달·구름을 따져 고른 5개예요. 누르면 고도 그래프와 찾는 법이 나와요." />
         <div className="picks" aria-busy={!ready}>
           {!ready ? <SkCards /> : picks.length ? picks.map(r => (
             <button className="card" key={r.o.id} onClick={() => { set({ lvF: 'none', typeF: 'all', q: '' }); onPick(r.o.id); }}>

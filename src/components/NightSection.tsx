@@ -1,3 +1,4 @@
+import { SectionHead } from './SectionHead';
 import { useEffect, useRef, useState } from 'react';
 import { fmtTime, localHour, phaseName } from '../lib/format';
 import { LEAD_TXT, modelNames, nightWx } from '../lib/weather';
@@ -104,15 +105,17 @@ export function NightSection({ n, results, weather, cloudAt, ready }: { n: Night
   results.forEach(r => { if (r.cls in c) c[r.cls]++; });
   const darkStart = n.grid.find(g => g.sunAlt < -18 && g.moonAlt < 0);
   const ws = weatherSummary(n, cloudAt);
-  const kpis: [string, string][] = [
-    [n.dusk ? `${fmtTime(n.dusk.getTime(), tz)}–${fmtTime(n.dawn?.getTime(), tz)}` : '없음', '완전한 어둠 (천문박명)'],
-    [`${Math.round(n.moonFrac * 100)}% ${phaseName(n.phaseDeg)}`, `월출 ${fmtTime(n.moonrise?.getTime(), tz)} · 월몰 ${fmtTime(n.moonset?.getTime(), tz)}`],
-    ...(ws ? [[`${(ws.clearMin / 60).toFixed(1)}시간`, `맑은 시간 (어두운 밤 ${(ws.darkMin / 60).toFixed(1)}시간 중)`] as [string, string]] : weather.status === 'loading' || weather.status === 'idle' ? [['…', '맑은 시간'] as [string, string]] : []),
-    [darkStart ? `${fmtTime(darkStart.ms, tz)}부터` : '달빛 아래', `달 없는 어둠 ${(n.darkMin / 60).toFixed(1)}시간`],
+  // 지표: 이름(위) · 짧은 값 · 보조 설명 — 모두 같은 읽는 법
+  type Met = { k: string; v: string; s?: string };
+  const kpis: Met[] = [
+    { k: '완전한 어둠', v: n.dusk ? `${fmtTime(n.dusk.getTime(), tz)}–${fmtTime(n.dawn?.getTime(), tz)}` : '없음', s: '천문박명 기준' },
+    { k: '달', v: `${Math.round(n.moonFrac * 100)}%`, s: `${phaseName(n.phaseDeg).replace(/\(.*\)/, '')} · 월출 ${fmtTime(n.moonrise?.getTime(), tz)} · 월몰 ${fmtTime(n.moonset?.getTime(), tz)}` },
+    ...(ws ? [{ k: '맑은 시간', v: `${(ws.clearMin / 60).toFixed(1)}시간`, s: `어두운 밤 ${(ws.darkMin / 60).toFixed(1)}시간 중` }] : weather.status === 'loading' || weather.status === 'idle' ? [{ k: '맑은 시간', v: '…' }] : []),
+    { k: '달 없는 어둠', v: darkStart ? `${fmtTime(darkStart.ms, tz)}부터` : '없음', s: `${(n.darkMin / 60).toFixed(1)}시간` },
   ];
-  const wxKpi = (w: NonNullable<ReturnType<typeof nightWx>>): [string, string][] => [
-    ...(w.minTemp != null ? [[`${Math.round(w.minTemp)}°C`, `밤사이 최저 기온${w.maxWind != null ? ` · 바람 ${Math.round(w.maxWind)}m/s` : ''}`] as [string, string]] : []),
-    ...(w.rh != null ? [[w.dewFrom != null ? `이슬 ${fmtTime(w.dewFrom, tz)}~` : '이슬 걱정 적음', `습도 최고 ${w.rh}%`] as [string, string]] : []),
+  const wxKpi = (w: NonNullable<ReturnType<typeof nightWx>>): Met[] => [
+    ...(w.minTemp != null ? [{ k: '최저 기온', v: `${Math.round(w.minTemp)}°C`, s: w.maxWind != null ? `바람 ${Math.round(w.maxWind)}m/s` : undefined }] : []),
+    ...(w.rh != null ? [{ k: '이슬', v: w.dewFrom != null ? `${fmtTime(w.dewFrom, tz)}부터` : '걱정 적음', s: `습도 최고 ${w.rh}%` }] : []),
   ];
   const nVis = c.easy + c.medium + c.hard;
 
@@ -145,10 +148,10 @@ export function NightSection({ n, results, weather, cloudAt, ready }: { n: Night
   return (
     <section className="band nightband">
       <div className="wrap">
-        <h2 style={{ fontSize: 22 }}>오늘 밤의 흐름</h2>
+        <SectionHead title="오늘 밤의 흐름" />
         {ready ? <>
           <p className="advice" style={{ marginTop: 8 }}>{a}</p>
-          {warn.map(w => <p className="small" key={w} style={{ margin: '6px 0 0', color: '#ffd2c9' }}>{w}</p>)}
+          {warn.map(w => <p className="warnNote" key={w}>{w}</p>)}
         </> : <div style={{ marginTop: 12, display: 'grid', gap: 8, maxWidth: '75ch' }} aria-busy="true"><Sk h={16} /><Sk w="70%" h={16} /></div>}
         <Timeline n={n} cloudAt={cloudAt} wxLoading={weather.status === 'loading'} />
         <div className="wx">
@@ -172,9 +175,9 @@ export function NightSection({ n, results, weather, cloudAt, ready }: { n: Night
             </details>
           )}
         </div>
-        <div className="kpis">{[...kpis, ...(wx ? wxKpi(wx) : [])].map(([b, s], i) => (
-          <div className="kpi" key={i}><b>{b}</b><span>{s}</span></div>
-        ))}</div>
+        <dl className="metrics">{[...kpis, ...(wx ? wxKpi(wx) : [])].map(m => (
+          <div className="met" key={m.k}><dt>{m.k}</dt><dd><b>{m.v}</b>{m.s && <span>{m.s}</span>}</dd></div>
+        ))}</dl>
         {ready && <p className="small mute" style={{ margin: '10px 0 0' }}>오늘 밤 볼 수 있는 천체 {nVis}개 (쉬움 {c.easy} · 보통 {c.medium} · 어려움 {c.hard})</p>}
       </div>
     </section>
