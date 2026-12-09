@@ -1,3 +1,4 @@
+import { PushToggle } from './PushToggle';
 import { act } from '../lib/analytics';
 import { shortDate } from '../lib/format';
 import { useStore } from '../store';
@@ -34,6 +35,7 @@ export function WeekStrip({ week }: { week: ReturnType<typeof useWeek> }) {
           );
         })}
       </div>
+      <PushToggle />
     </div>
   );
 }

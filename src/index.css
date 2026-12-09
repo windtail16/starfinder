@@ -518,3 +518,5 @@ details.ghint[open]{background:rgba(9,12,28,.85);padding:6px 10px 10px;border-ra
 .colTrack i{display:block;height:100%;min-width:2px;border-radius:inherit;background:linear-gradient(90deg,#b98a3a,var(--gold))}
 .colSub{font-size:var(--fs-ui);margin:var(--sp-4,16px) 0 4px;color:var(--ink)}
 .seenTag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:var(--fs-xs);color:#9fe3b4;background:rgba(80,200,120,.12);vertical-align:middle}
+.pushRow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:var(--sp-2);color:var(--mute)}
+.pushRow b{color:var(--ink);font-weight:600}

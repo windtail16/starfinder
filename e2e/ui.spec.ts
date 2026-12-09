@@ -315,3 +315,8 @@ test('내 수집: 기록한 천체가 진행도·목록 표시·필터에 반영
   await page.getByRole('button', { name: '안 본 것만' }).click();
   await expect(page.locator('.tbl tbody tr')).toHaveCount(0);
 });
+
+test('맑은 밤 알림 버튼', async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole('button', { name: '맑은 밤 알림 받기' }).first()).toBeAttached();
+});

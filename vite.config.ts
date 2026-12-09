@@ -31,6 +31,7 @@ export default defineConfig({
         globIgnores: ['tex/**'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallbackDenylist: [/^\/api\//],
+        importScripts: ['/push-sw.js'],
         runtimeCaching: [
           {
             // 지구본 사진은 처음 볼 때 저장해 두고 이후엔 저장본 사용

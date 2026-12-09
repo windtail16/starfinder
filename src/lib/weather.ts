@@ -1,6 +1,6 @@
 /* 날씨: /api/weather 응답을 시각별 구름 정보로 바꾸고, 예보 기간별 신뢰도를 매김 */
 import type { Cloud } from './types';
-import { shiftDate } from './format';
+import { shiftDate } from './format.js';
 
 export interface WeatherData {
   status: 'ok' | 'out_of_range';
