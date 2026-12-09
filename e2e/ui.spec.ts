@@ -211,6 +211,11 @@ test('볼 목록: 담기 → 링크로 다른 기기에서 불러오기 → 인�
   const url = await page.locator('.shareBox input').inputValue();
   expect(url).toContain('#/plan?');
   await page.getByRole('button', { name: '닫기' }).click();
+  // 캘린더 파일
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '캘린더에 추가' }).first().click()]);
+  const fs = await import('node:fs');
+  const ics = fs.readFileSync((await dl.path())!, 'utf8');
+  expect(ics).toContain('BEGIN:VEVENT'); expect(ics).toContain('별 보기');
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.printPlan tbody tr')).toHaveCount(2);
   await page.evaluate(() => scrollTo(0, 0));

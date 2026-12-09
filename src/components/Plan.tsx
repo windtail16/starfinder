@@ -6,6 +6,7 @@ import { dispName, fmtTime, nightOf, shortDate, TYPE_KO } from '../lib/format';
 import { fists } from '../lib/labels';
 import { act } from '../lib/analytics';
 import { toast } from './Toast';
+import { downloadIcs } from '../lib/ics';
 import { Ic } from './Icons';
 import type { EvalResult } from '../lib/types';
 
@@ -30,6 +31,14 @@ export const planItems = (results: EvalResult[], ids: string[]) =>
 export function planLink(date: string, lat: number, lon: number, site: string, ids: string[]) {
   const q = new URLSearchParams({ d: date, la: lat.toFixed(3), lo: lon.toFixed(3), n: site, o: ids.join(',') });
   return `${location.origin}${location.pathname}#/plan?${q.toString()}`;
+}
+
+/** 볼 목록을 캘린더 일정 하나로: 첫 천체 15분 전 ~ 마지막 천체 1시간 뒤, 1시간 전 알림 */
+function calPlan(items: EvalResult[], site: string, date: string, tz: number) {
+  const a = items[0].best.ms - 15 * 60000, b = items[items.length - 1].best.ms + 60 * 60000;
+  const desc = items.map(r => `${fmtTime(r.best.ms, tz)} ${dispName(r.o)} — ${r.dir}쪽 ${Math.round(r.best.alt)}°`).join('\n');
+  downloadIcs(`starfinder-plan-${date}`, [{ start: a, minutes: Math.max(60, Math.round((b - a) / 60000)), title: `🔭 별 보기 · ${site}`, desc: `${desc}\n\n${planLink(date, useStore.getState().lat, useStore.getState().lon, site, items.map(r => r.o.id))}`, place: site, uid: `plan-${date}`, alarmMin: 60 }]);
+  toast('캘린더 파일을 열면 일정으로 추가돼요');
 }
 
 /** 볼 목록 패널 */
@@ -60,6 +69,7 @@ export function PlanPanel({ results, tz, onOpen, compact }: { results: EvalResul
           <div className="row planAct">
             <button className="gfOk sm" onClick={() => { setShare(true); act('plan-share'); }}>휴대폰으로 보내기</button>
             <button className="chip sm" onClick={() => { act('plan-print'); window.print(); }}>인쇄·PDF</button>
+            <button className="chip sm" onClick={() => { act('cal-plan'); calPlan(items, s.site, s.date, tz); }}>캘린더에 추가</button>
           </div>
         </>}
       </div>

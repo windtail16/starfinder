@@ -1,4 +1,5 @@
 import { act } from '../lib/analytics';
+import { downloadIcs } from '../lib/ics';
 import type { JSX } from 'react';
 import { SectionHead } from './SectionHead';
 import { useEffect, useState } from 'react';
@@ -57,10 +58,14 @@ export function SkyNews({ ev }: { ev: SkyEvent[] | null }) {
         <SectionHead id="newsT" title="앞으로 30일 하늘 소식" desc="유성우·월식·행성과 달이 나란히 서는 날 등. 누르면 그날 밤 계획으로 바뀌어요." />
         <ul className="news">
           {ev.map(e => (
-            <li key={e.kind + e.ms}>
+            <li key={e.kind + e.ms} className="newsLi">
               <button className={`newsItem${e.date === s.date ? ' on' : ''}`} aria-pressed={e.date === s.date} onClick={() => { s.set({ date: e.date }); act('news'); toast(`${md(e.date)} 밤 계획으로 바꿨어요`); }}>
                 <span className="newsIc" aria-hidden="true"><Ico k={e.kind} /></span>
                 <span className="newsBody"><span className="newsT"><b>{e.title}</b><span className="small mute">{md(e.date)} 밤</span></span><span className="small">{e.desc}</span></span>
+              </button>
+              <button className="calBtn" aria-label={`${e.title} 캘린더에 추가`} title="캘린더에 추가"
+                onClick={() => { act('cal-news'); downloadIcs(`starfinder-${e.date}`, [{ start: e.ms - (e.kind === 'meteor' || e.kind === 'eclipse' || e.kind === 'conj' ? 30 * 60000 : 0), minutes: e.kind === 'moon' || e.kind === 'opp' || e.kind === 'elong' ? 60 : 90, title: `🔭 ${e.title}`, desc: `${e.desc}\n\nStarfinder ${location.origin}`, place: s.site, uid: `${e.kind}-${e.ms}`, alarmMin: 60 }]); }}>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4M12 13v4M10 15h4" /></svg>
               </button>
             </li>
           ))}

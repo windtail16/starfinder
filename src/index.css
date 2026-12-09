@@ -507,3 +507,7 @@ details.ghint[open]{background:rgba(9,12,28,.85);padding:6px 10px 10px;border-ra
 }
 .planItem svg,.planItem .ic{width:28px!important;height:28px!important;flex:none}
 .cardW>.card .hd{padding-right:34px}
+.newsLi{display:flex;gap:6px;align-items:stretch}
+.newsLi>.newsItem{flex:1;min-width:0}
+.calBtn{flex:none;width:44px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--panel);color:var(--mute);cursor:pointer;display:grid;place-items:center}
+.calBtn:hover{color:var(--gold);border-color:#3b4677}
