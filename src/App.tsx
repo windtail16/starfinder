@@ -27,6 +27,7 @@ import { GearDrawer } from './components/GearDrawer';
 import { OfflineBanner } from './components/OfflineBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { TopBar } from './components/TopBar';
+import { PlanPanel, PlanImport } from './components/Plan';
 import { Toaster } from './components/Toast';
 
 export default function App() {
@@ -110,7 +111,8 @@ export default function App() {
       <Toaster />
       <OfflineBanner />
       {overlay && <ErrorBoundary key={route.view} onClose={() => go('/')}><Suspense fallback={<div className="logPage"><p className="small mute" style={{ padding: 24 }}>불러오는 중…</p></div>}>{overlay}</Suspense></ErrorBoundary>}
-      <div hidden={route.view !== 'main'} className={updating ? 'updating' : undefined}>
+      {route.view === 'plan' && <PlanImport query={route.query} onDone={() => go('/')} />}
+      <div hidden={route.view !== 'main' && route.view !== 'plan'} className={updating ? 'updating' : undefined}>
       {desk && <TopBar days={week.days} onChange={changeSite} onStart={active ? () => go('/field') : start} startLabel={active ? '이어서 기록' : '관측 시작'} />}
       <header className="band hero">
         <div className="wrap top">
@@ -126,12 +128,14 @@ export default function App() {
             <ObjectList results={results} n={n} cloudAt={cloudAt} ready={ready} pickIds={picks.map(r => r.o.id)} />
           </div>
           <aside className="b2side" aria-label={`${nightLabel(s.date)} 상황`}>
+            <PlanPanel results={results} tz={n.tzMin} onOpen={openDetail} compact />
             <NightSection n={n} results={results} weather={weather} cloudAt={cloudAt} ready={ready} />
             <SkyNews ev={events} />
           </aside>
         </div>
       ) : <>
         <Picks picks={picks} tz={n.tzMin} onPick={openDetail} ready={ready} />
+        <PlanPanel results={results} tz={n.tzMin} onOpen={openDetail} />
         <NightSection n={n} results={results} weather={weather} cloudAt={cloudAt} ready={ready} />
         <SkyNews ev={events} />
         <ObjectList results={results} n={n} cloudAt={cloudAt} ready={ready} pickIds={picks.map(r => r.o.id)} />

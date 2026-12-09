@@ -1,3 +1,4 @@
+import { PlanStar } from './Plan';
 import { useStore } from '../store';
 import { useEffect, useRef, useState } from 'react';
 import { track, transit, airmass, sep } from '../lib/engine';
@@ -79,7 +80,10 @@ export function Detail({ r, n, minAlt, cloudAt }: { r: EvalResult | null; n: Nig
     <aside className="detail" id="detail">
       <div className="row" style={{ gap: 10 }}><Ic t={o.t} size={36} /><div><h3>{dispName(o)}</h3><div className="small mute">{TYPE_KO[o.t]}{subName(o) ? ' · ' + subName(o) : ''}</div></div></div>
       <p style={{ margin: '12px 0 0' }}>{r.look}</p>
-      <button className="chip skyFind" onClick={() => go(`/sky/${encodeURIComponent(o.id)}`)}>✦ 하늘에서 찾기</button>
+      <div className="row" style={{ marginTop: 10 }}>
+        <PlanStar id={o.id} name={dispName(o)} big />
+        <button className="chip" onClick={() => go(`/sky/${encodeURIComponent(o.id)}`)}>✦ 하늘에서 찾기</button>
+      </div>
       <MyHistory objectId={o.id} />
       <Chart n={n} r={r} minAlt={minAlt} cloudAt={cloudAt} />
       <dl className="facts">{facts.map(([k, v]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>

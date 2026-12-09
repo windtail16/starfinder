@@ -5,6 +5,12 @@ import { todayStr } from './lib/format';
 import type { GearKind, Level, ObjType } from './lib/types';
 
 export type GlobeMode = 'day' | 'night' | 'lp';
+/** 지난 지 7일 넘은 날짜와 빈 목록은 정리 */
+function prunePlans(p: Record<string, string[]>) {
+  const cut = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+  return Object.fromEntries(Object.entries(p).filter(([d, ids]) => ids.length && d >= cut));
+}
+
 export interface State {
   lat: number; lon: number; site: string;
   date: string;
@@ -20,6 +26,10 @@ export interface State {
   recent: { n: string; lat: number; lon: number }[];
   typeF: 'all' | ObjType; lvF: Level; sortF: 'rec' | 'time' | 'alt' | 'mag'; q: string;
   selId: string | null;
+  /** 볼 목록: 날짜(저녁 기준) → 천체 id들 */
+  plans: Record<string, string[]>;
+  togglePlan: (date: string, id: string) => void;
+  setPlan: (date: string, ids: string[]) => void;
   set: (p: Partial<State>) => void;
   setSite: (lat: number, lon: number, site: string) => void;
   /** 관측지를 바꿀 때마다 1씩 늘어남 — 늦게 도착한 이름 찾기 결과가 새 관측지를 덮어쓰지 않게 */
@@ -36,7 +46,13 @@ export const useStore = create<State>()(
       bortle: 'auto',
       ap: 203, fl: 1200, eps: '25, 10', afov: 52, minAlt: 20, gear: 'scope', asked: false,
       globeMode: 'lp', lpAlpha: 0.6, red: false, recent: [],
-      typeF: 'all', lvF: 'hard', sortF: 'rec', q: '', selId: null,
+      typeF: 'all', lvF: 'hard', sortF: 'rec', q: '', selId: null, plans: {},
+      togglePlan: (date, id) => set(s => {
+        const cur = s.plans[date] ?? [];
+        const next = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id];
+        return { plans: prunePlans({ ...s.plans, [date]: next }) };
+      }),
+      setPlan: (date, ids) => set(s => ({ plans: prunePlans({ ...s.plans, [date]: [...new Set(ids)] }) })),
       set: p => set(p),
       seq: 0,
       setSite: (lat, lon, site) => set(s => {
@@ -69,7 +85,7 @@ export const useStore = create<State>()(
         if (p.recent) p.recent = p.recent.map(r => (isMyLoc(r.n) ? { ...r, n: myLocName(r.n) } : r));
         return { ...cur, ...p };
       },
-      partialize: s => ({ lat: s.lat, lon: s.lon, site: s.site, bortle: s.bortle, ap: s.ap, fl: s.fl, eps: s.eps, afov: s.afov, minAlt: s.minAlt, gear: s.gear, asked: s.asked, lpAlpha: s.lpAlpha, recent: s.recent }),
+      partialize: s => ({ lat: s.lat, lon: s.lon, site: s.site, bortle: s.bortle, ap: s.ap, fl: s.fl, eps: s.eps, afov: s.afov, minAlt: s.minAlt, gear: s.gear, asked: s.asked, lpAlpha: s.lpAlpha, recent: s.recent, plans: s.plans }),
     },
   ),
 );

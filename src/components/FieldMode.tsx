@@ -44,7 +44,10 @@ export function FieldMode({ session, results, cloudAt }: { session: Session; res
   if (qq) list = list.filter(r => [r.o.id, r.o.name, r.o.en, r.o.alt].filter(Boolean).join('|').toLowerCase().replace(/\s+/g, '').includes(qq));
   // 지금 떠 있는 것 먼저, 그다음 추천순
   const withPos = list.map(r => ({ r, pos: positionNow(r.o, session.site.lat, session.site.lon, now) }));
-  withPos.sort((a, b) => +(b.pos.alt > 10) - +(a.pos.alt > 10) || +byObj.has(a.r.o.id) - +byObj.has(b.r.o.id) || b.r.rec - a.r.rec || RANK[b.r.cls] - RANK[a.r.cls]);
+  // 볼 목록에 담은 것(아직 기록 안 한 것)을 맨 위로
+  const planned = new Set(useStore.getState().plans[useStore.getState().date] ?? []);
+  const pl = (id: string) => +(planned.has(id) && !byObj.has(id));
+  withPos.sort((a, b) => pl(b.r.o.id) - pl(a.r.o.id) || +(b.pos.alt > 10) - +(a.pos.alt > 10) || +byObj.has(a.r.o.id) - +byObj.has(b.r.o.id) || b.r.rec - a.r.rec || RANK[b.r.cls] - RANK[a.r.cls]);
   const target = open ? results.find(r => r.o.id === open) : null;
   const elapsed = Math.max(0, Math.round((now - session.startAt) / 60000));
 
@@ -68,7 +71,7 @@ export function FieldMode({ session, results, cloudAt }: { session: Session; res
               <button className={`fieldRow${done ? ' done' : ''}${up ? '' : ' down'}`} onClick={() => setOpen(r.o.id)}>
                 <Ic t={r.o.t} />
                 <span className="fName">{dispName(r.o)}
-                  <small>{TYPE_KO[r.o.t]}{r.o.name && r.o.id !== r.o.name ? ` · ${r.o.id}` : ''}</small>
+                  <small>{planned.has(r.o.id) && <em className="fPlan">볼 목록 · </em>}{TYPE_KO[r.o.t]}{r.o.name && r.o.id !== r.o.name ? ` · ${r.o.id}` : ''}</small>
                   <span className="fNow">{up ? <><b>{Math.round(pos.alt)}°</b> {dirName(pos.az)}</> : '지평선 근처'} · 가장 좋은 때 {fmtTime(r.best.ms, tz)}</span>
                 </span>
                 <span className="fState">{done ? <span className="ok">✓ {RATING_TXT[done.rating]}</span> : <Lv c={r.cls} />}</span>

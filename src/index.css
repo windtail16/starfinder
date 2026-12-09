@@ -468,3 +468,42 @@ details.ghint[open]{background:rgba(9,12,28,.85);padding:6px 10px 10px;border-ra
 .updating .picks,.updating .metrics,.updating .tbl tbody{opacity:.55;transition:opacity .2s}
 .logHint{flex-basis:100%;margin:2px 0 0;font-size:var(--fs-xs);color:var(--mute)}
 .spotWarn{color:#ffd9d0}
+/* 볼 목록 */
+.pstar{flex:none;display:inline-flex;align-items:center;gap:6px;width:30px;height:30px;justify-content:center;border-radius:50%;border:0;background:none;color:var(--mute);cursor:pointer;padding:0}
+.pstar[aria-pressed=true]{color:var(--gold)}
+.pstar:hover{color:var(--gold)}
+.pstar.big{width:auto;height:auto;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);font-size:var(--fs-ui)}
+.pstar.big[aria-pressed=true]{border-color:rgba(255,210,122,.5);background:rgba(255,210,122,.08)}
+.cardW{position:relative;display:flex}
+.cardW>.card{flex:1}
+.cardW>.pstar{position:absolute;top:10px;right:10px;width:36px;height:36px;background:rgba(10,13,30,.6)}
+@media(max-width:700px){.picks>.cardW{flex:0 0 82%;scroll-snap-align:start}}
+.b2main .picks>.cardW:first-child{grid-column:span 2}
+.planN{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:rgba(255,210,122,.15);color:var(--gold);font-size:var(--fs-s);vertical-align:middle;margin-left:4px}
+.planList{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.planList li{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line)}
+.planItem{flex:1;display:flex;align-items:center;gap:10px;min-width:0;padding:8px 2px;background:none;border:0;color:var(--ink);text-align:left;cursor:pointer}
+.planT{font-variant-numeric:tabular-nums;color:var(--gold);font-weight:700;width:44px;flex:none}
+.planNm{display:grid;min-width:0}
+.planNm small{color:var(--mute);font-size:var(--fs-xs)}
+.planAct{margin-top:var(--sp-3);gap:8px}
+.shareBox{background:#121833;border:1px solid var(--line);border-radius:var(--r-l);padding:var(--sp-5);width:min(400px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.shareBox h3{margin:0 0 6px;font-size:var(--fs-xl)}
+.qr{background:#fff;border-radius:var(--r-m);padding:10px;width:220px;height:220px;margin:12px auto}
+.qr svg{width:100%;height:100%;display:block}
+.mscrim{position:fixed;inset:0;z-index:70;background:rgba(3,5,15,.6);display:grid;place-items:center}
+.fPlan{font-style:normal;color:var(--gold)}
+.printPlan{display:none}
+@media print{
+  body{background:#fff!important}
+  html.red{filter:none!important}
+  #root{display:none!important}
+  .printPlan,.printPlan *{visibility:visible;color:#000!important}
+  .printPlan{display:block!important;position:static;width:100%;padding:12mm;font:11pt system-ui,sans-serif}
+  .printPlan h1{font-size:16pt;margin:0 0 8mm}
+  .printPlan table{width:100%;border-collapse:collapse}
+  .printPlan th,.printPlan td{border-bottom:1px solid #999;padding:6px 4px;text-align:left;vertical-align:top}
+  .printPlan p{margin-top:8mm;font-size:9pt;color:#555!important}
+}
+.planItem svg,.planItem .ic{width:28px!important;height:28px!important;flex:none}
+.cardW>.card .hd{padding-right:34px}

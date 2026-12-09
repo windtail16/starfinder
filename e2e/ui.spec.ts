@@ -56,6 +56,7 @@ async function audit(page: Page, scope = 'body'): Promise<Issue[]> {
     for (let i = 0; i < hits.length; i++) for (let j = i + 1; j < hits.length; j++) {
       const a = box[i], b = box[j];
       if (hits[i].contains(hits[j]) || hits[j].contains(hits[i]) || layer(hits[i]) !== layer(hits[j])) continue;
+      if (hits[i].hasAttribute('data-overlay') || hits[j].hasAttribute('data-overlay')) continue; // 카드 위에 일부러 얹은 버튼(담기 별)
       const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
       if (ox > 3 && oy > 3) out.push({ kind: '겹침', what: `${name(hits[i])} ↔ ${name(hits[j])}`, detail: `${Math.round(ox)}×${Math.round(oy)}px` });
     }
@@ -197,6 +198,30 @@ test('탭을 열어 둔 채 자정이 지나면 오늘로 넘어감', async ({ p
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(page.locator('.datebox input')).toHaveValue('2026-12-16');
   await expect(page.locator('.wday').first()).toContainText('16');
+});
+
+test('볼 목록: 담기 → 링크로 다른 기기에서 불러오기 → 인쇄', async ({ page, browser }, info) => {
+  await open(page);
+  const stars = page.locator('.cardW .pstar');
+  await stars.nth(0).click(); await stars.nth(1).click();
+  await expect(page.locator('.planN').first()).toHaveText('2');
+  expect(report(await audit(page, '.planPanel')), '볼 목록 화면 문제').toBe('');
+  await page.getByRole('button', { name: '휴대폰으로 보내기' }).first().click();
+  await expect(page.locator('.qr svg')).toBeVisible();
+  const url = await page.locator('.shareBox input').inputValue();
+  expect(url).toContain('#/plan?');
+  await page.getByRole('button', { name: '닫기' }).click();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.printPlan tbody tr')).toHaveCount(2);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.screenshot({ path: info.outputPath('print.png') });
+  await page.emulateMedia({ media: 'screen' });
+  // 다른 기기(새 브라우저)에서 링크 열기
+  const other = await (await browser.newContext({ viewport: page.viewportSize()! })).newPage();
+  await other.clock.install({ time: new Date('2026-12-15T21:00:00+09:00') });
+  await other.goto(url.replace(/^https?:\/\/[^/]+/, ''));
+  await other.getByRole('button', { name: '불러오기' }).click();
+  await expect(other.locator('.planItem')).toHaveCount(2);
 });
 
 test('이번 주 언제 볼까', async ({ page }) => {

@@ -1,3 +1,4 @@
+import { PlanStar } from './Plan';
 import { SectionHead } from './SectionHead';
 import { useMedia } from '../hooks';
 import { useEffect, useState } from 'react';
@@ -76,7 +77,7 @@ export function ObjectList({ results, n, cloudAt, ready, pickIds = [] }: { resul
               <tbody aria-busy={!ready}>
                 {!ready ? <SkRows /> : shown.map(r => (
                   <tr key={r.o.id} className={r.o.id === s.selId ? 'sel' : ''} onClick={() => pickRow(r.o.id)}>
-                    <td><div className="nm"><Ic t={r.o.t} /><div>{dispName(r.o)}<small>{TYPE_KO[r.o.t]}{subName(r.o) ? ' · ' + subName(r.o) : ''}</small></div></div></td>
+                    <td><div className="nm"><PlanStar id={r.o.id} name={dispName(r.o)} /><Ic t={r.o.t} /><div>{dispName(r.o)}<small>{TYPE_KO[r.o.t]}{subName(r.o) ? ' · ' + subName(r.o) : ''}</small></div></div></td>
                     <td><Lv c={r.cls} /></td>
                     <td className="num">{fmtTime(r.best.ms, tz)}<CloudTag v={r.best.cloud} /><small>{fmtTime(r.first, tz)}–{fmtTime(r.last, tz)}</small></td>
                     <td className="num hide-s">{Math.round(r.best.alt)}° {r.dir}</td>
