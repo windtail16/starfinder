@@ -1,6 +1,7 @@
 /* 하늘 소식: 유성우 극대, 월식·일식, 행성과 달의 근접, 행성 충, 수성·금성 최대 이각, 그믐
    모두 astronomy-engine으로 계산(외부 자료 없음). 앞으로 days일 안의 일만. */
 import * as A from 'astronomy-engine';
+import { josa } from './labels';
 
 export interface SkyEvent {
   ms: number;          // 가장 좋은 때(또는 정확한 시각)
@@ -32,7 +33,13 @@ export function nightDate(ms: number, tzMin: number) {
   const d = new Date(ms + tzMin * 60000 - 12 * 3600000);
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
-const hhmm = (ms: number, tz: number) => { const d = new Date(ms + tz * 60000); return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
+/** 문장 속 시각: '15일 새벽 2:24', '14일 저녁 9:30' (자정을 넘기면 날짜가 바뀐다는 걸 보이게) */
+const whenKo = (ms: number, tz: number) => {
+  const d = new Date(ms + tz * 60000), h = d.getUTCHours(), mi = pad(d.getUTCMinutes());
+  if (h === 0) return `${d.getUTCDate()}일 자정 무렵`;
+  const part = h < 6 ? '새벽' : h < 12 ? '아침' : h < 18 ? '낮' : h < 22 ? '저녁' : '밤';
+  return `${d.getUTCDate()}일 ${part} ${h % 12 || 12}:${mi}`;
+};
 const md = (ms: number, tz: number) => { const d = new Date(ms + tz * 60000); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
 const sep = (a: A.EquatorialCoordinates, b: A.EquatorialCoordinates) => {
   const r = Math.PI / 180, d1 = a.dec * r, d2 = b.dec * r, dra = (a.ra - b.ra) * 15 * r;
@@ -70,7 +77,7 @@ export function skyEvents(lat: number, lon: number, tzMin: number, fromMs: numbe
     const moonTxt = moonUp && moon > 0.5 ? `달이 ${Math.round(moon * 100)}% 밝아 희미한 유성은 묻혀요` : moon < 0.25 || !moonUp ? '달빛 방해가 거의 없어요' : `달 ${Math.round(moon * 100)}%`;
     push({
       ms: best.ms, kind: 'meteor', title: `${s.n} 유성우 극대`,
-      desc: `${md(best.ms, tzMin)} ${hhmm(best.ms, tzMin)}쯤 가장 좋아요. 아주 어두운 곳이라면 시간당 ${Math.max(1, rate)}개 안팎(도시에선 훨씬 적어요). ${moonTxt}. 망원경 없이 맨눈으로, 하늘 전체를 넓게 보세요.`,
+      desc: `${whenKo(best.ms, tzMin)}쯤 가장 좋아요 · 어두운 곳이면 시간당 ${Math.max(1, rate)}개 안팎(도시에선 훨씬 적어요) · ${moonTxt}. 맨눈으로 하늘을 넓게 보세요.`,
       score: (s.zhr >= 50 ? 9 : 5) + (rate >= 30 ? 2 : 0),
     });
   }
@@ -83,28 +90,28 @@ export function skyEvents(lat: number, lon: number, tzMin: number, fromMs: numbe
     const k = le.kind === A.EclipseKind.Total ? '개기월식' : le.kind === A.EclipseKind.Partial ? '부분월식' : '반영월식';
     if (le.kind === A.EclipseKind.Penumbral) continue; // 반영월식은 맨눈으로 거의 구별 안 됨
     const ms = le.peak.date.getTime();
-    if (ms <= fromMs + 120 * DAY) out.push({ ms, date: nightDate(ms, tzMin), kind: 'eclipse', title: k, desc: `${md(ms, tzMin)} ${hhmm(ms, tzMin)}에 가장 깊어요.${le.kind === A.EclipseKind.Total ? ` 붉은 달이 약 ${Math.round(le.sd_total * 2)}분 이어져요.` : ''} 맨눈·쌍안경으로 충분해요.`, score: le.kind === A.EclipseKind.Total ? 12 : 8 });
+    if (ms <= fromMs + 120 * DAY) out.push({ ms, date: nightDate(ms, tzMin), kind: 'eclipse', title: k, desc: `${whenKo(ms, tzMin)}에 가장 깊어요.${le.kind === A.EclipseKind.Total ? ` 붉은 달이 약 ${Math.round(le.sd_total * 2)}분 이어져요.` : ''} 맨눈·쌍안경으로 충분해요.`, score: le.kind === A.EclipseKind.Total ? 12 : 8 });
   }
   // 일식(이 관측지에서 보이는 것)
   const se = A.SearchLocalSolarEclipse(t0, obs);
   if (se.peak.time.date.getTime() <= fromMs + 120 * DAY && se.peak.altitude > 0) {
     const ms = se.peak.time.date.getTime();
     const k = se.kind === A.EclipseKind.Total ? '개기일식' : se.kind === A.EclipseKind.Annular ? '금환일식' : '부분일식';
-    out.push({ ms, date: nightDate(ms, tzMin), kind: 'eclipse', title: k, desc: `${md(ms, tzMin)} ${hhmm(ms, tzMin)}에 최대. 태양을 맨눈·망원경으로 직접 보면 실명할 수 있어요. 반드시 일식 안경이나 태양 필터를 쓰세요.`, score: 12 });
+    out.push({ ms, date: nightDate(ms, tzMin), kind: 'eclipse', title: k, desc: `${whenKo(ms, tzMin)}에 가장 많이 가려져요. 태양을 맨눈·망원경으로 직접 보면 실명할 수 있어요. 반드시 일식 안경이나 태양 필터를 쓰세요.`, score: 12 });
   }
 
   // 행성 충(밤새 보이고 가장 크고 밝음)
   for (const [b, nm] of [[A.Body.Mars, '화성'], [A.Body.Jupiter, '목성'], [A.Body.Saturn, '토성']] as [A.Body, string][]) {
     const t = A.SearchRelativeLongitude(b, 180, t0);
     const ms = t.date.getTime();
-    if (ms <= fromMs + 60 * DAY) out.push({ ms, date: nightDate(ms, tzMin), kind: 'opp', title: `${nm} 충`, desc: `${md(ms, tzMin)} 무렵 ${nm}이 해 반대편에 와서 밤새 보이고 1년 중 가장 밝아요. 망원경으로 보기 가장 좋은 때예요.`, score: b === A.Body.Mars ? 9 : 7 });
+    if (ms <= fromMs + 60 * DAY) out.push({ ms, date: nightDate(ms, tzMin), kind: 'opp', title: `${josa(nm, '이/가')} 가장 밝은 때(충)`, desc: `${md(ms, tzMin)} 무렵 ${josa(nm, '이/가')} 해 반대편에 와서 밤새 보이고 1년 중 가장 밝아요. 망원경으로 보기 가장 좋은 때예요.`, score: b === A.Body.Mars ? 9 : 7 });
   }
   // 수성·금성 최대 이각
   for (const [b, nm] of [[A.Body.Mercury, '수성'], [A.Body.Venus, '금성']] as [A.Body, string][]) {
     const e = A.SearchMaxElongation(b, t0);
     const ms = e.time.date.getTime();
     const ev = e.visibility === 'evening';
-    push({ ms, kind: 'elong', title: `${nm} ${ev ? '동방' : '서방'} 최대 이각`, desc: `${md(ms, tzMin)} 무렵 ${nm}이 해에서 가장 멀어져요(${Math.round(e.elongation)}°). ${ev ? '해 진 뒤 서쪽' : '해 뜨기 전 동쪽'} 낮은 하늘에서 찾아보세요.`, score: b === A.Body.Mercury ? 5 : 6 });
+    push({ ms, kind: 'elong', title: `${nm} 보기 좋은 ${ev ? '저녁' : '새벽'}(최대 이각)`, desc: `${md(ms, tzMin)} 무렵 ${josa(nm, '이/가')} 해에서 가장 멀어져요(${Math.round(e.elongation)}°). ${ev ? '해 진 뒤 서쪽' : '해 뜨기 전 동쪽'} 낮은 하늘에서 찾아보세요.`, score: b === A.Body.Mercury ? 5 : 6 });
   }
 
   // 달·행성 근접, 행성끼리 근접: 1시간 간격 위치를 한 번만 계산해 두고 짝마다 가장 가까운 때
@@ -116,7 +123,6 @@ export function skyEvents(lat: number, lon: number, tzMin: number, fromMs: numbe
     night.push(sunAlt(t, obs) < -6);
     bodies.forEach(([b], k) => { const eq = A.Equator(b, t, obs, true, true); pos[k].push({ eq, alt: night[h] ? altOf(t, obs, eq.ra, eq.dec) : -90 }); });
   }
-  const when = (ms: number) => { const h = new Date(ms + tzMin * 60000).getUTCHours(); return h >= 12 && h < 22 ? '저녁' : h >= 22 || h < 4 ? '밤' : '새벽'; };
   for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) {
     const [b1, n1] = bodies[i], [b2, n2] = bodies[j];
     const lim = b1 === A.Body.Moon ? 3 : 1.5;
@@ -124,7 +130,7 @@ export function skyEvents(lat: number, lon: number, tzMin: number, fromMs: numbe
     const finish = () => {
       if (!run) return;
       const ms = t0.AddDays(run.h / 24).date.getTime(), sp = run.s; run = null;
-      push({ ms, kind: 'conj', title: `${n1}과 ${n2}이 나란히`, desc: `${md(ms, tzMin)} ${when(ms)} ${hhmm(ms, tzMin)}쯤 ${sp < 1 ? '손가락 하나 너비' : `약 ${sp.toFixed(1)}°`}까지 가까워져요. 맨눈으로도 예뻐요.`, score: (b1 === A.Body.Moon ? 4 : 6) + (sp < 1 ? 2 : 0) + (b2 === A.Body.Venus || b2 === A.Body.Jupiter ? 1 : 0) });
+      push({ ms, kind: 'conj', title: `${josa(n1, '과/와')} ${josa(n2, '이/가')} 나란히`, desc: `${whenKo(ms, tzMin)}쯤 ${sp < 1 ? '손가락 하나 너비' : `약 ${sp.toFixed(1)}°`}까지 가까워져요. 맨눈으로도 예뻐요.`, score: (b1 === A.Body.Moon ? 4 : 6) + (sp < 1 ? 2 : 0) + (b2 === A.Body.Venus || b2 === A.Body.Jupiter ? 1 : 0) });
     };
     for (let h = 0; h <= H; h++) {
       const p1 = pos[i][h], p2 = pos[j][h];

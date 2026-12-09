@@ -45,7 +45,7 @@ export function LogList() {
         <AccountCard />
         {sessions && sessions.length > 0 && (
           <div className="kpis">
-            <div className="kpi"><b>{sessions.length}번</b><span>관측 나간 밤</span></div>
+            <div className="kpi"><b>{sessions.length}번</b><span>관측한 밤</span></div>
             <div className="kpi"><b>{totalObj}개</b><span>기록한 천체 (중복 제외)</span></div>
             <div className="kpi"><b>{messier} / 110</b><span>본 메시에 천체</span></div>
           </div>
@@ -148,7 +148,7 @@ export function SessionView({ id, catalog }: { id: string; catalog: CatalogObjec
         <p className="small mute noprint" style={{ marginTop: 8 }}>줄을 누르면 고칠 수 있어요.</p>
         <div className="row noprint" style={{ marginTop: 24 }}>
           {del ? <><button className="chip danger" onClick={async () => { await deleteSession(s.id); go('/log'); }}>이 밤의 기록 모두 지우기</button><button className="chip" onClick={() => setDel(false)}>취소</button></>
-            : <button className="chip" onClick={() => setDel(true)}>세션 삭제</button>}
+            : <button className="chip" onClick={() => setDel(true)}>이 관측 지우기</button>}
         </div>
       </div>
       {edit && <ObsSheet session={s} obj={objOf(edit)} existing={edit} onClose={() => setEdit(null)} />}

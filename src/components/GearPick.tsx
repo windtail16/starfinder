@@ -4,7 +4,7 @@ import type { GearKind } from '../lib/types';
 export const GEAR: { k: GearKind; n: string; d: string }[] = [
   { k: 'eye', n: '맨눈', d: '도구 없이' },
   { k: 'bino', n: '쌍안경', d: '7×50 정도' },
-  { k: 'scope', n: '망원경', d: '종류는 다음에 골라요' },
+  { k: 'scope', n: '망원경', d: '종류는 다음 화면에서' },
 ];
 export const gearLabel = (g: GearKind, ap: number) => g === 'eye' ? '맨눈' : g === 'bino' ? '쌍안경' : `${ap}mm 망원경`;
 

@@ -45,7 +45,7 @@ const isDeepSky = (t: ObjType) => t !== 'planet' && t !== 'moon';
 export const oalRating = (r: number) => ({ 5: 1, 4: 2, 3: 3, 2: 5, 1: 7 } as Record<number, number>)[r] ?? 99;
 /** 시상: 우리 5가 최상 → OAL(Antoniadi) 1이 최상 */
 const oalSeeing = (s?: number) => (s ? 6 - s : undefined);
-const FILTER_TYPE: Record<string, string> = { UHC: 'narrow band', OIII: 'O-III', '문 필터': 'neutral', '컬러 필터': 'other' };
+const FILTER_TYPE: Record<string, string> = { UHC: 'narrow band', OIII: 'O-III', '문 필터': 'neutral', '달 필터': 'neutral', '컬러 필터': 'other' };
 
 export function toOAL(sessions: Session[], observations: Observation[], observerName = 'Starfinder 관측자') {
   const used = sessions.filter(s => observations.some(o => o.sessionId === s.id));

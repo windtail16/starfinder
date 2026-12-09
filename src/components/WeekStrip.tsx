@@ -1,3 +1,4 @@
+import { shortDate } from '../lib/format';
 import { useStore } from '../store';
 import type { useWeek } from '../hooks';
 
@@ -13,7 +14,7 @@ export function WeekStrip({ week }: { week: ReturnType<typeof useWeek> }) {
     <div className="week" aria-label="이번 주 관측 지수">
       <div className="weekHead small">
         <b>이번 주 언제 볼까</b>
-        <span className="mute">{status === 'loading' ? '예보 불러오는 중…' : status === 'error' ? '예보 없이 달빛만 반영' : best && best.stars ? `가장 좋은 밤: ${+best.date.slice(5, 7)}/${+best.date.slice(8)}` : '이번 주는 맑은 밤이 드물어요'}</span>
+        <span className="mute">{status === 'loading' ? '예보 불러오는 중…' : status === 'error' ? '예보를 못 받아 달빛만 따졌어요' : best && best.stars ? `가장 좋은 밤: ${shortDate(best.date)}` : '이번 주는 맑은 밤이 드물어요'}</span>
       </div>
       <div className="weekRow" role="list">
         {days.map(d => {

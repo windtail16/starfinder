@@ -3,7 +3,7 @@ import { SectionHead } from './SectionHead';
 import { useEffect, useState } from 'react';
 import { useStore } from '../store';
 import { toast } from './Toast';
-import { tzOf } from '../lib/format';
+import { tzOf, shortDate } from '../lib/format';
 import type { SkyEvent } from '../lib/events';
 
 /* 하늘 소식 아이콘: 천체 아이콘과 같은 선 굵기(1.6)의 SVG */
@@ -30,7 +30,7 @@ export function useSkyEvents() {
   }, [lat, lon]);
   return ev;
 }
-const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
+const md = shortDate;
 
 /** 첫 화면 한 줄: 2주 안의 가장 눈에 띄는 소식 */
 export function SkyNewsLine({ ev }: { ev: SkyEvent[] | null }) {

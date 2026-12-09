@@ -31,7 +31,7 @@ export function ConditionsSheet({ session, onClose }: { session: Session; onClos
         <label><span className="lbl">SQM 측정값 (선택)</span><input className="inp" inputMode="decimal" value={sqm} onChange={e => setSqm(e.target.value)} placeholder="예: 20.9" /></label>
       </div>
       <label className="fs" style={{ display: 'block' }}><span className="lbl">날씨 메모</span><input className="inp" value={wx} onChange={e => setWx(e.target.value)} placeholder="예: 바람 약함, 이슬 많음, 영하 3도" /></label>
-      <label className="fs" style={{ display: 'block' }}><span className="lbl">세션 메모</span><textarea className="inp" rows={3} value={notes} onChange={e => setNotes(e.target.value)} placeholder="함께한 사람, 주차·화장실 정보, 다음에 볼 것 등" /></label>
+      <label className="fs" style={{ display: 'block' }}><span className="lbl">이번 관측 메모</span><textarea className="inp" rows={3} value={notes} onChange={e => setNotes(e.target.value)} placeholder="함께한 사람, 주차·화장실 정보, 다음에 볼 것 등" /></label>
     </Sheet>
   );
 }

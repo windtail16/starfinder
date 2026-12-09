@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../store';
 import { shiftDate } from '../lib/format';
+import { coordName } from '../lib/places';
 import { gearLabel } from './GearPick';
 import type { NightScore } from '../lib/week';
 
@@ -26,11 +27,11 @@ export function TopBar({ days, onChange, onStart, startLabel }: { days: NightSco
       <div className="tbIn">
         <button className="tbSite" tabIndex={show ? 0 : -1} onClick={onChange} title="관측지 바꾸기">
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" /></svg>
-          <b>{s.site || '고른 위치'}</b>
+          <b>{s.site || coordName(s.lat, s.lon)}</b>
         </button>
         <div className="tbDate" role="group" aria-label="관측 날짜">
           <button tabIndex={show ? 0 : -1} aria-label="하루 전" onClick={() => s.set({ date: shiftDate(s.date, -1) })}>‹</button>
-          <span>{m}/{d} ({wd}){sc ? <em className="tbStars" title={`어둡고 맑은 시간 약 ${sc.hours.toFixed(1)}시간`}>{sc.stars ? '★'.repeat(sc.stars) : '☁'}</em> : null}</span>
+          <span>{m}/{d}({wd}){sc ? <em className="tbStars" title={`어둡고 맑은 시간 약 ${sc.hours.toFixed(1)}시간`}>{sc.stars ? '★'.repeat(sc.stars) : '☁'}</em> : null}</span>
           <button tabIndex={show ? 0 : -1} aria-label="하루 뒤" onClick={() => s.set({ date: shiftDate(s.date, 1) })}>›</button>
         </div>
         <span className="tbGear small mute">{gearLabel(s.gear, s.ap)}</span>

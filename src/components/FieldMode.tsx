@@ -57,7 +57,7 @@ export function FieldMode({ session, results, cloudAt }: { session: Session; res
       </div>
       <div className="fieldBar">
         <input className="inp" type="search" placeholder="천체 찾기 (예: M13, 목성)" value={q} onChange={e => setQ(e.target.value)} />
-        <button className="chip" aria-pressed={all} onClick={() => setAll(!all)}>못 보는 것도</button>
+        <button className="chip" aria-pressed={all} onClick={() => setAll(!all)}>안 보이는 천체도</button>
       </div>
       <ul className="fieldList">
         {withPos.map(({ r, pos }) => {
@@ -69,7 +69,7 @@ export function FieldMode({ session, results, cloudAt }: { session: Session; res
                 <Ic t={r.o.t} />
                 <span className="fName">{dispName(r.o)}
                   <small>{TYPE_KO[r.o.t]}{r.o.name && r.o.id !== r.o.name ? ` · ${r.o.id}` : ''}</small>
-                  <span className="fNow">{up ? <><b>{Math.round(pos.alt)}°</b> {dirName(pos.az)}</> : '지평선 근처'} · 최적 {fmtTime(r.best.ms, tz)}</span>
+                  <span className="fNow">{up ? <><b>{Math.round(pos.alt)}°</b> {dirName(pos.az)}</> : '지평선 근처'} · 가장 좋은 때 {fmtTime(r.best.ms, tz)}</span>
                 </span>
                 <span className="fState">{done ? <span className="ok">✓ {RATING_TXT[done.rating]}</span> : <Lv c={r.cls} />}</span>
               </button>
@@ -85,7 +85,7 @@ export function FieldMode({ session, results, cloudAt }: { session: Session; res
           <button className="chip danger" onClick={async () => { await endSession(session.id); go(`/log/${session.id}`); }}>끝내기</button>
         </> : <>
           <button onClick={() => setCond(true)}><span aria-hidden="true">☁</span>하늘 상태</button>
-          <button aria-pressed={red} onClick={() => setStore({ red: !red })}><span aria-hidden="true">●</span>{red ? '적색 켬' : '적색 끔'}</button>
+          <button aria-pressed={red} onClick={() => setStore({ red: !red })}><span aria-hidden="true">●</span>적색 모드</button>
           <button onClick={() => go('/sky')}><span aria-hidden="true">✦</span>하늘 보기</button>
           <button onClick={() => go('/')}><span aria-hidden="true">☰</span>계획 화면</button>
           <button onClick={() => setEnding(true)}><span aria-hidden="true">■</span>관측 종료</button>

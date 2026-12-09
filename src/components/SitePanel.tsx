@@ -72,7 +72,7 @@ export function SitePanel({ week, open, setOpen, news, logSlot, ready, headline,
       {news}
       {logSlot}
       <button className="setLine" aria-haspopup="dialog" onClick={onGear}>
-        <span>{gearLabel(s.gear, s.ap)} · {b ? `${SKY_SHORT(b)}(보틀 ${b}${s.bortle === 'auto' ? ', 추정' : ''})` : '하늘 밝기 계산 중'} · 고도 {s.minAlt}° 이상</span>
+        <span>{gearLabel(s.gear, s.ap)} · {b ? SKY_SHORT(b) : '하늘 밝기 계산 중'} · 고도 {s.minAlt}° 이상</span>
         <span className="gear-e">설정</span>
       </button>
     </div>

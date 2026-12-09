@@ -47,7 +47,7 @@ export function PlaceSearch({ idPrefix = 'p', autoFocus = false }: { idPrefix?: 
   };
   const locate = () => {
     setMsg('');
-    const fail = (why: string) => setMsg(`${why}지도 앱(네이버·카카오·구글)에서 내 위치를 연 뒤 공유 링크나 좌표를 검색창에 붙여 넣거나, 지역 이름으로 찾아 주세요.`);
+    const fail = (why: string) => setMsg(`${why}지역 이름으로 찾아 주세요.`);
     if (!navigator.geolocation) return fail('이 브라우저는 위치 확인을 지원하지 않아요. ');
     setBusy(true);
     navigator.geolocation.getCurrentPosition(
@@ -57,7 +57,7 @@ export function PlaceSearch({ idPrefix = 'p', autoFocus = false }: { idPrefix?: 
         const nm = nearestName(la, lo);
         pickSite(la, lo, nm ? `내 위치 (${nm})` : '내 위치');
         // 휴대폰에서 앱에 '대략적인 위치'만 허용하면(아이폰 '정확한 위치' 끔, 카카오톡 등 인앱 브라우저 포함) 수~수십 km 흐린 위치가 옴
-        if (accuracy > 2000) setMsg(`대략적인 위치예요 (오차 약 ${Math.round(accuracy / 1000)}km). 휴대폰 설정에서 이 브라우저(카카오톡 안에서 열었다면 카카오톡 앱)의 '정확한 위치'를 켜면 더 정확해요. 또는 지역 이름으로 찾아 주세요.`);
+        if (accuracy > 2000) setMsg(`위치가 대략적이에요(오차 약 ${Math.round(accuracy / 1000)}km). 휴대폰 설정에서 이 앱의 '정확한 위치'를 켜 주세요.`);
       },
       err => { setBusy(false); fail(err.code === 1 ? '위치 권한이 거부됐어요. ' : '위치를 가져오지 못했어요. '); },
       // 정확한 위치로 요청, 1분 넘은 저장 위치는 쓰지 않음
@@ -98,7 +98,7 @@ export function PlaceSearch({ idPrefix = 'p', autoFocus = false }: { idPrefix?: 
               <li key={p.label + i} id={`${idPrefix}-o${i}`} role="option" aria-selected={i === idx} onMouseDown={e => { e.preventDefault(); choose(p); }}>
                 <span>{p.label}{p.sub && <em className="psub">{p.sub}</em>}</span><small>{p.kind === 3 ? p.cat : ['읍·면·동', '시·군·구', '해외 도시'][p.kind] ?? '좌표'}</small>
               </li>
-            )) : loading ? <li aria-disabled="true"><span className="mute">찾는 중…</span></li> : <li aria-disabled="true"><span className="mute">찾는 지역이 없어요. 지구본을 누르거나, 지도 앱의 좌표(예: 37.76, 126.78)나 구글·네이버·카카오 지도 링크를 붙여 넣어 보세요.</span></li>}
+            )) : loading ? <li aria-disabled="true"><span className="mute">찾는 중…</span></li> : <li aria-disabled="true"><span className="mute">찾는 곳이 없어요. 좌표(예: 37.76, 126.78)나 지도 앱 링크를 붙여 넣어도 돼요.</span></li>}
             {loading && items.length > 0 && <li aria-disabled="true" className="pmore"><span className="mute">장소 더 찾는 중…</span></li>}
             {kakao.length > 0 && <li aria-disabled="true" className="pmore"><span className="mute">장소 검색: 카카오</span></li>}
           </ul>

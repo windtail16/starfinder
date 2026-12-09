@@ -108,7 +108,7 @@ export function NightSection({ n, results, weather, cloudAt, ready }: { n: Night
   // 지표: 이름(위) · 짧은 값 · 보조 설명 — 모두 같은 읽는 법
   type Met = { k: string; v: string; s?: string };
   const kpis: Met[] = [
-    { k: '완전한 어둠', v: n.dusk ? `${fmtTime(n.dusk.getTime(), tz)}–${fmtTime(n.dawn?.getTime(), tz)}` : '없음', s: '천문박명 기준' },
+    { k: '완전한 어둠', v: n.dusk ? `${fmtTime(n.dusk.getTime(), tz)}–${fmtTime(n.dawn?.getTime(), tz)}` : '없음', s: '해가 완전히 진 뒤(천문박명)' },
     { k: '달', v: `${Math.round(n.moonFrac * 100)}%`, s: `${phaseName(n.phaseDeg).replace(/\(.*\)/, '')} · 월출 ${fmtTime(n.moonrise?.getTime(), tz)} · 월몰 ${fmtTime(n.moonset?.getTime(), tz)}` },
     ...(ws ? [{ k: '맑은 시간', v: `${(ws.clearMin / 60).toFixed(1)}시간`, s: `어두운 밤 ${(ws.darkMin / 60).toFixed(1)}시간 중` }] : weather.status === 'loading' || weather.status === 'idle' ? [{ k: '맑은 시간', v: '…' }] : []),
     { k: '달 없는 어둠', v: darkStart ? `${fmtTime(darkStart.ms, tz)}부터` : '없음', s: `${(n.darkMin / 60).toFixed(1)}시간` },

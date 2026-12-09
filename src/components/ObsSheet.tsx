@@ -7,7 +7,7 @@ import { Sheet } from './Sheet';
 import { go } from '../route';
 import type { CatalogObject, Cloud } from '../lib/types';
 
-const FILTERS = ['없음', 'UHC', 'OIII', '문 필터', '컬러 필터'];
+const FILTERS = ['없음', 'UHC', 'OIII', '달 필터', '컬러 필터'];
 
 /** 천체 하나 기록하기 / 고치기 */
 export function ObsSheet({ session, obj, existing, firstTime, cloudAt, onClose }: {
@@ -78,7 +78,7 @@ export function ObsSheet({ session, obj, existing, firstTime, cloudAt, onClose }
       </fieldset>
       <label className="fs" style={{ display: 'block' }}>
         <span className="lbl">어떻게 보였나요? (선택)</span>
-        <textarea className="inp" rows={3} value={desc} onChange={e => setDesc(e.target.value)} placeholder="예: 가운데가 밝고 가장자리는 주변시로 겨우. 트라페지움 4개 모두 분리." />
+        <textarea className="inp" rows={3} value={desc} onChange={e => setDesc(e.target.value)} placeholder="예: 가운데가 밝고 가장자리는 곁눈질로 겨우. 트라페지움 4개 모두 분리." />
       </label>
     </Sheet>
   );

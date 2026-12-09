@@ -155,6 +155,21 @@ test('하늘 소식: 눌러도 화면이 튀지 않음', async ({ page }) => {
   await expect(item).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('문구: 예전 이름이 화면에 다시 나오지 않음', async ({ page }) => {
+  const { RETIRED } = await import('../src/lib/labels');
+  const check = async (where: string) => {
+    const text = await page.evaluate(() => document.body.innerText);
+    for (const w of RETIRED) expect(text.includes(w), `${where}에 '${w}'`).toBe(false);
+  };
+  await open(page);
+  await check('계획 화면');
+  await page.locator('.setLine').click(); await page.waitForTimeout(300); await check('설정 서랍');
+  await page.keyboard.press('Escape');
+  await page.locator('.card').first().click(); await check('상세');
+  await page.goto('/#/log'); await check('관측 기록');
+  await page.goto('/#/sky/M42'); await page.getByRole('button', { name: '손으로 둘러보기' }).click(); await check('하늘 보기');
+});
+
 test('이번 주 언제 볼까', async ({ page }) => {
   await open(page);
   await expect(page.locator('.wday')).toHaveCount(7);

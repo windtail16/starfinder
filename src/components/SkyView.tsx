@@ -320,7 +320,7 @@ export function SkyView({ targetId, results, catalog, night }: { targetId?: stri
           <b>{site}</b>
           <span className="small mute">{when != null ? `${md(when)} ${fmtTime(when, tz)} 미리 보기` : `지금 ${sky ? fmtTime(sky.at.getTime(), tz) : ''}`} · 보는 방향 {dirName(hud.az)} {hud.az}° · 고도 {hud.alt}°</span>
         </div>
-        <button className="chip" aria-pressed={red} onClick={() => useStore.getState().set({ red: !red })}>적색</button>
+        <button className="chip" aria-pressed={red} onClick={() => useStore.getState().set({ red: !red })}>적색 모드</button>
       </div>
       {tName && (
         <div className="skyTarget">

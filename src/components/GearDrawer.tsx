@@ -45,7 +45,7 @@ export function GearDrawer({ open, onClose, est }: { open: boolean; onClose: () 
           <label><span className="lbl">아이피스 시야각 (°)</span><input className="inp" type="number" defaultValue={s.afov} key={'af' + s.afov} onBlur={e => s.set({ afov: clamp(e.target.value, 30, 120, s.afov) })} /></label>
           <label style={{ gridColumn: '1/-1' }}><span className="lbl">최소 고도 (°) — 이보다 낮으면 건물·나무·대기에 가린다고 보고 제외</span><input className="inp" type="number" defaultValue={s.minAlt} key={'ma' + s.minAlt} onBlur={e => s.set({ minAlt: clamp(e.target.value, 0, 60, s.minAlt) })} /></label>
         </div>
-        <p className="dnote">배율 · 실시야: {eps.map(f => { const m = s.fl / f; return `${f}mm → ${Math.round(m)}배 · ${(s.afov / m).toFixed(2)}°`; }).join(' / ')} · 최대 유효배율 약 {Math.round(s.ap * 2)}배</p>
+        <p className="dnote">배율 · 실시야(한 번에 보이는 하늘 폭): {eps.map(f => { const m = s.fl / f; return `${f}mm → ${Math.round(m)}배 · ${(s.afov / m).toFixed(2)}°`; }).join(' / ')} · 이 구경에서 쓸 만한 최대 배율 약 {Math.round(s.ap * 2)}배</p>
         </>}
         {s.gear !== 'scope' && <label style={{ display: 'block', marginTop: 14 }}><span className="lbl">최소 고도 (°) — 이보다 낮으면 건물·나무·대기에 가린다고 보고 제외</span><input className="inp" type="number" defaultValue={s.minAlt} key={'ma2' + s.minAlt} onBlur={e => s.set({ minAlt: clamp(e.target.value, 0, 60, s.minAlt) })} /></label>}
         <h3 className="dsub">이곳의 하늘 밝기</h3>

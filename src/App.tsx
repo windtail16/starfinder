@@ -51,7 +51,7 @@ export default function App() {
   }, [s.site, s.lat, s.lon, s.seq]);
   const site = s.site || coordName(s.lat, s.lon);
   const ns = `${s.lat >= 0 ? s.lat.toFixed(2) + '°N' : (-s.lat).toFixed(2) + '°S'} ${s.lon >= 0 ? s.lon.toFixed(2) + '°E' : (-s.lon).toFixed(2) + '°W'}`;
-  const siteLine = `선택된 곳: ${s.site || '지도에서 고른 위치'} · ${ns}`;
+  const siteLine = `관측지: ${s.site || coordName(s.lat, s.lon)} · ${ns}`;
   // 날씨에 따라 바뀌는 내용은 날씨가 도착(또는 실패·범위 밖)한 뒤에 보여 줌
   const wxPending = weather.status === 'loading' || weather.status === 'idle';
   // 처음 한 번만 날씨를 기다리며 뼈대를 보여 주고, 그 뒤 날짜·관측지를 바꿀 땐 내용을 그대로 둔 채 갱신

@@ -145,7 +145,7 @@ export function GlobePane({ n, skyReady, placesReady, siteLine, startBig = false
           <div className="gfullui" role="dialog" aria-label="관측지 고르기" style={{ display: 'block' }}>
             <div className="gfTop"><div className="gfSearch"><PlaceSearch idPrefix="g" autoFocus /></div><button className="chip" onClick={() => setBig(false)}>닫기</button></div>
             <div className="gfPresets"><Presets /></div>
-            <div className="gfBot"><span>{siteLine}</span><button className="gfOk" onClick={() => setBig(false)}>이 위치로 선택</button></div>
+            <div className="gfBot"><span>{siteLine}</span><button className="gfOk" onClick={() => setBig(false)}>이 관측지로 정하기</button></div>
           </div>
         )}
         {loading && !failed && <p className="gload">위성 사진을 불러오는 중…</p>}

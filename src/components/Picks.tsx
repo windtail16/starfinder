@@ -19,7 +19,7 @@ export function Picks({ picks, tz, onPick, ready }: { picks: EvalResult[]; tz: n
   return (
     <section className="band">
       <div className="wrap">
-        <SectionHead title={`${nightOf(date)} 추천 천체`} desc="하늘 밝기·달·구름을 따져 고른 5개예요. 누르면 고도 그래프와 찾는 법이 나와요." />
+        <SectionHead title={`${nightOf(date)} 추천 천체`} desc="하늘 밝기·달·구름을 따져 고른 5개예요. 쉬움·보통·어려움은 이 하늘에서, 고른 도구로 보이는 정도예요." />
         <div className="picks" aria-busy={!ready}>
           {!ready ? <SkCards /> : picks.length ? picks.map(r => (
             <button className="card" key={r.o.id} onClick={() => { set({ lvF: 'none', typeF: 'all', q: '' }); onPick(r.o.id); }}>

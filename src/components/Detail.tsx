@@ -4,6 +4,7 @@ import { track, transit, airmass, sep } from '../lib/engine';
 import { CON, TYPE_KO, dispName, fmtTime, localHour, subName } from '../lib/format';
 import { Ic } from './Icons';
 import { HoverTip, useHoverX } from './HoverTip';
+import { josa, fists } from '../lib/labels';
 import { Lv } from './common';
 import { MyHistory } from './LogBits';
 import { go } from '../route';
@@ -65,13 +66,13 @@ export function Detail({ r, n, minAlt, cloudAt }: { r: EvalResult | null; n: Nig
   const gear = useStore.getState().gear;
   const moved = r.idealBest.ms !== r.best.ms;
   const facts: [string, React.ReactNode][] = [
-    ['난이도', <Lv c={r.cls} />],
-    ['가장 좋은 때', `${fmtTime(r.best.ms, tz)} · ${r.dir}쪽 하늘 고도 ${Math.round(r.best.alt)}°`],
+    ['보이는 정도', <Lv c={r.cls} />],
+    ['가장 좋은 때', `${fmtTime(r.best.ms, tz)} · ${r.dir}쪽 하늘 고도 ${Math.round(r.best.alt)}°(${fists(r.best.alt)})`],
     ['보이는 시간', `${fmtTime(r.first, tz)} – ${fmtTime(r.last, tz)}`],
     [gear === 'scope' ? '아이피스' : '보는 법', r.eyepiece],
-    ['밝기', o.t === 'moon' ? `${Math.round(n.moonFrac * 100)}% 밝은 면` : `${o.mag.toFixed(1)}등급`],
+    ['밝기', o.t === 'moon' ? `${Math.round(n.moonFrac * 100)}% 밝은 면` : `${o.mag.toFixed(1)}등급 · ${o.mag <= 5.5 ? '맨눈으로 보이는 밝기' : o.mag <= 8.5 ? '쌍안경부터 보이는 밝기' : '망원경이 필요한 밝기'} (숫자가 작을수록 밝아요)`],
   ];
-  if (r.best.cloud != null) facts.splice(2, 0, ['그 시각 구름', `${Math.round(r.best.cloud * 100)}%${moved ? ` (구름이 적은 시간으로 옮겼어요. 하늘만 보면 ${fmtTime(r.idealBest.ms, tz)}가 최적)` : ''}`]);
+  if (r.best.cloud != null) facts.splice(2, 0, ['그 시각 구름', `${Math.round(r.best.cloud * 100)}%${moved ? ` (구름이 적은 시간으로 옮겼어요. 구름만 없으면 ${josa(fmtTime(r.idealBest.ms, tz), '이/가')} 가장 좋아요)` : ''}`]);
   if (o.size) facts.push(['크기', `${o.size}′${o.w && o.w !== o.size ? ' × ' + o.w + '′' : ''} (보름달 지름 약 30′)`]);
   if (o.con) facts.push(['별자리', CON[o.con] ? CON[o.con] + '자리' : o.con]);
   return (

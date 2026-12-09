@@ -46,7 +46,7 @@ export function ObjectList({ results, n, cloudAt, ready, pickIds = [] }: { resul
   return (
     <section className="band">
       <div className="wrap">
-        <SectionHead title={plain ? '그 밖에 볼 수 있는 천체' : '찾은 천체'} />
+        <SectionHead title={plain ? '그 밖에 볼 수 있는 천체' : '검색 결과'} />
         <div className="fbar">
           <div className="fsearch">
             <input className="inp" type="search" placeholder="이름·번호 검색 (예: 목성, M13)" value={s.q} onChange={e => s.set({ q: e.target.value })} />
@@ -58,7 +58,7 @@ export function ObjectList({ results, n, cloudAt, ready, pickIds = [] }: { resul
               {!ready ? <><Sk inline w={64} h={40} r={20} /> <Sk inline w={88} h={40} r={20} /> <Sk inline w={96} h={40} r={20} /></> : types.map(t => <button key={t} className="chip" aria-pressed={t === typeF} onClick={() => s.set({ typeF: t })}>{t === 'all' ? '전체' : `${TYPE_KO[t]} ${counts[t]}`}</button>)}
             </div>
             <div className="fsel">
-              <select className="inp" aria-label="난이도 범위" value={s.lvF} onChange={e => s.set({ lvF: e.target.value as EvalResult['cls'] })}><option value="hard">어려움까지 보기</option><option value="medium">보통까지 보기</option><option value="easy">쉬운 것만</option><option value="none">못 보는 것도 보기</option></select>
+              <select className="inp" aria-label="난이도 범위" value={s.lvF} onChange={e => s.set({ lvF: e.target.value as EvalResult['cls'] })}><option value="hard">어려운 천체까지</option><option value="medium">보통까지</option><option value="easy">쉬운 것만</option><option value="none">안 보이는 천체도</option></select>
               <select className="inp" aria-label="정렬" value={s.sortF} onChange={e => s.set({ sortF: e.target.value as typeof s.sortF })}><option value="rec">추천순</option><option value="time">가장 좋은 시각순</option><option value="alt">고도 높은 순</option><option value="mag">밝은 순</option></select>
               <button className="chip" onClick={() => s.set({ typeF: 'all', lvF: 'hard', sortF: 'rec' })}>초기화</button>
             </div>

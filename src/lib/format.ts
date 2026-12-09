@@ -29,3 +29,6 @@ export function nightLabel(date: string, today = todayStr()) {
 }
 /** '오늘 밤의 ~' 꼴 (어젯밤 → '어젯밤의') */
 export const nightOf = (date: string) => `${nightLabel(date)}의`;
+
+/** 좁은 자리의 날짜: 12/14(월) */
+export const shortDate = (date: string) => { const [, m, d] = date.split('-').map(Number); return `${m}/${d}(${'일월화수목금토'[new Date(date + 'T12:00:00').getDay()]})`; };

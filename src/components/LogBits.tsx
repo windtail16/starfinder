@@ -28,8 +28,9 @@ export function LogButtons({ active, count, onStart }: { active: Session | null 
     <div className="logBtns">
       {active
         ? <button className="gfOk" onClick={() => go('/field')}>관측 중 · {count}개 기록 → 이어서 기록</button>
-        : <button className="gfOk" onClick={onStart}>관측 시작</button>}
+        : <button className="gfOk" onClick={onStart} title="현장에서 본 천체를 바로 기록하는 화면으로 바뀌어요">관측 시작</button>}
       <button className="chip" onClick={() => go('/log')}>관측 기록 <SyncDot /></button>
+      {!active && <p className="logHint">현장에 나가면 '관측 시작'을 눌러 본 천체를 바로 기록하세요.</p>}
     </div>
   );
 }
