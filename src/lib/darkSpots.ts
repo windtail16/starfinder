@@ -38,7 +38,7 @@ export function darkSpots(lat: number, lon: number, here: number | null): DarkSp
     if (p.kind !== 0 || FERRY.test(p.label)) continue;
     const km = kmBetween(lat, lon, p.lat, p.lon);
     if (km < 10 || km > 170) continue;
-    const q = skyAt(p.lat, p.lon);
+    const q = skyAt(p.lat, p.lon, 2); // 읍·면 중심 ±2칸(약 4km 상자) 평균
     if (q == null || q < here + 0.4) continue;
     const b = buckets.findIndex(([lo, hi]) => km >= lo && km < hi);
     if (best[b] && best[b]!.sqm >= q) continue;

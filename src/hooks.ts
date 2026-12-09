@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useStore, parseEyepieces } from './store';
 import { night as calcNight, evaluate, bortleSB } from './lib/engine';
 import { loadSkyGrids, skyAt, sqmToBortle } from './lib/lightPollution';
+import { ensureLp, useLp } from './lib/lpTiles';
 import { loadPlaces } from './lib/places';
 import { fetchWeather, fetchWeatherRange, cloudLookup, leadOf, type WeatherData, type Lead } from './lib/weather';
 import { nightScore, type NightScore } from './lib/week';
@@ -68,7 +69,9 @@ export function usePlan(catalog: CatalogObject[] | null, skyReady: boolean) {
   const s = useStore();
   const tz = tzOf(s.lat, s.lon);
   const n = useMemo(() => calcNight({ lat: s.lat, lon: s.lon, dateStr: s.date, tzMin: tz }), [s.lat, s.lon, s.date, tz]);
-  const est = skyReady ? skyAt(s.lat, s.lon) : null;
+  const lpVer = useLp(x => x.ver);
+  useEffect(() => { ensureLp(s.lat, s.lon); }, [s.lat, s.lon]);
+  const est = useMemo(() => (skyReady ? skyAt(s.lat, s.lon) : null), [skyReady, s.lat, s.lon, lpVer]); // eslint-disable-line react-hooks/exhaustive-deps
   const sky = s.bortle === 'auto' && est != null
     ? { sqm: est, bortle: sqmToBortle(est), auto: true }
     : { sqm: bortleSB(typeof s.bortle === 'number' ? s.bortle : 6), bortle: typeof s.bortle === 'number' ? s.bortle : 6, auto: false };

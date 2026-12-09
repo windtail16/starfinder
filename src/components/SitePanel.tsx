@@ -1,7 +1,8 @@
 import { act } from '../lib/analytics';
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import type { useWeek } from '../hooks';
 import { darkSpots } from '../lib/darkSpots';
+import { ensureLp, useLp } from '../lib/lpTiles';
 import { pickSite } from '../actions';
 import { useStore } from '../store';
 import { sqmToBortle } from '../lib/lightPollution';
@@ -22,7 +23,9 @@ export function SitePanel({ week, open, setOpen, news, logSlot, ready, headline,
   const s = useStore();
   const b = s.bortle === 'auto' ? (est != null ? sqmToBortle(est) : null) : s.bortle;
   const [, m, d] = s.date.split('-').map(Number);
-  const spots = useMemo(() => (open ? darkSpots(s.lat, s.lon, est) : []), [open, s.lat, s.lon, est]);
+  const lpVer = useLp(x => x.ver);
+  useEffect(() => { if (open) ensureLp(s.lat, s.lon, 170); }, [open, s.lat, s.lon]);
+  const spots = useMemo(() => (open ? darkSpots(s.lat, s.lon, est) : []), [open, s.lat, s.lon, est, lpVer]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="panel">
       <div className="title">

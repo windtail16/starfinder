@@ -1,5 +1,6 @@
 /* 광해: D. Lorenz Light Pollution Atlas 2025(VIIRS 2025, Cinzano 모델)의 천정 하늘 밝기 격자 (8비트: 16 + v/42.5).
    만드는 법: tools/build_sky_lorenz.py */
+import { fineSky } from './lpTiles';
 type Grid = { a: Uint8Array; w: number; h: number };
 let EA: Grid | null = null, W: Grid | null = null;
 
@@ -30,7 +31,10 @@ function sample(g: Grid, fx: number, fy: number) {
   const v = A[y0 * w + x0] * (1 - tx) * (1 - ty) + A[y0 * w + x0 + 1] * tx * (1 - ty) + A[(y0 + 1) * w + x0] * (1 - tx) * ty + A[(y0 + 1) * w + x0 + 1] * tx * ty;
   return 16 + v / 42.5;
 }
-export function skyAt(lat: number, lon: number): number | null {
+/** 하늘 밝기. 정밀 조각(lpTiles)을 받아 두었으면 그 값(약 0.9km), 아니면 거친 격자 */
+export function skyAt(lat: number, lon: number, spread = 0): number | null {
+  const f = fineSky(lat, lon, spread);
+  if (f != null) return f;
   if (!EA || !W) return null;
   if (lon >= 110 && lon <= 150 && lat >= 20 && lat <= 50) return sample(EA, ((lon - 110) / 40) * EA.w - 0.5, ((50 - lat) / 30) * EA.h - 0.5);
   return sample(W, ((lon + 180) / 360) * W.w - 0.5, ((90 - lat) / 180) * W.h - 0.5);

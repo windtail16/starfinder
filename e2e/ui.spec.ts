@@ -321,3 +321,9 @@ test('맑은 밤 알림 버튼', async ({ page }) => {
   // iPhone(사파리 탭)은 홈 화면에 추가 안내, 그 밖에는 켜기 버튼
   await expect(page.locator('.pushRow').first()).toContainText(/맑은 밤 알림 받기|홈 화면에 추가/);
 });
+
+test('광해 정밀 조각을 받아 하늘 밝기에 씀', async ({ page }) => {
+  const got = page.waitForResponse(r => /\/lp\/2025\/binary_tile_\d+_\d+\.dat\.gz$/.test(r.url()) && r.ok());
+  await open(page);
+  await got;
+});
