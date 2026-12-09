@@ -457,3 +457,7 @@ details.ghint summary::before{content:'i';display:inline-grid;place-items:center
 details.ghint summary::-webkit-details-marker{display:none}
 details.ghint[open]{background:rgba(9,12,28,.85);padding:6px 10px 10px;border-radius:var(--r-m)}
 .hero .planCard .siteBar .datebox{flex-basis:100%}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);border-radius:999px;background:#1b2245;border:1px solid #34407a;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:var(--fs-ui);white-space:nowrap;animation:toastIn .18s ease}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+/* 날짜·관측지를 바꾸는 동안: 내용은 그대로, 살짝 흐리게 */
+.updating .picks,.updating .metrics,.updating .tbl tbody{opacity:.55;transition:opacity .2s}

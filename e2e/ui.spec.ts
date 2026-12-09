@@ -142,6 +142,19 @@ test('PC: 위 맥락 바·상세 패널·그래프 말풍선', async ({ page }, 
   await expect(page.locator('.dpanel')).toHaveCount(0);
 });
 
+test('하늘 소식: 눌러도 화면이 튀지 않음', async ({ page }) => {
+  await open(page);
+  const item = page.locator('.newsItem').nth(1);
+  await item.scrollIntoViewIfNeeded();
+  const y0 = await page.evaluate(() => scrollY);
+  await item.click();
+  await expect(page.locator('.toast')).toBeVisible();
+  await page.clock.runFor(1500);
+  const y1 = await page.evaluate(() => scrollY);
+  expect(Math.abs(y1 - y0), '소식을 누른 뒤 스크롤 위치 변화').toBeLessThan(40);
+  await expect(item).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('이번 주 언제 볼까', async ({ page }) => {
   await open(page);
   await expect(page.locator('.wday')).toHaveCount(7);

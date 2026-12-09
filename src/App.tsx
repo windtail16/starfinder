@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { activeSession, startSession, db } from './lib/log';
 import { initCloud } from './lib/cloud';
@@ -25,6 +25,7 @@ import { GearDrawer } from './components/GearDrawer';
 import { OfflineBanner } from './components/OfflineBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { TopBar } from './components/TopBar';
+import { Toaster } from './components/Toast';
 
 export default function App() {
   const { catalog, skyReady, placesReady } = useStaticData();
@@ -52,7 +53,12 @@ export default function App() {
   const siteLine = `선택된 곳: ${s.site || '지도에서 고른 위치'} · ${ns}`;
   // 날씨에 따라 바뀌는 내용은 날씨가 도착(또는 실패·범위 밖)한 뒤에 보여 줌
   const wxPending = weather.status === 'loading' || weather.status === 'idle';
-  const ready = !!catalog && skyReady && !wxPending;
+  // 처음 한 번만 날씨를 기다리며 뼈대를 보여 주고, 그 뒤 날짜·관측지를 바꿀 땐 내용을 그대로 둔 채 갱신
+  // (뼈대로 바뀌면 화면 높이가 줄었다 늘며 위로 '덜컥' 움직임)
+  const shownOnce = useRef(false);
+  if (!!catalog && skyReady && !wxPending) shownOnce.current = true;
+  const ready = !!catalog && skyReady && (!wxPending || shownOnce.current);
+  const updating = ready && wxPending;
   const ws = weatherSummary(n, cloudAt);
   const vis = results.filter(r => r.cls !== 'none').length;
   // 도시·맨눈처럼 은하가 거의 안 보이는 조건이면 '은하 보기 좋은 밤'이라 하지 않음
@@ -89,9 +95,10 @@ export default function App() {
   return (
     <>
       <IconSprite />
+      <Toaster />
       <OfflineBanner />
       {overlay && <ErrorBoundary key={route.view} onClose={() => go('/')}><Suspense fallback={<div className="logPage"><p className="small mute" style={{ padding: 24 }}>불러오는 중…</p></div>}>{overlay}</Suspense></ErrorBoundary>}
-      <div hidden={route.view !== 'main'}>
+      <div hidden={route.view !== 'main'} className={updating ? 'updating' : undefined}>
       {desk && <TopBar days={week.days} onChange={changeSite} onStart={active ? () => go('/field') : start} startLabel={active ? '이어서 기록' : '관측 시작'} />}
       <header className="band hero">
         <div className="wrap top">
