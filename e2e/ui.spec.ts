@@ -318,5 +318,6 @@ test('내 수집: 기록한 천체가 진행도·목록 표시·필터에 반영
 
 test('맑은 밤 알림 버튼', async ({ page }) => {
   await open(page);
-  await expect(page.getByRole('button', { name: '맑은 밤 알림 받기' }).first()).toBeAttached();
+  // iPhone(사파리 탭)은 홈 화면에 추가 안내, 그 밖에는 켜기 버튼
+  await expect(page.locator('.pushRow').first()).toContainText(/맑은 밤 알림 받기|홈 화면에 추가/);
 });
