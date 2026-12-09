@@ -1,7 +1,7 @@
 /* 맑은 밤 알림: 매일 한 번(vercel.json crons, 한국 17시) 구독자 위치별로 오늘 밤을 판정해 푸시.
    필요한 환경변수: CRON_SECRET, SUPABASE_SECRET_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import { night } from '../src/lib/engine.js';
 import { nightScore } from '../src/lib/week.js';
 import { cloudLookup, type WeatherData } from '../src/lib/weather.js';
