@@ -1,3 +1,4 @@
 {
-  "crons": [{ "path": "/api/push-cron", "schedule": "0 8 * * *" }]
+  "crons": [{ "path": "/api/push-cron", "schedule": "0 8 * * *" }],
+  "headers": [{ "source": "/lp/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000, immutable" }] }]
 }
