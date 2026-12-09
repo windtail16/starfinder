@@ -9,6 +9,7 @@ import { Lv, CloudTag } from './common';
 import { Detail } from './Detail';
 import type { EvalResult, Night, ObjType, Cloud } from '../lib/types';
 import { SkRows, Sk } from './Skeleton';
+import { useSeen } from './Collection';
 
 const PAGE = 20;
 const ORDER: ('all' | ObjType)[] = ['all', 'moon', 'planet', 'open', 'globular', 'nebula', 'planetary', 'galaxy', 'double', 'star'];
@@ -19,7 +20,9 @@ export function ObjectList({ results, n, cloudAt, ready, pickIds = [] }: { resul
   const [limit, setLimit] = useState(PAGE);
   const q = s.q.trim().toLowerCase().replace(/\s+/g, '');
   // 난이도 범위·검색어로 먼저 거르고, 종류별 개수도 이 기준으로 셈 (필터 칩 숫자 = 누르면 나오는 개수)
+  const seen = useSeen();
   let base = results.filter(r => RANK[r.cls] >= RANK[s.lvF]);
+  if (s.seenF && seen) base = base.filter(r => !seen.has(r.o.id));
   if (q) base = base.filter(r => [r.o.id, r.o.name, r.o.en, r.o.alt].filter(Boolean).join('|').toLowerCase().replace(/\s+/g, '').includes(q));
   const counts: Record<string, number> = {};
   base.forEach(r => { counts[r.o.t] = (counts[r.o.t] || 0) + 1; });
@@ -28,15 +31,15 @@ export function ObjectList({ results, n, cloudAt, ready, pickIds = [] }: { resul
   let list = base.filter(r => typeF === 'all' || r.o.t === typeF);
   const by = { rec: (a: EvalResult, b: EvalResult) => b.rec - a.rec, time: (a: EvalResult, b: EvalResult) => a.best.ms - b.best.ms, alt: (a: EvalResult, b: EvalResult) => b.best.alt - a.best.alt, mag: (a: EvalResult, b: EvalResult) => a.o.mag - b.o.mag }[s.sortF];
   // 검색·필터를 안 쓰면 위 추천 카드와 겹치는 천체는 빼고 보여 줌
-  const plain = !q && typeF === 'all' && s.lvF === 'hard';
+  const plain = !q && typeF === 'all' && s.lvF === 'hard' && !s.seenF;
   const before = list.length;
   if (plain) list = list.filter(r => !pickIds.includes(r.o.id));
   const hidPicks = before - list.length;
   list = [...list].sort(by);
-  useEffect(() => { setLimit(PAGE); }, [q, typeF, s.lvF, s.sortF, n]);
+  useEffect(() => { setLimit(PAGE); }, [q, typeF, s.lvF, s.sortF, s.seenF, n]);
   const total = list.length;
   const shown = list.slice(0, limit);
-  const nOn = +(typeF !== 'all') + +(s.lvF !== 'hard') + +(s.sortF !== 'rec');
+  const nOn = +(typeF !== 'all') + +(s.lvF !== 'hard') + +(s.sortF !== 'rec') + +s.seenF;
   const sel = s.selId ? results.find(r => r.o.id === s.selId) ?? null : null;
   const tz = n.tzMin;
   const desk = useMedia('(min-width: 1100px)');
@@ -65,7 +68,8 @@ export function ObjectList({ results, n, cloudAt, ready, pickIds = [] }: { resul
             <div className="fsel">
               <select className="inp" aria-label="난이도 범위" value={s.lvF} onChange={e => s.set({ lvF: e.target.value as EvalResult['cls'] })}><option value="hard">어려운 천체까지</option><option value="medium">보통까지</option><option value="easy">쉬운 것만</option><option value="none">안 보이는 천체도</option></select>
               <select className="inp" aria-label="정렬" value={s.sortF} onChange={e => s.set({ sortF: e.target.value as typeof s.sortF })}><option value="rec">추천순</option><option value="time">가장 좋은 시각순</option><option value="alt">고도 높은 순</option><option value="mag">밝은 순</option></select>
-              <button className="chip" onClick={() => s.set({ typeF: 'all', lvF: 'hard', sortF: 'rec' })}>초기화</button>
+              {!!seen?.size && <button className="chip" aria-pressed={s.seenF} onClick={() => s.set({ seenF: !s.seenF })}>안 본 것만</button>}
+              <button className="chip" onClick={() => s.set({ typeF: 'all', lvF: 'hard', sortF: 'rec', seenF: false })}>초기화</button>
             </div>
           </div>
           {sheet && <div className="scrim" onClick={() => setSheet(false)} />}
@@ -77,7 +81,7 @@ export function ObjectList({ results, n, cloudAt, ready, pickIds = [] }: { resul
               <tbody aria-busy={!ready}>
                 {!ready ? <SkRows /> : shown.map(r => (
                   <tr key={r.o.id} className={r.o.id === s.selId ? 'sel' : ''} onClick={() => pickRow(r.o.id)}>
-                    <td><div className="nm"><PlanStar id={r.o.id} name={dispName(r.o)} /><Ic t={r.o.t} /><div>{dispName(r.o)}<small>{TYPE_KO[r.o.t]}{subName(r.o) ? ' · ' + subName(r.o) : ''}</small></div></div></td>
+                    <td><div className="nm"><PlanStar id={r.o.id} name={dispName(r.o)} /><Ic t={r.o.t} /><div>{dispName(r.o)}{seen?.has(r.o.id) && <span className="seenTag" title="관측 기록에 있음">봤음</span>}<small>{TYPE_KO[r.o.t]}{subName(r.o) ? ' · ' + subName(r.o) : ''}</small></div></div></td>
                     <td><Lv c={r.cls} /></td>
                     <td className="num">{fmtTime(r.best.ms, tz)}<CloudTag v={r.best.cloud} /><small>{fmtTime(r.first, tz)}–{fmtTime(r.last, tz)}</small></td>
                     <td className="num hide-s">{Math.round(r.best.alt)}° {r.dir}</td>

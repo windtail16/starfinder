@@ -511,3 +511,10 @@ details.ghint[open]{background:rgba(9,12,28,.85);padding:6px 10px 10px;border-ra
 .newsLi>.newsItem{flex:1;min-width:0}
 .calBtn{flex:none;width:44px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--panel);color:var(--mute);cursor:pointer;display:grid;place-items:center}
 .calBtn:hover{color:var(--gold);border-color:#3b4677}
+.colBar{margin:10px 0}
+.colBarT{display:flex;justify-content:space-between;font-size:var(--fs-s);color:var(--mute);margin-bottom:6px}
+.colBarT b{color:var(--ink);font-variant-numeric:tabular-nums}
+.colTrack{height:8px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden}
+.colTrack i{display:block;height:100%;min-width:2px;border-radius:inherit;background:linear-gradient(90deg,#b98a3a,var(--gold))}
+.colSub{font-size:var(--fs-ui);margin:var(--sp-4,16px) 0 4px;color:var(--ink)}
+.seenTag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:var(--fs-xs);color:#9fe3b4;background:rgba(80,200,120,.12);vertical-align:middle}

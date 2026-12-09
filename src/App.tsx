@@ -28,6 +28,7 @@ import { OfflineBanner } from './components/OfflineBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { TopBar } from './components/TopBar';
 import { PlanPanel, PlanImport } from './components/Plan';
+import { Collection } from './components/Collection';
 import { Toaster } from './components/Toast';
 
 export default function App() {
@@ -131,6 +132,7 @@ export default function App() {
             <PlanPanel results={results} tz={n.tzMin} onOpen={openDetail} compact />
             <NightSection n={n} results={results} weather={weather} cloudAt={cloudAt} ready={ready} />
             <SkyNews ev={events} />
+            {ready && <Collection results={results} tz={n.tzMin} onOpen={openDetail} total={catalog?.length ?? 0} />}
           </aside>
         </div>
       ) : <>
@@ -138,6 +140,7 @@ export default function App() {
         <PlanPanel results={results} tz={n.tzMin} onOpen={openDetail} />
         <NightSection n={n} results={results} weather={weather} cloudAt={cloudAt} ready={ready} />
         <SkyNews ev={events} />
+        {ready && <Collection results={results} tz={n.tzMin} onOpen={openDetail} total={catalog?.length ?? 0} />}
         <ObjectList results={results} n={n} cloudAt={cloudAt} ready={ready} pickIds={picks.map(r => r.o.id)} />
       </>}
       <footer className="band" style={{ borderTop: '1px solid var(--line)' }}>

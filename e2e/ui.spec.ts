@@ -226,7 +226,7 @@ test('볼 목록: 담기 → 링크로 다른 기기에서 불러오기 → 인�
   await other.clock.install({ time: new Date('2026-12-15T21:00:00+09:00') });
   await other.goto(url.replace(/^https?:\/\/[^/]+/, ''));
   await other.getByRole('button', { name: '불러오기' }).click();
-  await expect(other.locator('.planItem')).toHaveCount(2);
+  await expect(other.locator('.planPanel .planItem')).toHaveCount(2);
 });
 
 test('이번 주 언제 볼까', async ({ page }) => {
@@ -281,4 +281,37 @@ test('하늘 보기 (AR)', async ({ page }, info) => {
   await expect(page.locator('.skyInfo')).toContainText('미리 보기');
   await page.getByRole('button', { name: '지금', exact: true }).click();
   await expect(page.locator('.skyInfo')).toContainText('지금 21:00');
+});
+
+test('내 수집: 기록한 천체가 진행도·목록 표시·필터에 반영', async ({ page }, info) => {
+  await open(page);
+  await expect(page.locator('#colT')).toHaveText('내 수집');
+  await expect(page.getByRole('progressbar', { name: /메시에 천체 0 \/ 110/ })).toBeAttached();
+  // 기록 2개(M45 잘 보임, M42 못 봄) 넣고 새로고침
+  await page.evaluate(() => new Promise<void>((res, rej) => {
+    const rq = indexedDB.open('starfinder-log');
+    rq.onerror = () => rej(rq.error);
+    rq.onsuccess = () => {
+      const tx = rq.result.transaction('observations', 'readwrite');
+      const st = tx.objectStore('observations');
+      const base = { sessionId: 's1', objectType: 'open', observedAt: Date.now(), altitude: null, azimuth: null, cloud: null, updatedAt: Date.now() };
+      st.put({ ...base, id: 'o1', objectId: 'M45', objectName: '플레이아데스', rating: 4 });
+      st.put({ ...base, id: 'o2', objectId: 'M42', objectName: '오리온 대성운', rating: 1 });
+      tx.oncomplete = () => res();
+    };
+  }));
+  await page.reload();
+  await expect(page.locator('h1')).not.toContainText('불러오는', { timeout: 20_000 });
+  await page.clock.runFor(1500);
+  await expect(page.getByRole('progressbar', { name: /메시에 천체 1 \/ 110/ })).toBeAttached();
+  await expect(page.locator('.colPanel')).not.toContainText('M45');
+  await page.locator('.colPanel').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath('collection.png'), scale: 'css' });
+  expect(report(await audit(page, '.colPanel')), '수집 패널 문제').toBe('');
+  // 목록: 검색하면 '봤음' 표시, '안 본 것만'이면 빠짐
+  await page.getByPlaceholder(/이름·번호 검색/).fill('M45');
+  await expect(page.locator('.tbl .seenTag')).toHaveCount(1);
+  if (await page.locator('.fbtn').isVisible()) await page.locator('.fbtn').click();
+  await page.getByRole('button', { name: '안 본 것만' }).click();
+  await expect(page.locator('.tbl tbody tr')).toHaveCount(0);
 });

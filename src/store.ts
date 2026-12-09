@@ -24,7 +24,7 @@ export interface State {
   red: boolean;
   /** 최근에 고른 관측지 (최대 3곳) */
   recent: { n: string; lat: number; lon: number }[];
-  typeF: 'all' | ObjType; lvF: Level; sortF: 'rec' | 'time' | 'alt' | 'mag'; q: string;
+  typeF: 'all' | ObjType; lvF: Level; sortF: 'rec' | 'time' | 'alt' | 'mag'; q: string; seenF: boolean;
   selId: string | null;
   /** 볼 목록: 날짜(저녁 기준) → 천체 id들 */
   plans: Record<string, string[]>;
@@ -46,7 +46,7 @@ export const useStore = create<State>()(
       bortle: 'auto',
       ap: 203, fl: 1200, eps: '25, 10', afov: 52, minAlt: 20, gear: 'scope', asked: false,
       globeMode: 'lp', lpAlpha: 0.6, red: false, recent: [],
-      typeF: 'all', lvF: 'hard', sortF: 'rec', q: '', selId: null, plans: {},
+      typeF: 'all', lvF: 'hard', sortF: 'rec', q: '', seenF: false, selId: null, plans: {},
       togglePlan: (date, id) => set(s => {
         const cur = s.plans[date] ?? [];
         const next = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id];
