@@ -12,3 +12,12 @@ describe('조사·고도 표현', () => {
   });
   it('주먹 높이', () => { expect(fists(47)).toBe('주먹 5개 높이'); expect(fists(3)).toBe('지평선 근처'); });
 });
+
+describe('내 위치 이름', () => {
+  it('짧게 바꾸기(새·예전 형식)', async () => {
+    const { myLocName } = await import('../labels');
+    expect(myLocName('파주시 운정2동 부근')).toBe('내 위치 · 운정2동');
+    expect(myLocName('내 위치 (고양시 일산서구 대화동 부근)')).toBe('내 위치 · 대화동');
+    expect(myLocName('')).toBe('내 위치');
+  });
+});

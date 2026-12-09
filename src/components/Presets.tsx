@@ -1,3 +1,4 @@
+import { isMyLoc, myLocName } from '../lib/labels';
 import { PRESETS } from '../lib/places';
 import { useStore } from '../store';
 import { pickSite } from '../actions';
@@ -9,15 +10,20 @@ const DARK = ['양평 중미산', '화천 광덕산', '영양 밤하늘공원', 
 export function Presets() {
   const { site, lat, lon, recent } = useStore();
   const seen = new Set<string>();
+  let mine = false;
   const chips = [
     ...(site ? [{ n: site, lat, lon }] : []),
     ...recent,
     ...PRESETS.filter(p => DARK.includes(p.n)),
-  ].filter(p => p.n && !seen.has(p.n) && (seen.add(p.n), true)).slice(0, 7);
+  ].filter(p => {
+    if (!p.n || seen.has(p.n)) return false;
+    if (isMyLoc(p.n)) { if (mine) return false; mine = true; }
+    seen.add(p.n); return true;
+  }).slice(0, 7);
   return (
     <div className="row">
       {chips.map(p => (
-        <button key={p.n} className="chip" aria-pressed={p.n === site} onClick={() => pickSite(p.lat, p.lon, p.n)}>{p.n}</button>
+        <button key={p.n} className="chip" aria-pressed={p.n === site} onClick={() => pickSite(p.lat, p.lon, isMyLoc(p.n) ? myLocName(p.n) : p.n)}>{isMyLoc(p.n) ? myLocName(p.n) : p.n}</button>
       ))}
     </div>
   );

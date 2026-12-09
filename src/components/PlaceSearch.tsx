@@ -1,3 +1,4 @@
+import { myLocName } from '../lib/labels';
 import { useEffect, useRef, useState } from 'react';
 import { parseCoords, searchPlaces, shortName, nearestName, nearestPlace } from '../lib/places';
 import { pickSite } from '../actions';
@@ -55,7 +56,7 @@ export function PlaceSearch({ idPrefix = 'p', autoFocus = false }: { idPrefix?: 
         setBusy(false);
         const { latitude: la, longitude: lo, accuracy } = pos.coords;
         const nm = nearestName(la, lo);
-        pickSite(la, lo, nm ? `내 위치 (${nm})` : '내 위치');
+        pickSite(la, lo, myLocName(nm));
         // 휴대폰에서 앱에 '대략적인 위치'만 허용하면(아이폰 '정확한 위치' 끔, 카카오톡 등 인앱 브라우저 포함) 수~수십 km 흐린 위치가 옴
         if (accuracy > 2000) setMsg(`위치가 대략적이에요(오차 약 ${Math.round(accuracy / 1000)}km). 휴대폰 설정에서 이 앱의 '정확한 위치'를 켜 주세요.`);
       },

@@ -1,3 +1,4 @@
+import { isMyLoc, myLocName } from './lib/labels';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { todayStr } from './lib/format';
@@ -44,7 +45,13 @@ export const useStore = create<State>()(
         const prev = s.site && !(s.lat === p.lat && s.lon === p.lon) ? [{ n: s.site, lat: s.lat, lon: s.lon }] : [];
         const list = [...(site ? [p] : []), ...prev, ...s.recent];
         const seen = new Set<string>();
-        const recent = list.filter(r => { const k = `${r.lat},${r.lon}`; if (!r.n || seen.has(r.n) || seen.has(k)) return false; seen.add(r.n); seen.add(k); return true; }).slice(0, 4);
+        let mine = false;
+        const recent = list.filter(r => {
+          const k = `${r.lat},${r.lon}`;
+          if (!r.n || seen.has(r.n) || seen.has(k)) return false;
+          if (isMyLoc(r.n)) { if (mine) return false; mine = true; } // 내 위치는 가장 최근 하나만
+          seen.add(r.n); seen.add(k); return true;
+        }).slice(0, 4);
         return { lat: p.lat, lon: p.lon, site, recent, seq: s.seq + 1 };
       }),
       renameSite: (seq, site) => set(s => {
@@ -55,6 +62,13 @@ export const useStore = create<State>()(
     {
       name: 'starfinder',
       // 날짜·선택·필터·적색모드는 매번 새로 시작
+      // 예전에 저장된 '내 위치 (파주시 운정2동 부근)' 같은 긴 이름을 새 형식으로
+      merge: (saved, cur) => {
+        const p = { ...(saved as Partial<State>) };
+        if (p.site && isMyLoc(p.site)) p.site = myLocName(p.site);
+        if (p.recent) p.recent = p.recent.map(r => (isMyLoc(r.n) ? { ...r, n: myLocName(r.n) } : r));
+        return { ...cur, ...p };
+      },
       partialize: s => ({ lat: s.lat, lon: s.lon, site: s.site, bortle: s.bortle, ap: s.ap, fl: s.fl, eps: s.eps, afov: s.afov, minAlt: s.minAlt, gear: s.gear, asked: s.asked, lpAlpha: s.lpAlpha, recent: s.recent }),
     },
   ),

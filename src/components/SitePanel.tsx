@@ -17,7 +17,7 @@ interface Props { week: ReturnType<typeof useWeek>; open: boolean; setOpen: (v: 
 const SKY_SHORT = (b: number) => b <= 3 ? '어두운 시골 하늘' : b <= 5 ? '교외 하늘' : b <= 7 ? '밝은 교외 하늘' : '도시 하늘';
 
 /** 결론(제목) → 관측지·날짜 한 줄 → 관측 시작 → 장비·하늘 설정 한 줄 */
-export function SitePanel({ week, open, setOpen, news, logSlot, ready, headline, subline, siteLine, est, onGear, onMap }: Props) {
+export function SitePanel({ week, open, setOpen, news, logSlot, ready, headline, subline, est, onGear, onMap }: Props) {
   const s = useStore();
   const b = s.bortle === 'auto' ? (est != null ? sqmToBortle(est) : null) : s.bortle;
   const [, m, d] = s.date.split('-').map(Number);
@@ -56,7 +56,7 @@ export function SitePanel({ week, open, setOpen, news, logSlot, ready, headline,
               <span aria-hidden="true">›</span>
             </button>
           )}
-          <p className="small mute siteCoord">{siteLine.replace(/^관측지: .*? · /, '좌표 ')}</p>
+          <p className="small mute siteCoord">좌표 {coordName(s.lat, s.lon)}</p>
           <Presets />
           {spots.length > 0 && <>
             <h3 className="spotH">가까운 어두운 곳</h3>

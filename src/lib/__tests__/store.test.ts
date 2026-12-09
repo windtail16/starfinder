@@ -20,3 +20,13 @@ describe('관측지 바꾸기', () => {
     expect(s().recent.map(r => r.n)).toEqual(expect.arrayContaining(['대서양', '파주']));
   });
 });
+
+describe('최근 관측지의 내 위치', () => {
+  it('내 위치는 가장 최근 하나만 남음', () => {
+    const s = () => useStore.getState();
+    s().setSite(37.71, 126.75, '내 위치 · 운정2동');
+    s().setSite(37.67, 126.75, '내 위치 · 대화동');
+    s().setSite(37.5, 127.5, '양평 중미산');
+    expect(s().recent.filter(r => r.n.startsWith('내 위치')).map(r => r.n)).toEqual(['내 위치 · 대화동']);
+  });
+});

@@ -31,3 +31,12 @@ export function josa(word: string, pair: '이/가' | '을/를' | '은/는' | '�
 
 /** 고도를 몸 기준으로: 팔을 뻗은 주먹 하나 ≈ 10° */
 export const fists = (alt: number) => { const n = Math.round(alt / 10); return n <= 0 ? '지평선 근처' : `주먹 ${n}개 높이`; };
+
+/** '내 위치'로 시작하는 관측지 이름인가 (최근 목록에서 하나로 합치기용) */
+export const isMyLoc = (name: string) => name.startsWith('내 위치');
+/** 내 위치 이름을 짧게: '파주시 운정2동 부근' → '내 위치 · 운정2동' (예전 '내 위치 (…)' 형식도 변환) */
+export function myLocName(near: string) {
+  const core = near.replace(/^내 위치\s*[(·]?\s*/, '').replace(/\)$/, '').replace(/ 부근$/, '').trim();
+  const last = core.split(/\s+/).pop() ?? '';
+  return last ? `내 위치 · ${last}` : '내 위치';
+}
