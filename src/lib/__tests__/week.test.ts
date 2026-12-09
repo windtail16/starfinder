@@ -17,3 +17,13 @@ describe('이번 주 관측 지수', () => {
     expect(s.hours).toBeLessThan(nw.hours * 0.5);
   });
 });
+
+describe('날짜 부르는 말', () => {
+  it('오늘·내일·어젯밤·그 밖의 날', async () => {
+    const { nightLabel } = await import('../format');
+    expect(nightLabel('2026-12-09', '2026-12-09')).toBe('오늘 밤');
+    expect(nightLabel('2026-12-10', '2026-12-09')).toBe('내일 밤');
+    expect(nightLabel('2026-12-08', '2026-12-09')).toBe('어젯밤');
+    expect(nightLabel('2026-12-14', '2026-12-09')).toBe('12월 14일(월) 밤');
+  });
+});

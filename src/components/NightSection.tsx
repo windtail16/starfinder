@@ -1,6 +1,6 @@
 import { SectionHead } from './SectionHead';
 import { useEffect, useRef, useState } from 'react';
-import { fmtTime, localHour, phaseName } from '../lib/format';
+import { fmtTime, localHour, phaseName, nightLabel, nightOf } from '../lib/format';
 import { LEAD_TXT, modelNames, nightWx } from '../lib/weather';
 import { useStore } from '../store';
 import { HoverTip, useHoverX } from './HoverTip';
@@ -123,16 +123,16 @@ export function NightSection({ n, results, weather, cloudAt, ready }: { n: Night
   const t0 = n.grid[0].ms, t1 = n.grid[n.grid.length - 1].ms;
   const ms = n.moonset?.getTime(), mr = n.moonrise?.getTime();
   let a: string;
-  if (ws && ws.avg > 0.7) a = '구름이 많을 것으로 예보돼요. 오늘은 관측이 어려울 수 있어요. 출발 전 위성 구름 영상과 최신 예보를 다시 확인하세요.';
+  if (ws && ws.avg > 0.7) a = '구름이 많을 것으로 예보돼요. 관측이 어려울 수 있어요. 출발 전 위성 구름 영상과 최신 예보를 다시 확인하세요.';
   else if (n.darkMin >= 400) a = '달이 없는 아주 좋은 밤이에요. 해가 지고 1시간 반쯤 지나 완전히 어두워지면 은하와 성운부터 노려 보세요.';
-  else if (n.moonFrac > 0.75 && n.darkMin < 60) a = '달이 밝아 희미한 은하·성운은 어려워요. 오늘은 달 표면, 행성, 밝은 성단과 색이 예쁜 이중성 위주로 보세요.';
+  else if (n.moonFrac > 0.75 && n.darkMin < 60) a = '달이 밝아 희미한 은하·성운은 어려워요. 이날은 달 표면, 행성, 밝은 성단과 색이 예쁜 이중성 위주로 보세요.';
   else if (ms && ms > t0 && ms < t1 && n.darkMin > 60) a = `저녁엔 달을 먼저 보고, 달이 지는 ${fmtTime(ms, tz)} 이후부터 은하·성운을 보세요.`;
   else if (mr && mr > t0 && mr < t1 && n.darkMin > 60) a = `달이 뜨는 ${fmtTime(mr, tz)} 전까지가 은하·성운을 볼 기회예요. 그 뒤엔 행성과 성단으로 바꾸세요.`;
   else a = '달빛이 조금 있지만 밝은 딥스카이 천체는 충분히 볼 수 있어요. 난이도 쉬움부터 차례로 도전해 보세요.';
   if (ws?.best && ws.avg <= 0.7) a += ` 가장 길게 맑은 시간은 ${fmtTime(ws.best[0], tz)}–${fmtTime(ws.best[1] + 600000, tz)}예요.`;
 
   // 밤사이 기온·습도·바람·이슬 (어두운 시간 전체)
-  const gear = useStore(st => st.gear);
+  const gear = useStore(st => st.gear), date = useStore(st => st.date);
   const warn: string[] = [];
   const darkG = n.grid.filter(g => g.sunAlt < -12);
   const wx = weather.status === 'ok' && weather.data && darkG.length ? nightWx(weather.data, darkG[0].ms, darkG[darkG.length - 1].ms) : null;
@@ -148,7 +148,7 @@ export function NightSection({ n, results, weather, cloudAt, ready }: { n: Night
   return (
     <section className="band nightband">
       <div className="wrap">
-        <SectionHead title="오늘 밤의 흐름" />
+        <SectionHead title={`${nightOf(date)} 흐름`} />
         {ready ? <>
           <p className="advice" style={{ marginTop: 8 }}>{a}</p>
           {warn.map(w => <p className="warnNote" key={w}>{w}</p>)}
@@ -178,7 +178,7 @@ export function NightSection({ n, results, weather, cloudAt, ready }: { n: Night
         <dl className="metrics">{[...kpis, ...(wx ? wxKpi(wx) : [])].map(m => (
           <div className="met" key={m.k}><dt>{m.k}</dt><dd><b>{m.v}</b>{m.s && <span>{m.s}</span>}</dd></div>
         ))}</dl>
-        {ready && <p className="small mute" style={{ margin: '10px 0 0' }}>오늘 밤 볼 수 있는 천체 {nVis}개 (쉬움 {c.easy} · 보통 {c.medium} · 어려움 {c.hard})</p>}
+        {ready && <p className="small mute" style={{ margin: '10px 0 0' }}>{nightLabel(date)} 볼 수 있는 천체 {nVis}개 (쉬움 {c.easy} · 보통 {c.medium} · 어려움 {c.hard})</p>}
       </div>
     </section>
   );

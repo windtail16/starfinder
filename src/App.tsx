@@ -1,3 +1,4 @@
+import { nightLabel } from './lib/format';
 import { lazy, Suspense, useEffect, useState, type ReactNode, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { activeSession, startSession, db } from './lib/log';
@@ -68,7 +69,7 @@ export default function App() {
     ws && ws.avg > 0.7 ? `${site}, 구름 많은 밤 — 관측이 어려울 수 있어요`
     : n.darkMin >= 240 && (!ws || ws.clearMin >= 180) ? `${site}, 달 없는 어둠 ${(n.darkMin / 60).toFixed(0)}시간 — ${galaxies >= 3 ? '은하' : '별'} 보기 좋은 밤`
     : n.moonFrac > 0.75 ? `${site}, 밝은 달의 밤 — 달과 행성, 성단이 주인공`
-    : `${site}, 오늘 밤 볼 수 있는 천체 ${vis}개`;
+    : `${site}, ${nightLabel(s.date)} 볼 수 있는 천체 ${vis}개`;
   const subline = `${m}월 ${d}일 저녁부터 다음 날 새벽까지 · ${BORTLE_TXT[sky.bortle] ?? ''}`;
   const picks = topPicks(results);
   const events = useSkyEvents();
@@ -113,7 +114,7 @@ export default function App() {
             <Picks picks={picks} tz={n.tzMin} onPick={openDetail} ready={ready} />
             <ObjectList results={results} n={n} cloudAt={cloudAt} ready={ready} pickIds={picks.map(r => r.o.id)} />
           </div>
-          <aside className="b2side" aria-label="오늘 밤 상황">
+          <aside className="b2side" aria-label={`${nightLabel(s.date)} 상황`}>
             <NightSection n={n} results={results} weather={weather} cloudAt={cloudAt} ready={ready} />
             <SkyNews ev={events} />
           </aside>
