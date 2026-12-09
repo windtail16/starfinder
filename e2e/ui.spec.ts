@@ -123,6 +123,25 @@ test('상세: 자세한 수치', async ({ page }) => {
   expect(report(await audit(page, '.detail')), '자세한 수치 문제').toBe('');
 });
 
+test('PC: 위 맥락 바·상세 패널·그래프 말풍선', async ({ page }, info) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1100, 'PC 전용');
+  await open(page);
+  await expect(page.locator('.topbar')).not.toHaveClass(/on/);
+  await page.locator('.b2main h2').nth(1).scrollIntoViewIfNeeded();
+  await expect(page.locator('.topbar')).toHaveClass(/on/);
+  await expect(page.locator('.topbar .tbSite')).toContainText('파주');
+  await page.locator('.tbl tbody tr').first().click();
+  await expect(page.locator('.dpanel')).toBeVisible();
+  const box = await page.locator('.dpanel .chart svg').boundingBox();
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await expect(page.locator('.dpanel .htip')).toBeVisible();
+  await page.waitForTimeout(400); // 패널이 미끄러져 들어오는 시간
+  await page.screenshot({ path: info.outputPath('desk.png'), scale: 'css' });
+  expect(report(await audit(page, '.dpanel')), '상세 패널 문제').toBe('');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.dpanel')).toHaveCount(0);
+});
+
 test('이번 주 언제 볼까', async ({ page }) => {
   await open(page);
   await expect(page.locator('.wday')).toHaveCount(7);

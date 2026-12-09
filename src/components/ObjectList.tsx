@@ -1,3 +1,4 @@
+import { useMedia } from '../hooks';
 import { useEffect, useState } from 'react';
 import { RANK, TYPE_KO, dispName, fmtTime, subName } from '../lib/format';
 import { useStore } from '../store';
@@ -32,6 +33,14 @@ export function ObjectList({ results, n, cloudAt, ready, pickIds = [] }: { resul
   const nOn = +(typeF !== 'all') + +(s.lvF !== 'hard') + +(s.sortF !== 'rec');
   const sel = s.selId ? results.find(r => r.o.id === s.selId) ?? null : null;
   const tz = n.tzMin;
+  const desk = useMedia('(min-width: 1100px)');
+  // PC: 상세는 오른쪽에서 열리는 패널(목록 자리를 지킴). ESC로 닫기
+  useEffect(() => {
+    if (!desk || !sel) return;
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') s.set({ selId: null }); };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [desk, sel, s]);
   const pickRow = (id: string) => { s.set({ selId: id }); if (window.innerWidth <= 980) document.getElementById('detail')?.scrollIntoView({ block: 'start' }); };
   return (
     <section className="band">
@@ -55,7 +64,7 @@ export function ObjectList({ results, n, cloudAt, ready, pickIds = [] }: { resul
           </div>
           {sheet && <div className="scrim" onClick={() => setSheet(false)} />}
         </div>
-        <div className="lst">
+        <div className={desk ? 'lst one' : 'lst'}>
           <div style={{ overflowX: 'auto' }}>
             <table className="tbl">
               <thead><tr><th>천체</th><th>난이도</th><th className="num">가장 좋은 때</th><th className="num hide-s">고도·방향</th><th className="num hide-s">밝기</th></tr></thead>
@@ -74,8 +83,14 @@ export function ObjectList({ results, n, cloudAt, ready, pickIds = [] }: { resul
             {ready && total > limit && <button className="chip more" onClick={() => setLimit(l => l + 40)}>더 보기 ({total - limit}개 더)</button>}
             <p className="small mute">{!ready ? <Sk inline w={220} h={12} /> : total ? `${Math.min(limit, total)} / ${total}개 · 시각 아래 작은 글씨는 고도 ${s.minAlt}° 이상으로 보이는 시간대` : '조건에 맞는 천체가 없어요.'}</p>
           </div>
-          <Detail r={sel} n={n} minAlt={+s.minAlt} cloudAt={cloudAt} />
+          {!desk && <Detail r={sel} n={n} minAlt={+s.minAlt} cloudAt={cloudAt} />}
         </div>
+        {desk && sel && (
+          <div className="dpanel" role="dialog" aria-label={`${dispName(sel.o)} 자세히`}>
+            <button className="chip sm dclose" onClick={() => s.set({ selId: null })} aria-label="닫기">닫기 ✕</button>
+            <Detail r={sel} n={n} minAlt={+s.minAlt} cloudAt={cloudAt} />
+          </div>
+        )}
       </div>
     </section>
   );

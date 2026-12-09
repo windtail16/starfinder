@@ -476,7 +476,7 @@ export class GlobeView {
     }
     const tierOn = [dist < 2.7 && dist > 1.32, dist < 1.62, dist < 1.24, dist > 1.75];
     // 이름 수가 많으므로: 뒤편·화면 밖은 계산 전에 거르고, 화면에 충분히 놓이면 멈춤. 글자 요소는 처음 보일 때 만듦
-    const facing = 0.2 + Math.max(0, 2.4 - dist) * 0.25; // 확대할수록 화면 가운데 근처만
+    const facing = 0.42 + Math.max(0, 2.4 - dist) * 0.2; // 지구 가장자리(약 65° 밖) 글자는 숨겨 잡음 줄이기, 확대할수록 가운데 근처만
     let placed = 0;
     for (const n of this.names) {
       const show = placed < 140 && tierOn[n.tier] && n.n.dot(camDir) >= facing;

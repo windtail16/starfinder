@@ -11,7 +11,7 @@ const LogList = lazy(() => import('./components/LogViews').then(m => ({ default:
 const SkyView = lazy(() => import('./components/SkyView').then(m => ({ default: m.SkyView })));
 const SessionView = lazy(() => import('./components/LogViews').then(m => ({ default: m.SessionView })));
 import { useStore } from './store';
-import { useStaticData, usePlan } from './hooks';
+import { useStaticData, usePlan, useWeek, useMedia } from './hooks';
 import { IconSprite } from './components/Icons';
 import { GlobePane } from './components/GlobePane';
 import { SitePanel } from './components/SitePanel';
@@ -24,6 +24,7 @@ import { ObjectList } from './components/ObjectList';
 import { GearDrawer } from './components/GearDrawer';
 import { OfflineBanner } from './components/OfflineBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { TopBar } from './components/TopBar';
 
 export default function App() {
   const { catalog, skyReady, placesReady } = useStaticData();
@@ -65,6 +66,10 @@ export default function App() {
   const subline = `${m}월 ${d}일 저녁부터 다음 날 새벽까지 · ${BORTLE_TXT[sky.bortle] ?? ''}`;
   const picks = topPicks(results);
   const events = useSkyEvents();
+  const week = useWeek(s.lat, s.lon);
+  const [siteOpen, setSiteOpen] = useState(false);
+  const desk = useMedia('(min-width: 1100px)');
+  const changeSite = () => { setSiteOpen(true); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   const start = async () => {
     const draft = sessionDraft({ site: s.site, lat: s.lat, lon: s.lon, date: s.date, n, sky, est, scope, weather: weather.data, cloudAt });
@@ -78,7 +83,8 @@ export default function App() {
   if (route.view === 'session') overlay = <SessionView id={route.id} catalog={catalog} />;
   if (route.view === 'sky') overlay = <SkyView targetId={route.target} results={results} catalog={catalog} night={n} />;
 
-  const openDetail = (id: string) => { s.set({ selId: id }); requestAnimationFrame(() => document.getElementById('detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
+  // 휴대폰은 목록 위 상세로 이동, PC는 오른쪽 패널로 열려 제자리 유지
+  const openDetail = (id: string) => { s.set({ selId: id }); if (!desk) requestAnimationFrame(() => document.getElementById('detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
 
   return (
     <>
@@ -86,16 +92,31 @@ export default function App() {
       <OfflineBanner />
       {overlay && <ErrorBoundary key={route.view} onClose={() => go('/')}><Suspense fallback={<div className="logPage"><p className="small mute" style={{ padding: 24 }}>불러오는 중…</p></div>}>{overlay}</Suspense></ErrorBoundary>}
       <div hidden={route.view !== 'main'}>
+      {desk && <TopBar days={week.days} onChange={changeSite} onStart={active ? () => go('/field') : start} startLabel={active ? '이어서 기록' : '관측 시작'} />}
       <header className="band hero">
         <div className="wrap top">
           {(wide || mapOpen) && <GlobePane n={n} skyReady={skyReady} placesReady={placesReady} siteLine={siteLine} startBig={!wide} onClose={wide ? undefined : () => setMapOpen(false)} />}
-          <SitePanel news={<SkyNewsLine ev={events} />} logSlot={<LogButtons active={active} count={activeCount} onStart={start} />} ready={ready} headline={headline} subline={subline} siteLine={siteLine} est={est} onGear={() => setGear(true)} onMap={wide ? undefined : () => setMapOpen(true)} />
+          <SitePanel week={week} open={siteOpen} setOpen={setSiteOpen} news={<SkyNewsLine ev={events} />} logSlot={<LogButtons active={active} count={activeCount} onStart={start} />} ready={ready} headline={headline} subline={subline} siteLine={siteLine} est={est} onGear={() => setGear(true)} onMap={wide ? undefined : () => setMapOpen(true)} />
         </div>
       </header>
-      <Picks picks={picks} tz={n.tzMin} onPick={openDetail} ready={ready} />
-      <NightSection n={n} results={results} weather={weather} cloudAt={cloudAt} ready={ready} />
-      <SkyNews ev={events} />
-      <ObjectList results={results} n={n} cloudAt={cloudAt} ready={ready} pickIds={picks.map(r => r.o.id)} />
+      {desk ? (
+        // PC: 왼쪽은 고르기(추천·목록), 오른쪽은 늘 보이는 오늘 밤 상황(흐름·날씨·소식)
+        <div className="body2">
+          <div className="b2main">
+            <Picks picks={picks} tz={n.tzMin} onPick={openDetail} ready={ready} />
+            <ObjectList results={results} n={n} cloudAt={cloudAt} ready={ready} pickIds={picks.map(r => r.o.id)} />
+          </div>
+          <aside className="b2side" aria-label="오늘 밤 상황">
+            <NightSection n={n} results={results} weather={weather} cloudAt={cloudAt} ready={ready} />
+            <SkyNews ev={events} />
+          </aside>
+        </div>
+      ) : <>
+        <Picks picks={picks} tz={n.tzMin} onPick={openDetail} ready={ready} />
+        <NightSection n={n} results={results} weather={weather} cloudAt={cloudAt} ready={ready} />
+        <SkyNews ev={events} />
+        <ObjectList results={results} n={n} cloudAt={cloudAt} ready={ready} pickIds={picks.map(r => r.o.id)} />
+      </>}
       <footer className="band" style={{ borderTop: '1px solid var(--line)' }}>
         <div className="wrap small mute" style={{ maxWidth: '80ch', display: 'grid', gap: 8 }}>
           <p style={{ margin: 0 }}><b style={{ color: 'var(--ink)' }}>계산 방식</b> — 해·달·행성 위치는 astronomy-engine, 딥스카이 천체는 OpenNGC 카탈로그(메시에 110개 + 밝은 NGC/IC)로 계산해요. 난이도는 하늘 밝기(광해 + 달빛), 대기 소광, 구경에 따른 한계등급과 천체 중심부 표면밝기를 비교한 <b style={{ color: 'var(--ink)' }}>근사 모델</b>이에요.</p>

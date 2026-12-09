@@ -83,3 +83,10 @@ export function usePlan(catalog: CatalogObject[] | null, skyReady: boolean) {
   );
   return { n, est, sky, weather, cloudAt, results, scope };
 }
+
+/** 미디어 쿼리 일치 여부 (화면 크기가 바뀌면 다시 그림) */
+export function useMedia(q: string) {
+  const [m, setM] = useState(() => window.matchMedia(q).matches);
+  useEffect(() => { const mq = window.matchMedia(q); const f = () => setM(mq.matches); f(); mq.addEventListener('change', f); return () => mq.removeEventListener('change', f); }, [q]);
+  return m;
+}

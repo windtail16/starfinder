@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { track, transit, airmass, sep } from '../lib/engine';
 import { CON, TYPE_KO, dispName, fmtTime, localHour, subName } from '../lib/format';
 import { Ic } from './Icons';
+import { HoverTip, useHoverX } from './HoverTip';
 import { Lv } from './common';
 import { MyHistory } from './LogBits';
 import { go } from '../route';
@@ -22,9 +23,19 @@ function Chart({ n, r, minAlt, cloudAt }: { n: Night; r: EvalResult; minAlt: num
   const f = new Date(t0 + tz * 60000); f.setUTCMinutes(0, 0, 0);
   for (let ms = f.getTime() - tz * 60000 + 3600e3; ms < t1; ms += 3600e3) hours.push(ms);
   const every = W < 360 ? 3 : 2;
+  const [hx, hov] = useHoverX();
+  let tip: string[] | null = null, tipX = 0;
+  if (hx != null && W > 0 && hx >= L && hx <= W - R) {
+    const ms = t0 + ((hx - L) / (W - L - R)) * (t1 - t0);
+    const p = tr.reduce((a, q) => (Math.abs(q.ms - ms) < Math.abs(a.ms - ms) ? q : a), tr[0]);
+    const g = n.grid.reduce((a, q) => (Math.abs(q.ms - ms) < Math.abs(a.ms - ms) ? q : a), n.grid[0]);
+    const c = cloudAt?.(g.ms);
+    tipX = x(p.ms);
+    tip = [fmtTime(p.ms, tz), `고도 ${Math.round(p.alt)}°${p.alt < minAlt ? ' (낮음)' : ''}`, ...(c ? [`구름 ${Math.round(c.total)}%`] : []), g.moonAlt > 0 ? `달 고도 ${Math.round(g.moonAlt)}°` : '달 없음'];
+  }
   return (
     <div className="fig chart">
-      <svg ref={ref} role="img" aria-label="밤 동안의 고도 변화 그래프">
+      <svg ref={ref} role="img" aria-label="밤 동안의 고도 변화 그래프" {...hov}>
         {W > 0 && <>
           {n.grid.slice(0, -1).map((g, i) => {
             const op = g.sunAlt < -18 ? 0 : g.sunAlt < -12 ? 0.08 : g.sunAlt < -6 ? 0.16 : 0.26;
@@ -41,6 +52,7 @@ function Chart({ n, r, minAlt, cloudAt }: { n: Night; r: EvalResult; minAlt: num
           <circle cx={x(r.best.ms)} cy={y(r.best.alt)} r="5" fill="#ff7a66" />
           {hours.map(ms => localHour(ms, tz) % every ? null : <text key={ms} x={x(ms)} y={H - 6} fill="#9aa3c4" fontSize="11" textAnchor="middle">{localHour(ms, tz)}시</text>)}
           <text x={W - R} y={T + 22} fill="#9aa3c4" fontSize="11" textAnchor="end">{r.o.t !== 'moon' ? '점선: 달 · ' : ''}빨간 점선: 최소 고도{cloudAt ? ' · 위 띠: 구름' : ''}</text>
+          {tip && <HoverTip x={tipX} W={W} top={T} bottom={H - B} lines={tip} />}
         </>}
       </svg>
     </div>

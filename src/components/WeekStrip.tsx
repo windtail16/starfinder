@@ -1,13 +1,13 @@
 import { useStore } from '../store';
-import { useWeek } from '../hooks';
+import type { useWeek } from '../hooks';
 
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 const LABEL = ['흐림', '조금', '괜찮음', '좋음'];
 
 /** 이번 주 7일: 어둡고 맑은 시간을 별점으로. 누르면 그날로 */
-export function WeekStrip() {
+export function WeekStrip({ week }: { week: ReturnType<typeof useWeek> }) {
   const s = useStore();
-  const { days, status } = useWeek(s.lat, s.lon);
+  const { days, status } = week;
   const best = status === 'ok' ? days.reduce((a, d) => (d.hours > a.hours ? d : a), days[0]) : null;
   return (
     <div className="week" aria-label="이번 주 관측 지수">

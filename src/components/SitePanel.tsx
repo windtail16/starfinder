@@ -1,4 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
+import type { useWeek } from '../hooks';
 import { darkSpots } from '../lib/darkSpots';
 import { pickSite } from '../actions';
 import { useStore } from '../store';
@@ -11,14 +12,13 @@ import { Sk } from './Skeleton';
 import { GearAsk, gearLabel } from './GearPick';
 import { WeekStrip } from './WeekStrip';
 
-interface Props { news?: ReactNode; logSlot?: ReactNode; ready: boolean; headline: string; subline: string; siteLine: string; est: number | null; onGear: () => void; onMap?: () => void }
+interface Props { week: ReturnType<typeof useWeek>; open: boolean; setOpen: (v: boolean | ((o: boolean) => boolean)) => void; news?: ReactNode; logSlot?: ReactNode; ready: boolean; headline: string; subline: string; siteLine: string; est: number | null; onGear: () => void; onMap?: () => void }
 
 const SKY_SHORT = (b: number) => b <= 3 ? '어두운 시골 하늘' : b <= 5 ? '교외 하늘' : b <= 7 ? '밝은 교외 하늘' : '도시 하늘';
 
 /** 결론(제목) → 관측지·날짜 한 줄 → 관측 시작 → 장비·하늘 설정 한 줄 */
-export function SitePanel({ news, logSlot, ready, headline, subline, siteLine, est, onGear, onMap }: Props) {
+export function SitePanel({ week, open, setOpen, news, logSlot, ready, headline, subline, siteLine, est, onGear, onMap }: Props) {
   const s = useStore();
-  const [open, setOpen] = useState(false);
   const b = s.bortle === 'auto' ? (est != null ? sqmToBortle(est) : null) : s.bortle;
   const [, m, d] = s.date.split('-').map(Number);
   const spots = useMemo(() => (open ? darkSpots(s.lat, s.lon, est) : []), [open, s.lat, s.lon, est]);
@@ -66,7 +66,7 @@ export function SitePanel({ news, logSlot, ready, headline, subline, siteLine, e
           {onMap && <button className="chip mapBtn" onClick={onMap}>지구본·광해 지도에서 고르기</button>}
         </div>
       )}
-      <WeekStrip />
+      <WeekStrip week={week} />
       {news}
       {logSlot}
       <button className="setLine" aria-haspopup="dialog" onClick={onGear}>

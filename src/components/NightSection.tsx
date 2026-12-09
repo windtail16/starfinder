@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { fmtTime, localHour, phaseName } from '../lib/format';
 import { LEAD_TXT, modelNames, nightWx } from '../lib/weather';
 import { useStore } from '../store';
+import { HoverTip, useHoverX } from './HoverTip';
 import type { Night, EvalResult, Cloud } from '../lib/types';
 import type { WeatherState } from '../hooks';
 import { Sk } from './Skeleton';
@@ -38,9 +39,17 @@ function Timeline({ n, cloudAt, wxLoading }: { n: Night; cloudAt?: (ms: number) 
   for (let ms = f.getTime() - tz * 60000 + 3600e3; ms < t1; ms += 3600e3) hours.push(ms);
   const step = W < 520 ? 2 : 1;
   const yMoon = showCloud ? 94 : 62, yLbl = yMoon + 26, yHour = H - 8;
+  const [hx, hov] = useHoverX();
+  let tip: string[] | null = null;
+  if (hx != null && W > 0 && hx >= 8 && hx <= W - 8) {
+    const ms = t0 + ((hx - 8) / (W - 16)) * (t1 - t0);
+    const p = g.reduce((a, q) => (Math.abs(q.ms - ms) < Math.abs(a.ms - ms) ? q : a), g[0]);
+    const c = cloudAt?.(p.ms);
+    tip = [fmtTime(p.ms, tz), p.sunAlt < -18 ? '완전한 어둠' : p.sunAlt < -12 ? '거의 어두움' : p.sunAlt < -6 ? '박명' : '해 질 무렵', ...(c ? [`구름 ${Math.round(c.total)}%`] : []), p.moonAlt > 0 ? `달 떠 있음 (고도 ${Math.round(p.moonAlt)}°)` : '달 없음'];
+  }
   return (
     <div className="fig tl" style={{ height: H, marginTop: 12 }}>
-      <svg ref={ref} role="img" aria-label="일몰부터 일출까지 하늘의 어둠, 구름, 달이 떠 있는 시간">
+      <svg ref={ref} role="img" aria-label="일몰부터 일출까지 하늘의 어둠, 구름, 달이 떠 있는 시간" {...hov}>
         {W > 0 && <>
           <defs><linearGradient id="sky" x1="0" x2="1">{g.map((p, i) => <stop key={i} offset={(i / (g.length - 1)).toFixed(4)} stopColor={skyCol(p.sunAlt)} />)}</linearGradient></defs>
           <rect x="8" y="10" width={W - 16} height="44" rx="10" fill="url(#sky)" />
@@ -66,6 +75,7 @@ function Timeline({ n, cloudAt, wxLoading }: { n: Night; cloudAt?: (ms: number) 
           })}
           <text x="12" y="46" fill="#cfd6f5" fontSize="12">일몰 {fmtTime(t0, tz)}</text>
           <text x={W - 12} y="46" fill="#cfd6f5" fontSize="12" textAnchor="end">일출 {fmtTime(t1, tz)}</text>
+          {tip && hx != null && <HoverTip x={hx} W={W} top={6} bottom={H - 20} lines={tip} />}
         </>}
       </svg>
     </div>
