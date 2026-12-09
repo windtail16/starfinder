@@ -1,3 +1,4 @@
+import { act } from '../lib/analytics';
 import type { JSX } from 'react';
 import { SectionHead } from './SectionHead';
 import { useEffect, useState } from 'react';
@@ -57,7 +58,7 @@ export function SkyNews({ ev }: { ev: SkyEvent[] | null }) {
         <ul className="news">
           {ev.map(e => (
             <li key={e.kind + e.ms}>
-              <button className={`newsItem${e.date === s.date ? ' on' : ''}`} aria-pressed={e.date === s.date} onClick={() => { s.set({ date: e.date }); toast(`${md(e.date)} 밤 계획으로 바꿨어요`); }}>
+              <button className={`newsItem${e.date === s.date ? ' on' : ''}`} aria-pressed={e.date === s.date} onClick={() => { s.set({ date: e.date }); act('news'); toast(`${md(e.date)} 밤 계획으로 바꿨어요`); }}>
                 <span className="newsIc" aria-hidden="true"><Ico k={e.kind} /></span>
                 <span className="newsBody"><span className="newsT"><b>{e.title}</b><span className="small mute">{md(e.date)} 밤</span></span><span className="small">{e.desc}</span></span>
               </button>

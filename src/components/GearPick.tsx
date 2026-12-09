@@ -1,3 +1,4 @@
+import { act } from '../lib/analytics';
 import { useStore } from '../store';
 import type { GearKind } from '../lib/types';
 
@@ -15,7 +16,7 @@ export function GearChoice({ onScope }: { onScope?: () => void }) {
     <div className="gearChoice" role="radiogroup" aria-label="보는 도구">
       {GEAR.map(g => (
         <button key={g.k} role="radio" aria-checked={s.asked && s.gear === g.k} className="gearOpt"
-          onClick={() => { s.set({ gear: g.k, asked: true }); if (g.k === 'scope') onScope?.(); }}>
+          onClick={() => { s.set({ gear: g.k, asked: true }); act(`gear-${g.k}`); if (g.k === 'scope') onScope?.(); }}>
           <b>{g.n}</b><span>{g.d}</span>
         </button>
       ))}

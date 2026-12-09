@@ -1,3 +1,4 @@
+import { act } from '../lib/analytics';
 import { shortDate } from '../lib/format';
 import { useStore } from '../store';
 import type { useWeek } from '../hooks';
@@ -24,7 +25,7 @@ export function WeekStrip({ week }: { week: ReturnType<typeof useWeek> }) {
           return (
             <button key={d.date} role="listitem" className={`wday s${d.stars}${on ? ' on' : ''}`} aria-pressed={on}
               aria-label={`${m}월 ${dd}일 ${wd}요일, ${LABEL[d.stars]}, 어둡고 맑은 시간 약 ${d.hours.toFixed(1)}시간, 달 ${Math.round(d.moon * 100)}%`}
-              onClick={() => s.set({ date: d.date })}>
+              onClick={() => { s.set({ date: d.date }); act('week', true); }}>
               <span className="wdN">{wd}</span>
               <span className="wdD">{dd}</span>
               <span className="wdS" aria-hidden="true">{d.stars ? '★'.repeat(d.stars) : '☁'}</span>

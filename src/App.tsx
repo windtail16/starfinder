@@ -1,3 +1,4 @@
+import { view, act } from './lib/analytics';
 import { nightLabel } from './lib/format';
 import { lazy, Suspense, useEffect, useState, type ReactNode, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -72,6 +73,11 @@ export default function App() {
   const subline = `${m}월 ${d}일 저녁부터 다음 날 새벽까지 · ${BORTLE_TXT[sky.bortle] ?? ''}`;
   const picks = topPicks(results);
   // 탭을 열어 둔 채 날짜가 바뀌면: 하늘 소식·7일 별점을 다시 계산하고, '오늘'을 보던 중이면 새 오늘로 넘김
+  useEffect(() => { view(location.hash); }, [route.view]);
+  // 관측지·날짜를 바꿔 보는지(방문당 한 번만 셈)
+  const first = useRef(true);
+  useEffect(() => { if (first.current) return; act('site-change', true); }, [s.site]);
+  useEffect(() => { if (first.current) { first.current = false; return; } act('date-change', true); }, [s.date]);
   const today = useToday();
   const prevToday = useRef(today);
   useEffect(() => {
@@ -83,7 +89,7 @@ export default function App() {
   const desk = useMedia('(min-width: 1100px)');
   const changeSite = () => { setSiteOpen(true); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
-  const start = async () => {
+  const start = async () => { act('start');
     const draft = sessionDraft({ site: s.site, lat: s.lat, lon: s.lon, date: s.date, n, sky, est, scope, weather: weather.data, cloudAt });
     await startSession(draft);
     go('/field');
@@ -134,7 +140,8 @@ export default function App() {
         <details className="wrap small mute foot">
           <summary>출처와 계산 방식</summary>
           <div style={{ display: 'grid', gap: 8, maxWidth: '80ch', marginTop: 8 }}>
-          <p style={{ margin: 0 }}><b style={{ color: 'var(--ink)' }}>계산 방식</b> — 해·달·행성 위치는 astronomy-engine, 딥스카이 천체는 OpenNGC 카탈로그(메시에 110개 + 밝은 NGC/IC)로 계산해요. 난이도는 하늘 밝기(광해 + 달빛), 대기 소광, 구경에 따른 한계등급과 천체 중심부 표면밝기를 비교한 <b style={{ color: 'var(--ink)' }}>근사 모델</b>이에요.</p>
+          <p style={{ margin: 0 }}>방문 통계는 Vercel Web Analytics로 화면·주요 버튼을 몇 번 썼는지만 세요. 쿠키를 쓰지 않고 개인을 알아볼 수 있는 정보는 모으지 않아요.</p>
+            <p style={{ margin: 0 }}><b style={{ color: 'var(--ink)' }}>계산 방식</b> — 해·달·행성 위치는 astronomy-engine, 딥스카이 천체는 OpenNGC 카탈로그(메시에 110개 + 밝은 NGC/IC)로 계산해요. 난이도는 하늘 밝기(광해 + 달빛), 대기 소광, 구경에 따른 한계등급과 천체 중심부 표면밝기를 비교한 <b style={{ color: 'var(--ink)' }}>근사 모델</b>이에요.</p>
           <p style={{ margin: 0 }}>날씨는 Open-Meteo를 통해 유럽(ECMWF)·독일(ICON)·미국(GFS)·일본(JMA) 모델의 시간별 운량을 받아 평균하고, 국내 관측지는 3일 이내 기상청 단기예보(하늘상태를 운량으로 환산)도 함께 써요. 또 90일보다 오래된 날짜는 ERA5 재분석 자료를 써요. 광해 수치는 David Lorenz의 2025 광해 지도(NOAA VIIRS 위성 밤 불빛 → Cinzano 모델로 계산한 천정 하늘 밝기)를 쓴 모델 추정값이라 실제 측정과 차이 날 수 있어요. 보틀 등급은 이 하늘 밝기에서 환산한 참고값이에요.</p>
           <p style={{ margin: 0 }}>지구본 이미지: 낮은 Solar System Scope(CC BY 4.0, NASA 자료 기반), 밤 불빛은 NASA Black Marble 2016, 광해 지도는 <a href="https://djlorenz.github.io/astronomy/lp/" target="_blank" rel="noopener">Light Pollution Atlas 2025 (D. Lorenz)</a>, 은하수는 Solar System Scope(CC BY 4.0), 달 표면은 Stellarium·R. Kabatsayev(LROC WAC, CC BY-SA 4.0), 별 목록은 d3-celestial. 행정 경계는 vuski/admdongkor(2026.10), 국경·해외 행정구역·지명·바다 이름은 Natural Earth(퍼블릭 도메인), 별자리 선·이름은 d3-celestial(BSD-3). 날씨 데이터: Open-Meteo.com (CC BY 4.0), 기상청 단기예보(공공데이터포털, 공공누리 제1유형).</p>
           </div>
