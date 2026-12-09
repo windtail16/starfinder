@@ -18,7 +18,7 @@ const P: Record<SkyEvent['kind'], JSX.Element> = {
 const Ico = ({ k }: { k: SkyEvent['kind'] }) => <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P[k]}</svg>;
 
 /** 앞으로 30일 하늘 소식 (계산이 조금 무거워 첫 화면을 그린 뒤 따로 계산) */
-export function useSkyEvents() {
+export function useSkyEvents(today: string) {
   const { lat, lon } = useStore();
   const [ev, setEv] = useState<SkyEvent[] | null>(null);
   useEffect(() => {
@@ -27,7 +27,7 @@ export function useSkyEvents() {
       void import('../lib/events').then(m => { if (alive) setEv(m.skyEvents(lat, lon, tzOf(lat, lon), Date.now(), 30)); });
     }, 300);
     return () => { alive = false; clearTimeout(t); };
-  }, [lat, lon]);
+  }, [lat, lon, today]); // 날짜가 바뀌면(탭을 열어 둔 채 자정이 지나면) 30일을 다시 계산
   return ev;
 }
 const md = shortDate;

@@ -189,6 +189,16 @@ test('상태 공유: 추천 카드는 목록 필터를 바꾸지 않고, 칩 숫
   await expect(page.locator('.lst p.small')).toContainText(`/ ${n1}개`);
 });
 
+test('탭을 열어 둔 채 자정이 지나면 오늘로 넘어감', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('.datebox input')).toHaveValue('2026-12-15');
+  // 탭을 다른 데 두었다가 다음 날 새벽에 돌아온 상황
+  await page.clock.setSystemTime(new Date('2026-12-16T01:00:00+09:00'));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.locator('.datebox input')).toHaveValue('2026-12-16');
+  await expect(page.locator('.wday').first()).toContainText('16');
+});
+
 test('이번 주 언제 볼까', async ({ page }) => {
   await open(page);
   await expect(page.locator('.wday')).toHaveCount(7);

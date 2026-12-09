@@ -12,7 +12,7 @@ const LogList = lazy(() => import('./components/LogViews').then(m => ({ default:
 const SkyView = lazy(() => import('./components/SkyView').then(m => ({ default: m.SkyView })));
 const SessionView = lazy(() => import('./components/LogViews').then(m => ({ default: m.SessionView })));
 import { useStore } from './store';
-import { useStaticData, usePlan, useWeek, useMedia } from './hooks';
+import { useStaticData, usePlan, useWeek, useMedia, useToday } from './hooks';
 import { IconSprite } from './components/Icons';
 import { GlobePane } from './components/GlobePane';
 import { SitePanel } from './components/SitePanel';
@@ -71,8 +71,14 @@ export default function App() {
     : `${site}, ${nightLabel(s.date)} 볼 수 있는 천체 ${vis}개`;
   const subline = `${m}월 ${d}일 저녁부터 다음 날 새벽까지 · ${BORTLE_TXT[sky.bortle] ?? ''}`;
   const picks = topPicks(results);
-  const events = useSkyEvents();
-  const week = useWeek(s.lat, s.lon);
+  // 탭을 열어 둔 채 날짜가 바뀌면: 하늘 소식·7일 별점을 다시 계산하고, '오늘'을 보던 중이면 새 오늘로 넘김
+  const today = useToday();
+  const prevToday = useRef(today);
+  useEffect(() => {
+    if (prevToday.current !== today) { if (useStore.getState().date === prevToday.current) s.set({ date: today }); prevToday.current = today; }
+  }, [today, s]);
+  const events = useSkyEvents(today);
+  const week = useWeek(s.lat, s.lon, today);
   const [siteOpen, setSiteOpen] = useState(false);
   const desk = useMedia('(min-width: 1100px)');
   const changeSite = () => { setSiteOpen(true); window.scrollTo({ top: 0, behavior: 'smooth' }); };

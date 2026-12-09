@@ -42,8 +42,8 @@ export function useWeather(lat: number, lon: number, date: string, nightStart: n
 }
 
 /** 오늘부터 7일 밤의 관측 지수 (날씨 한 번에 받아 밤마다 계산) */
-export function useWeek(lat: number, lon: number): { days: NightScore[]; status: 'loading' | 'ok' | 'error' } {
-  const start = todayStr();
+export function useWeek(lat: number, lon: number, today = todayStr()): { days: NightScore[]; status: 'loading' | 'ok' | 'error' } {
+  const start = today;
   const [wx, setWx] = useState<{ key: string; data?: WeatherData; err?: boolean }>({ key: '' });
   const key = `${lat.toFixed(2)},${lon.toFixed(2)},${start}`;
   useEffect(() => {
@@ -89,4 +89,18 @@ export function useMedia(q: string) {
   const [m, setM] = useState(() => window.matchMedia(q).matches);
   useEffect(() => { const mq = window.matchMedia(q); const f = () => setM(mq.matches); f(); mq.addEventListener('change', f); return () => mq.removeEventListener('change', f); }, [q]);
   return m;
+}
+
+/** 오늘 날짜(이 기기 기준). 화면으로 돌아올 때와 10분마다 확인해 날짜가 바뀌면 다시 그림 */
+export function useToday() {
+  const [today, setToday] = useState(todayStr);
+  useEffect(() => {
+    const check = () => setToday(t => (todayStr() !== t ? todayStr() : t));
+    const onVis = () => { if (document.visibilityState === 'visible') check(); };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('focus', check);
+    const iv = setInterval(check, 10 * 60000);
+    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('focus', check); clearInterval(iv); };
+  }, []);
+  return today;
 }
