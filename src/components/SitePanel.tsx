@@ -49,7 +49,14 @@ export function SitePanel({ week, open, setOpen, news, logSlot, ready, headline,
       {open && (
         <div className="sitePick" id="sitePick">
           <PlaceSearch />
-          <p className="small mute" style={{ margin: '6px 0 10px' }}>{siteLine}</p>
+          {onMap && (
+            <button className="mapBtn" onClick={onMap}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18" /></svg>
+              <span>지도에서 고르기<small>광해 지도로 어두운 곳을 찾아 눌러요</small></span>
+              <span aria-hidden="true">›</span>
+            </button>
+          )}
+          <p className="small mute siteCoord">{siteLine.replace(/^관측지: .*? · /, '좌표 ')}</p>
           <Presets />
           {spots.length > 0 && <>
             <h3 className="spotH">가까운 어두운 곳</h3>
@@ -64,7 +71,6 @@ export function SitePanel({ week, open, setOpen, news, logSlot, ready, headline,
             </ul>
             <p className="small mute" style={{ margin: '6px 0 0' }}>위성 광해 지도로 고른 읍·면 중심이에요. 이동 시간은 직선거리로 어림한 값이고, 실제 관측 장소(주차·출입·안전)는 지도에서 확인하세요.</p>
           </>}
-          {onMap && <button className="chip mapBtn" onClick={onMap}>지구본·광해 지도에서 고르기</button>}
         </div>
       )}
       <WeekStrip week={week} />

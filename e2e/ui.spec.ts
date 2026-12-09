@@ -83,7 +83,7 @@ test('지구본 크게 보기', async ({ page }, info) => {
     await page.locator('.siteBtn').click();
     await expect(page.locator('#sitePick')).toBeVisible();
     expect(report(await audit(page, '.panel')), '관측지 고르기 문제').toBe('');
-    await page.getByRole('button', { name: '지구본·광해 지도에서 고르기' }).click();
+    await page.getByRole('button', { name: /지도에서 고르기/ }).click();
   }
   await expect(page.locator('.gfull')).toBeVisible();
   await page.clock.runFor(1500);
