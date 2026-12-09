@@ -467,3 +467,4 @@ details.ghint[open]{background:rgba(9,12,28,.85);padding:6px 10px 10px;border-ra
 /* 날짜·관측지를 바꾸는 동안: 내용은 그대로, 살짝 흐리게 */
 .updating .picks,.updating .metrics,.updating .tbl tbody{opacity:.55;transition:opacity .2s}
 .logHint{flex-basis:100%;margin:2px 0 0;font-size:var(--fs-xs);color:var(--mute)}
+.spotWarn{color:#ffd9d0}

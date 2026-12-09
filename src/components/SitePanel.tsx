@@ -66,6 +66,7 @@ export function SitePanel({ week, open, setOpen, news, logSlot, ready, headline,
                   <b>{p.name}</b>
                   <span className="small">보틀 {p.bortle} · 하늘이 약 {p.times >= 10 ? Math.round(p.times) : p.times.toFixed(1)}배 어두움</span>
                   <span className="small mute">직선 {Math.round(p.km)}km · 차로 {p.drive}</span>
+                  {p.border && <span className="small spotWarn">접경 지역이에요. 민간인 통제선(민통선) 안쪽은 출입 허가가 필요하니 갈 곳을 미리 확인하세요.</span>}
                 </button></li>
               ))}
             </ul>
