@@ -9,6 +9,8 @@ import { useStore, type GlobeMode } from '../store';
 import { PlaceSearch } from './PlaceSearch';
 import { Presets } from './Presets';
 import type { Night } from '../lib/types';
+import { cn } from '../lib/cn';
+import { chip, primary } from './ui/cls';
 
 const HINT: Record<GlobeMode, string> = {
   day: '끌어서 돌리기 · 휠/두 손가락으로 확대 · 누르면 그 자리가 관측지 · 멀리서 보면 달이 보여요(오늘 밤은 실시간, 점선: 관측지에서 떠 있음, 달을 누르면 정보)',
@@ -108,50 +110,50 @@ export function GlobePane({ n, skyReady, placesReady, siteLine, startBig = false
   }, [big]);
 
   return (
-    <div className="gcol">
-      <div className={`fig globe${big ? ' gfull' : ''}`} ref={box} aria-label="관측지를 고르는 지구본. 끌어서 돌리고, 휠이나 두 손가락으로 확대, 눌러서 선택">
-        <div id="globe" ref={host} />
-        <div id="gnames" ref={names} aria-hidden="true" />
-        <div id="glabels" ref={labels} />
-        <div className="gtools">
-          <div className="gmode" role="group" aria-label="지구본 보기">
+    <div className="min-[821px]:absolute min-[821px]:inset-0">
+      <div className={cn('globe overflow-hidden bg-black touch-none', big ? 'gfull fixed inset-0 z-60 mx-auto h-dvh w-screen cursor-grab shadow-[0_0_0_1px_#1d2446] active:cursor-grabbing min-[821px]:shadow-none' : 'relative mx-auto aspect-square max-h-[600px] w-full cursor-grab rounded-[22px] shadow-[0_0_0_1px_#1d2446] active:cursor-grabbing upto820:aspect-[16/11] upto820:max-h-[320px] min-[821px]:h-full min-[821px]:max-h-none min-[821px]:aspect-auto min-[821px]:rounded-none min-[821px]:shadow-none')} ref={box} aria-label="관측지를 고르는 지구본. 끌어서 돌리고, 휠이나 두 손가락으로 확대, 눌러서 선택">
+        <div id="globe" className="absolute inset-0 block size-full [&_canvas]:absolute [&_canvas]:inset-0 [&_canvas]:block [&_canvas]:size-full" ref={host} />
+        <div id="gnames" className="pointer-events-none absolute inset-0 overflow-hidden" ref={names} aria-hidden="true" />
+        <div id="glabels" className="pointer-events-none absolute inset-0 overflow-hidden" ref={labels} />
+        <div className={cn('absolute left-3 z-3 flex flex-wrap gap-2', big ? 'bottom-[calc(84px+env(safe-area-inset-bottom))]' : 'top-3')}>
+          <div className="flex rounded-full border border-[#2a3360] bg-[rgba(8,10,24,.72)] p-[3px] [&>button]:min-h-[34px] [&>button]:rounded-full [&>button]:border-0 [&>button]:bg-transparent [&>button]:px-3 [&>button]:py-[7px] [&>button]:text-s [&>button]:text-[#c8cff0] [&>button[aria-pressed=true]]:bg-[#2c3770] [&>button[aria-pressed=true]]:text-white" role="group" aria-label="지구본 보기">
             {(['lp', 'day', 'night'] as GlobeMode[]).map(m => (
               <button key={m} aria-pressed={globeMode === m} onClick={() => set({ globeMode: m })}>{{ day: '위성 사진', night: '밤 불빛', lp: '광해 지도' }[m]}</button>
             ))}
           </div>
-          {!big && <button className="gbig" aria-expanded={big} onClick={() => setBig(true)}>크게 보기</button>}
+          {!big && <button className="min-h-10 rounded-full border border-[#2a3360] bg-[rgba(8,10,24,.72)] px-3.5 text-s text-[#e8ebf7]" aria-expanded={big} onClick={() => setBig(true)}>크게 보기</button>}
         </div>
         {pend && !big && (
-          <div className="gpend" role="dialog" aria-label="관측지 바꾸기 확인">
-            <span><b>{pend.name || coordName(pend.lat, pend.lon)}</b>관측지를 여기로 바꿀까요?</span>
-            <button className="chip" onClick={cancelPend}>취소</button>
-            <button className="gfOk" onClick={() => useStore.getState().setSite(pend.lat, pend.lon, pend.name)}>바꾸기</button>
+          <div className="absolute bottom-3 left-1/2 z-5 flex w-[calc(100%-24px)] max-w-[440px] items-center gap-2 rounded-[14px] border border-line bg-[rgba(10,14,32,.92)] py-2 pr-2 pl-3.5 shadow-[0_6px_20px_rgba(0,0,0,.45)] [transform:translateX(-50%)]" role="dialog" aria-label="관측지 바꾸기 확인">
+            <span className="min-w-0 flex-1 text-s leading-[1.35] text-[#cfd6f5]"><b className="block truncate text-b text-white">{pend.name || coordName(pend.lat, pend.lon)}</b>관측지를 여기로 바꿀까요?</span>
+            <button className={chip({}, 'min-h-10 flex-none')} onClick={cancelPend}>취소</button>
+            <button className={primary({}, 'min-h-10 flex-none px-4')} onClick={() => useStore.getState().setSite(pend.lat, pend.lon, pend.name)}>바꾸기</button>
           </div>
         )}
         {globeMode === 'lp' && (
-          <div className="glegend">
-            <div className="glRow">
-              <span className="glTitle">하늘 밝기 (mag/arcsec²) · 보틀</span>
-              <label className="glAlpha">겹침
-                <input type="range" min={0} max={1} step={0.05} value={lpAlpha} aria-label="광해 지도 겹침 진하기"
+          <div className={cn('absolute z-3 w-[min(320px,calc(100%-24px))] rounded-[12px] border border-[#2a3360] bg-[rgba(8,10,24,.8)] px-2.5 py-2 text-xs text-[#cfd6f5] left-3 min-[821px]:left-5', big ? 'bottom-[calc(140px+env(safe-area-inset-bottom))]' : 'bottom-10 min-[821px]:bottom-[72px]')}>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <span>하늘 밝기 (mag/arcsec²) · 보틀</span>
+              <label className="flex items-center gap-1.5 whitespace-nowrap text-[#9aa3c4]">겹침
+                <input className="w-[84px] accent-[#ff7a66]" type="range" min={0} max={1} step={0.05} value={lpAlpha} aria-label="광해 지도 겹침 진하기"
                   onChange={e => set({ lpAlpha: +e.target.value })} />
               </label>
             </div>
-            <div className="glBar" />
-            <div className="glTicks"><span>17.5<br />9</span><span>18.5<br />8</span><span>19.5<br />6</span><span>20.5<br />5</span><span>21.3<br />3</span><span>22<br />1</span></div>
+            <div className="h-2.5 rounded-[4px] bg-[linear-gradient(90deg,#ffffff,#ff7ad0_10%,#d0103a_22%,#f04a1e_34%,#f5a623_46%,#f2e21b_56%,#9fd12a_66%,#22a84a_74%,#2160c8_84%,#1c1f5c_94%,#05060f)]" />
+            <div className="mt-[3px] flex justify-between text-center leading-[1.25]"><span>17.5<br />9</span><span>18.5<br />8</span><span>19.5<br />6</span><span>20.5<br />5</span><span>21.3<br />3</span><span>22<br />1</span></div>
           </div>
         )}
         {big && (
-          <div className="gfullui" role="dialog" aria-label="관측지 고르기" style={{ display: 'block' }}>
-            <div className="gfTop"><div className="gfSearch"><PlaceSearch idPrefix="g" autoFocus /></div><button className="chip" onClick={() => setBig(false)}>닫기</button></div>
-            <div className="gfPresets [&_button]:flex-none [&_button]:bg-[rgba(19,25,49,.85)] [&_button]:aria-pressed:bg-[rgba(19,25,49,.85)] [&>div]:flex-nowrap"><Presets /></div>
-            <div className="gfBot"><span>{siteLine}</span><button className="gfOk" onClick={() => setBig(false)}>이 관측지로 정하기</button></div>
+          <div role="dialog" aria-label="관측지 고르기">
+            <div className="absolute inset-x-0 top-0 z-4 flex items-start gap-2.5 px-3 pt-[calc(12px+env(safe-area-inset-top))]"><div className="max-w-[560px] flex-1"><PlaceSearch idPrefix="g" autoFocus /></div><button className={chip()} onClick={() => setBig(false)}>닫기</button></div>
+            <div className="absolute right-3 left-3 top-[calc(68px+env(safe-area-inset-top))] z-3 flex gap-1.5 overflow-x-auto pb-1 [&_button]:flex-none [&_button]:bg-[rgba(19,25,49,.85)] [&_button]:aria-pressed:bg-[rgba(19,25,49,.85)] [&>div]:flex-nowrap"><Presets /></div>
+            <div className="absolute inset-x-0 bottom-0 z-4 flex items-center justify-between gap-3 bg-[linear-gradient(transparent,rgba(5,7,18,.92)_35%)] px-3.5 pt-3 pb-[calc(14px+env(safe-area-inset-bottom))]"><span className="min-w-0 flex-1 text-ui text-[#cfd6f5]">{siteLine}</span><button className={primary({}, 'flex-none')} onClick={() => setBig(false)}>이 관측지로 정하기</button></div>
           </div>
         )}
-        {loading && !failed && <p className="gload">위성 사진을 불러오는 중…</p>}
-        {failed && <p className="nogl" style={{ background: 'rgba(0,0,0,.7)' }}>{failed}</p>}
+        {loading && !failed && <p className="absolute inset-x-0 bottom-3 m-0 text-center text-s text-[#9aa3c4]">위성 사진을 불러오는 중…</p>}
+        {failed && <p className="absolute inset-0 m-0 grid place-items-center p-6 text-center text-[#9aa3c4]" style={{ background: 'rgba(0,0,0,.7)' }}>{failed}</p>}
       </div>
-      <details className="ghint small mute"><summary>지구본 사용법</summary>{HINT[globeMode]}</details>
+      <details className="mt-1.5 text-center text-s text-mute open:rounded-m open:bg-[rgba(9,12,28,.85)] open:px-2.5 open:pt-1.5 open:pb-2.5 min-[821px]:absolute min-[821px]:bottom-3.5 min-[821px]:left-5 min-[821px]:z-2 min-[821px]:m-0 min-[821px]:max-w-[46%] min-[821px]:text-left min-[821px]:[text-shadow:0_1px_3px_#000]"><summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 before:inline-grid before:size-[18px] before:place-items-center before:rounded-full before:border before:border-current before:text-[11px] before:font-bold before:italic before:content-['i'] [&::-webkit-details-marker]:hidden">지구본 사용법</summary>{HINT[globeMode]}</details>
     </div>
   );
 }

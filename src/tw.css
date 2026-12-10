@@ -75,3 +75,13 @@
   html.gopen { overflow: hidden }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
 }
+
+/* 지구본 위 글자: globeView.ts가 직접 만드는 요소라 클래스 이름으로 꾸밈 */
+@layer components {
+  .gname { position: absolute; left: 0; top: 0; white-space: nowrap; color: #f2f4ff; font-size: var(--fs-xs); line-height: 1; text-shadow: 0 0 3px #000, 0 0 6px rgba(0,0,0,.9), 0 1px 2px #000; transform-origin: 0 0; will-change: transform }
+  .gname.t0 { font-size: var(--fs-ui); font-weight: 700; letter-spacing: .02em; color: #fff }
+  .gname.t2 { font-size: var(--fs-xs); color: #dfe3f8 }
+  .gname.t3 { font-size: var(--fs-ui); font-weight: 600; letter-spacing: .12em; color: #ffe6b0; opacity: .92 }
+  .glab { position: absolute; left: 0; top: 0; margin: -7px 0 0 7px; pointer-events: none; color: #d9d0ff; font-size: var(--fs-xs); line-height: 14px; white-space: nowrap; text-shadow: 0 0 3px #000, 0 0 6px rgba(0,0,0,.9) }
+  .glab::before { content: ""; position: absolute; left: -7px; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #c5b6ff; box-shadow: 0 0 0 1.5px rgba(0,0,0,.6) }
+}
