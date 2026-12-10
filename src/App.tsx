@@ -11,11 +11,12 @@ import { LogButtons } from './components/LogBits';
 const FieldMode = lazy(() => import('./components/FieldMode').then(m => ({ default: m.FieldMode })));
 const LogList = lazy(() => import('./components/LogViews').then(m => ({ default: m.LogList })));
 const SkyView = lazy(() => import('./components/SkyView').then(m => ({ default: m.SkyView })));
+// 지구본(three.js 약 150KB)은 PC 첫 화면이나 휴대폰 「지도에서 고르기」에서만 필요 → 그때 받음
+const GlobePane = lazy(() => import('./components/GlobePane').then(m => ({ default: m.GlobePane })));
 const SessionView = lazy(() => import('./components/LogViews').then(m => ({ default: m.SessionView })));
 import { useStore } from './store';
 import { useStaticData, usePlan, useWeek, useMedia, useToday } from './hooks';
 import { IconSprite } from './components/Icons';
-import { GlobePane } from './components/GlobePane';
 import { SitePanel } from './components/SitePanel';
 import { NightSection, weatherSummary } from './components/NightSection';
 import { Picks, topPicks } from './components/Picks';
@@ -119,7 +120,7 @@ export default function App() {
       {desk && <TopBar days={week.days} onChange={changeSite} onStart={active ? () => go('/field') : start} startLabel={active ? '이어서 기록' : '관측 시작'} />}
       <header className={band('hero min-[821px]:relative min-[821px]:min-h-[clamp(620px,78vh,820px)] min-[821px]:overflow-hidden min-[821px]:bg-black min-[821px]:p-0')}>
         <div className={wrap('grid grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] items-start gap-[clamp(18px,3vw,40px)] upto820:grid-cols-1 min-[821px]:block min-[821px]:min-h-[inherit] min-[821px]:max-w-none')}>
-          {(wide || mapOpen) && <GlobePane n={n} skyReady={skyReady} placesReady={placesReady} siteLine={siteLine} startBig={!wide} onClose={wide ? undefined : () => setMapOpen(false)} />}
+          {(wide || mapOpen) && <Suspense fallback={null}><GlobePane n={n} skyReady={skyReady} placesReady={placesReady} siteLine={siteLine} startBig={!wide} onClose={wide ? undefined : () => setMapOpen(false)} /></Suspense>}
           <SitePanel week={week} open={siteOpen} setOpen={setSiteOpen} news={<SkyNewsLine ev={events} />} logSlot={<LogButtons active={active} count={activeCount} onStart={start} />} ready={ready} headline={headline} subline={subline} siteLine={siteLine} est={est} onGear={() => setGear(true)} onMap={wide ? undefined : () => setMapOpen(true)} />
         </div>
       </header>
