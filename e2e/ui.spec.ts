@@ -61,13 +61,13 @@ test('상세: 자세한 수치', async ({ page }) => {
 test('PC: 위 맥락 바·상세 패널·그래프 말풍선', async ({ page }, info) => {
   test.skip((page.viewportSize()?.width ?? 0) < 1100, 'PC 전용');
   await open(page);
-  await expect(page.locator('.topbar')).not.toHaveClass(/on/);
+  await expect(page.locator('.topbar')).not.toHaveClass(/\bon\b/);
   await page.locator('.b2main h2').nth(1).scrollIntoViewIfNeeded();
-  await expect(page.locator('.topbar')).toHaveClass(/on/);
+  await expect(page.locator('.topbar')).toHaveClass(/\bon\b/);
   await expect(page.locator('.topbar .tbSite')).toContainText('파주');
   await page.locator('.tbl tbody tr').first().click();
   await expect(page.locator('.dpanel')).toBeVisible();
-  const box = await page.locator('.dpanel .chart svg').boundingBox();
+  const box = await page.getByRole('img', { name: '밤 동안의 고도 변화 그래프' }).boundingBox();
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await expect(page.locator('.dpanel .htip')).toBeVisible();
   await page.waitForTimeout(400); // 패널이 미끄러져 들어오는 시간
@@ -115,22 +115,22 @@ test('상태 공유: 추천 카드는 목록 필터를 바꾸지 않고, 칩 숫
   await page.locator('.card').first().click();
   await openF(); expect(await sel.inputValue(), '추천 카드를 눌러도 난이도 범위 그대로').toBe(before);
   // '안 보이는 천체도'로 넓히면 종류 칩 숫자도 함께 늘어나고, 칩을 누르면 그 숫자만큼 나옴
-  const chip = page.locator('.filters .chip', { hasText: '산개성단' });
+  const chip = page.getByRole('group', { name: '목록 필터' }).getByRole('button', { name: /^산개성단/ });
   const n0 = +((await chip.textContent())!.match(/\d+/)![0]);
   await sel.selectOption('none');
   const n1 = +((await chip.textContent())!.match(/\d+/)![0]);
   expect(n1).toBeGreaterThanOrEqual(n0);
   await chip.click(); await closeF();
-  await expect(page.locator('.lst p.small')).toContainText(`/ ${n1}개`);
+  await expect(page.getByText(/^\d+ \/ \d+개/)).toContainText(`/ ${n1}개`);
 });
 
 test('탭을 열어 둔 채 자정이 지나면 오늘로 넘어감', async ({ page }) => {
   await open(page);
-  await expect(page.locator('.datebox input')).toHaveValue('2026-12-15');
+  await expect(page.getByLabel('관측 날짜 (저녁 기준)')).toHaveValue('2026-12-15');
   // 탭을 다른 데 두었다가 다음 날 새벽에 돌아온 상황
   await page.clock.setSystemTime(new Date('2026-12-16T01:00:00+09:00'));
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(page.locator('.datebox input')).toHaveValue('2026-12-16');
+  await expect(page.getByLabel('관측 날짜 (저녁 기준)')).toHaveValue('2026-12-16');
   await expect(page.locator('.wday').first()).toContainText('16');
 });
 
@@ -138,7 +138,7 @@ test('볼 목록: 담기 → 링크로 다른 기기에서 불러오기 → 인�
   await open(page);
   const stars = page.locator('.cardW .pstar');
   await stars.nth(0).click(); await stars.nth(1).click();
-  await expect(page.locator('.planN').first()).toHaveText('2');
+  await expect(page.locator('#planT span').first()).toHaveText('2');
   expect(report(await audit(page, '.planPanel')), '볼 목록 화면 문제').toBe('');
   await page.getByRole('button', { name: '휴대폰으로 보내기' }).first().click();
   await expect(page.getByRole('img', { name: 'QR 코드' }).locator('svg')).toBeVisible();
@@ -168,14 +168,14 @@ test('이번 주 언제 볼까', async ({ page }) => {
   await expect(page.locator('.wday')).toHaveCount(7);
   await page.locator('.wday').nth(2).click();
   await expect(page.locator('.wday').nth(2)).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.datebox input')).toHaveValue('2026-12-17');
+  await expect(page.getByLabel('관측 날짜 (저녁 기준)')).toHaveValue('2026-12-17');
 });
 
 test('처음 방문: 보는 도구 고르기', async ({ page }) => {
   await open(page);
-  await expect(page.locator('.gearAsk')).toBeVisible();
+  await expect(page.getByRole('region', { name: '무엇으로 보나요?' })).toBeVisible();
   await page.getByRole('radio', { name: /쌍안경/ }).first().click();
-  await expect(page.locator('.gearAsk')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: '무엇으로 보나요?' })).toHaveCount(0);
   await expect(page.locator('.setLine')).toContainText('쌍안경');
   expect(report(await audit(page)), '도구 고른 뒤 화면 문제').toBe('');
 });
@@ -253,7 +253,7 @@ test('내 수집: 기록한 천체가 진행도·목록 표시·필터에 반영
 test('맑은 밤 알림 버튼', async ({ page }) => {
   await open(page);
   // iPhone(사파리 탭)은 홈 화면에 추가 안내, 그 밖에는 켜기 버튼
-  await expect(page.locator('.pushRow').first()).toContainText(/맑은 밤 알림 받기|홈 화면에 추가/);
+  await expect(page.getByRole('button', { name: '맑은 밤 알림 받기' }).or(page.getByText(/홈 화면에 추가/)).first()).toBeAttached();
 });
 
 test('광해 정밀 조각을 받아 하늘 밝기에 씀', async ({ page }) => {

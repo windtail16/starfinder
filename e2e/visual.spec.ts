@@ -76,7 +76,7 @@ test('v PC 맥락 바·상세 패널', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'PC만');
   await open(page);
   await page.locator('.b2main h2').nth(1).scrollIntoViewIfNeeded();
-  await expect(page.locator('.topbar')).toHaveClass(/on/);
+  await expect(page.locator('.topbar')).toHaveClass(/\bon\b/);
   await page.locator('.tbl tbody tr').first().click();
   await page.locator('.dpanel').waitFor();
   await shot(page, 'desk', false);

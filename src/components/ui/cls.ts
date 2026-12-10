@@ -61,6 +61,16 @@ export const FIG = 'relative [&>canvas]:absolute [&>canvas]:inset-0 [&>canvas]:s
 /** 이름-값 표 (dl) */
 export const FACTS = 'm-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 gap-y-1.5 text-ui [&_dd]:m-0 [&_dt]:text-mute print:[&_dt]:!text-[#555]';
 
+/** 천체 표 (목록·관측 보고서). 칸 안의 nm·num·hide-s·sel은 모양 없는 표식 */
+export const TBL = cn('tbl w-full border-collapse text-b',
+  '[&_th]:border-b [&_th]:border-line [&_th]:px-1.5 [&_th]:py-2 [&_th]:text-left [&_th]:text-s [&_th]:font-semibold [&_th]:text-mute',
+  '[&_td]:border-b [&_td]:border-[#1b2244] [&_td]:px-1.5 [&_td]:py-[9px] [&_td]:align-middle',
+  '[&_tbody_tr]:cursor-pointer [&_tr.sel_td]:bg-[#1c2247] [&_tbody_tr:hover_td]:bg-[#161c3a] print:[&_tbody_tr:hover_td]:bg-transparent',
+  '[&_.num]:whitespace-nowrap [&_.num]:text-right [&_.nm]:flex [&_.nm]:items-center [&_.nm]:gap-2 [&_.nm>div]:min-w-0 [&_.nm>div]:truncate [&_.nm_small]:truncate',
+  '[&_svg.ic]:size-5 [&_svg.ic]:flex-none [&_svg.ic]:text-ice [&_small]:block [&_small]:text-s [&_small]:text-mute',
+  'upto600:[&_.hide-s]:hidden upto700:table-fixed upto700:[&_td:first-child]:w-auto upto700:[&_th:first-child]:w-auto',
+  'upto700:[&_td:nth-child(2)]:w-[72px] upto700:[&_th:nth-child(2)]:w-[72px] upto700:[&_td:nth-child(3)]:w-[92px] upto700:[&_th:nth-child(3)]:w-[92px]');
+
 /** 카드 (추천 천체·기록) */
 export const card = (extra?: string) => cn(
   'card grid content-start gap-2 rounded-[16px] border border-line bg-panel p-4 text-left',
