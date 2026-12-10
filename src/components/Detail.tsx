@@ -10,6 +10,8 @@ import { Lv } from './common';
 import { MyHistory } from './LogBits';
 import { go } from '../route';
 import type { EvalResult, Night, Cloud } from '../lib/types';
+import { FACTS, FIG, chip, row } from './ui/cls';
+import { cn } from '../lib/cn';
 
 function Chart({ n, r, minAlt, cloudAt }: { n: Night; r: EvalResult; minAlt: number; cloudAt?: (ms: number) => Cloud | null }) {
   const ref = useRef<SVGSVGElement>(null);
@@ -36,7 +38,7 @@ function Chart({ n, r, minAlt, cloudAt }: { n: Night; r: EvalResult; minAlt: num
     tip = [fmtTime(p.ms, tz), `고도 ${Math.round(p.alt)}°${p.alt < minAlt ? ' (낮음)' : ''}`, ...(c ? [`구름 ${Math.round(c.total)}%`] : []), g.moonAlt > 0 ? `달 고도 ${Math.round(g.moonAlt)}°` : '달 없음'];
   }
   return (
-    <div className="fig chart">
+    <div className={cn(FIG, 'my-3 h-[220px]')}>
       <svg ref={ref} role="img" aria-label="밤 동안의 고도 변화 그래프" {...hov}>
         {W > 0 && <>
           {n.grid.slice(0, -1).map((g, i) => {
@@ -63,7 +65,7 @@ function Chart({ n, r, minAlt, cloudAt }: { n: Night; r: EvalResult; minAlt: num
 
 export function Detail({ r, n, minAlt, cloudAt }: { r: EvalResult | null; n: Night; minAlt: number; cloudAt?: (ms: number) => Cloud | null }) {
   const gear = useStore(st => st.gear);
-  if (!r) return <aside className="detail isEmpty"><p className="empty">목록에서 천체를 고르면 밤새 고도 변화와 관측 요령이 여기 나와요.</p></aside>;
+  if (!r) return <aside className="detail sticky top-[130px] max-h-[calc(100vh-146px)] overflow-auto rounded-[16px] border border-line bg-panel p-[18px] upto980:static upto980:-order-1 upto980:max-h-none upto980:hidden"><p className="py-[30px] text-mute">목록에서 천체를 고르면 밤새 고도 변화와 관측 요령이 여기 나와요.</p></aside>;
   const o = r.o, tz = n.tzMin;
   const moved = r.idealBest.ms !== r.best.ms;
   const facts: [string, React.ReactNode][] = [
@@ -77,16 +79,16 @@ export function Detail({ r, n, minAlt, cloudAt }: { r: EvalResult | null; n: Nig
   if (o.size) facts.push(['크기', `${o.size}′${o.w && o.w !== o.size ? ' × ' + o.w + '′' : ''} (보름달 지름 약 30′)`]);
   if (o.con) facts.push(['별자리', CON[o.con] ? CON[o.con] + '자리' : o.con]);
   return (
-    <aside className="detail" id="detail">
-      <div className="row" style={{ gap: 10 }}><Ic t={o.t} size={36} /><div><h3>{dispName(o)}</h3><div className="small mute">{TYPE_KO[o.t]}{subName(o) ? ' · ' + subName(o) : ''}</div></div></div>
+    <aside className="detail sticky top-[130px] max-h-[calc(100vh-146px)] overflow-auto rounded-[16px] border border-line bg-panel p-[18px] upto980:static upto980:-order-1 upto980:max-h-none" id="detail">
+      <div className={row()} style={{ gap: 10 }}><Ic t={o.t} size={36} /><div><h3 className="text-[24px]">{dispName(o)}</h3><div className="text-s text-mute">{TYPE_KO[o.t]}{subName(o) ? ' · ' + subName(o) : ''}</div></div></div>
       <p style={{ margin: '12px 0 0' }}>{r.look}</p>
-      <div className="row" style={{ marginTop: 10 }}>
+      <div className={row()} style={{ marginTop: 10 }}>
         <PlanStar id={o.id} name={dispName(o)} big />
-        <button className="chip" onClick={() => go(`/sky/${encodeURIComponent(o.id)}`)}>✦ 하늘에서 찾기</button>
+        <button className={chip()} onClick={() => go(`/sky/${encodeURIComponent(o.id)}`)}>✦ 하늘에서 찾기</button>
       </div>
       <MyHistory objectId={o.id} />
       <Chart n={n} r={r} minAlt={minAlt} cloudAt={cloudAt} />
-      <dl className="facts">{facts.map(([k, v]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      <dl className={FACTS}>{facts.map(([k, v]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       <Advanced n={n} r={r} />
     </aside>
   );
@@ -116,9 +118,9 @@ function Advanced({ n, r }: { n: Night; r: EvalResult }) {
     rows.push(['달과의 거리', g.moonAlt > 0 ? `${Math.round(d)}°${d < 30 ? ' — 가까워서 달빛 영향이 커요' : ''}` : `${Math.round(d)}° (그 시각 달은 지평선 아래)`]);
   }
   return (
-    <details className="adv">
-      <summary className="small mute">자세한 수치</summary>
-      <dl className="facts">{rows.map(([k, v]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+    <details className="adv mt-3 border-t border-line pt-2">
+      <summary className="cursor-pointer py-1.5 text-s text-mute">자세한 수치</summary>
+      <dl className={FACTS}>{rows.map(([k, v]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
     </details>
   );
 }

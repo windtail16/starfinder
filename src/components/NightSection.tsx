@@ -7,6 +7,8 @@ import { HoverTip, useHoverX } from './HoverTip';
 import type { Night, EvalResult, Cloud } from '../lib/types';
 import type { WeatherState } from '../hooks';
 import { Sk } from './Skeleton';
+import { FIG, band, wrap } from './ui/cls';
+import { cn } from '../lib/cn';
 
 function useWidth<T extends Element>() {
   const ref = useRef<T>(null);
@@ -49,7 +51,7 @@ function Timeline({ n, cloudAt, wxLoading }: { n: Night; cloudAt?: (ms: number) 
     tip = [fmtTime(p.ms, tz), p.sunAlt < -18 ? '완전한 어둠' : p.sunAlt < -12 ? '거의 어두움' : p.sunAlt < -6 ? '박명' : '해 질 무렵', ...(c ? [`구름 ${Math.round(c.total)}%`] : []), p.moonAlt > 0 ? `달 떠 있음 (고도 ${Math.round(p.moonAlt)}°)` : '달 없음'];
   }
   return (
-    <div className="fig tl" style={{ height: H, marginTop: 12 }}>
+    <div className={FIG} style={{ height: H, marginTop: 12 }}>
       <svg ref={ref} role="img" aria-label="일몰부터 일출까지 하늘의 어둠, 구름, 달이 떠 있는 시간" {...hov}>
         {W > 0 && <>
           <defs><linearGradient id="sky" x1="0" x2="1">{g.map((p, i) => <stop key={i} offset={(i / (g.length - 1)).toFixed(4)} stopColor={skyCol(p.sunAlt)} />)}</linearGradient></defs>
@@ -99,6 +101,8 @@ export function weatherSummary(n: Night, cloudAt?: (ms: number) => Cloud | null)
   return { clearMin, avg, spread, best, darkMin: pts.length * 10 };
 }
 
+const badge = (t?: 'good' | 'warn') => cn('whitespace-nowrap rounded-full border border-line px-[9px] py-[3px] text-xs text-mute', t === 'good' && 'border-[#2d6b4a] text-[#bff3d2]', t === 'warn' && 'border-[#6b2f2a] text-[#ffd2c9]');
+
 export function NightSection({ n, results, weather, cloudAt, ready }: { n: Night; results: EvalResult[]; weather: WeatherState; cloudAt?: (ms: number) => Cloud | null; ready: boolean }) {
   const tz = n.tzMin;
   const c = { easy: 0, medium: 0, hard: 0 } as Record<string, number>;
@@ -146,39 +150,39 @@ export function NightSection({ n, results, weather, cloudAt, ready }: { n: Night
   const conf = ws ? (weather.lead !== 'near' ? 'low' : ws.spread > 35 ? 'low' : ws.spread > 20 ? 'mid' : 'high') : null;
 
   return (
-    <section className="band nightband">
-      <div className="wrap">
+    <section className={band('nightband border-y border-line bg-[#090b17]')}>
+      <div className={wrap()}>
         <SectionHead title={`${nightOf(date)} 흐름`} />
         {ready ? <>
-          <p className="advice" style={{ marginTop: 8 }}>{a}</p>
-          {warn.map(w => <p className="warnNote" key={w}>{w}</p>)}
+          <p className="mx-0 mt-4 mb-0 max-w-[75ch] text-xl" style={{ marginTop: 8 }}>{a}</p>
+          {warn.map(w => <p className="mx-0 mt-2 mb-0 rounded-r-s border-l-[3px] border-[#ff8a70] bg-[rgba(255,138,112,.08)] px-3 py-2 text-s text-[#ffd9d0]" key={w}>{w}</p>)}
         </> : <div style={{ marginTop: 12, display: 'grid', gap: 8, maxWidth: '75ch' }} aria-busy="true"><Sk h={16} /><Sk w="70%" h={16} /></div>}
         <Timeline n={n} cloudAt={cloudAt} wxLoading={weather.status === 'loading'} />
-        <div className="wx">
-          <div className="wxHead">
-            <b>날씨</b>
-            {weather.status === 'loading' && <span className="wxBadge">불러오는 중…</span>}
+        <div className="mt-3.5 grid gap-2">
+          <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-2">
+            <b className="text-xl">날씨</b>
+            {weather.status === 'loading' && <span className={badge()}>불러오는 중…</span>}
             {weather.status === 'ok' && weather.data && <>
-              <span className={`wxBadge ${conf === 'high' ? 'good' : conf === 'low' ? 'warn' : ''}`}>
+              <span className={badge(conf === 'high' ? 'good' : conf === 'low' ? 'warn' : undefined)}>
                 {weather.data.source === 'archive' ? '과거 기록' : conf === 'high' ? '예보가 잘 맞는 편' : conf === 'mid' ? '예보 조금 불확실' : '예보 불확실'}
               </span>
             </>}
-            {weather.status === 'error' && <span className="wxBadge warn">{weather.error}</span>}
+            {weather.status === 'error' && <span className={badge('warn')}>{weather.error}</span>}
           </div>
           {(weather.lead || weather.status === 'ok') && (
-            <details className="wxMore">
-              <summary className="small mute">예보 자세히</summary>
-              <p className="wxNote">
+            <details>
+              <summary className="cursor-pointer py-1 text-s text-mute">예보 자세히</summary>
+              <p className="mx-0 mt-1 mb-0 text-s text-mute">
                 {weather.lead ? LEAD_TXT[weather.lead] : ''}
                 {weather.status === 'ok' && weather.data?.source !== 'archive' && ` 여러 기상 모델(${modelNames(weather.data!).join(' · ')})의 구름 양을 평균했고, 모델끼리 차이가 클수록 불확실하다고 표시해요. 맑은 밤의 낮은 구름·안개는 예보가 특히 어려워요.`}
               </p>
             </details>
           )}
         </div>
-        <dl className="metrics">{[...kpis, ...(wx ? wxKpi(wx) : [])].map(m => (
-          <div className="met" key={m.k}><dt>{m.k}</dt><dd><b>{m.v}</b>{m.s && <span>{m.s}</span>}</dd></div>
+        <dl className="metrics mx-0 mt-4 mb-0 grid grid-cols-2 gap-px overflow-hidden rounded-l border border-line bg-line min-[700px]:grid-cols-3">{[...kpis, ...(wx ? wxKpi(wx) : [])].map(m => (
+          <div className="grid content-start gap-0.5 bg-[#0e1328] px-4 py-3" key={m.k}><dt className="text-xs text-mute">{m.k}</dt><dd className="m-0 grid gap-0.5"><b className="truncate text-xl tabular-nums">{m.v}</b>{m.s && <span className="text-xs text-mute">{m.s}</span>}</dd></div>
         ))}</dl>
-        {ready && <p className="small mute" style={{ margin: '10px 0 0' }}>{nightLabel(date)} 볼 수 있는 천체 {nVis}개 (쉬움 {c.easy} · 보통 {c.medium} · 어려움 {c.hard})</p>}
+        {ready && <p className="text-s text-mute" style={{ margin: '10px 0 0' }}>{nightLabel(date)} 볼 수 있는 천체 {nVis}개 (쉬움 {c.easy} · 보통 {c.medium} · 어려움 {c.hard})</p>}
       </div>
     </section>
   );

@@ -128,7 +128,7 @@ export default function App() {
             <Picks picks={picks} tz={n.tzMin} onPick={openDetail} ready={ready} />
             <ObjectList results={results} n={n} cloudAt={cloudAt} ready={ready} pickIds={picks.map(r => r.o.id)} />
           </div>
-          <aside className="b2side [&_.band.band]:rounded-[18px] [&_.band.band]:border [&_.band.band]:border-line [&_.band.band]:bg-[#0d1124] [&_.band.band]:p-[18px] [&_.sh_h2]:text-xl [&_.news]:grid-cols-1 [&_.newsItem]:p-2.5" aria-label={`${nightLabel(s.date)} 상황`}>
+          <aside className="b2side [&_.band.band]:rounded-[18px] [&_.band.band]:border [&_.band.band]:border-line [&_.band.band]:bg-[#0d1124] [&_.band.band]:p-[18px] [&_.metrics]:grid-cols-2 [&_.sh_h2]:text-xl [&_.news]:grid-cols-1 [&_.newsItem]:p-2.5" aria-label={`${nightLabel(s.date)} 상황`}>
             <PlanPanel results={results} tz={n.tzMin} onOpen={openDetail} compact />
             <NightSection n={n} results={results} weather={weather} cloudAt={cloudAt} ready={ready} />
             <SkyNews ev={events} />

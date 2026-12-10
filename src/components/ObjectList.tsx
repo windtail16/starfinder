@@ -96,7 +96,7 @@ export function ObjectList({ results, n, cloudAt, ready, pickIds = [] }: { resul
           {!desk && <Detail r={sel} n={n} minAlt={+s.minAlt} cloudAt={cloudAt} />}
         </div>
         {desk && sel && (
-          <div className="dpanel" role="dialog" aria-label={`${dispName(sel.o)} 자세히`}>
+          <div className="dpanel [&_.detail]:static [&_.detail]:max-h-none [&_.detail]:border-0 [&_.detail]:bg-transparent [&_.detail]:shadow-none" role="dialog" aria-label={`${dispName(sel.o)} 자세히`}>
             <button className="chip sm dclose" onClick={() => s.set({ selId: null })} aria-label="닫기">닫기 ✕</button>
             <Detail r={sel} n={n} minAlt={+s.minAlt} cloudAt={cloudAt} />
           </div>

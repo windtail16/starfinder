@@ -55,6 +55,12 @@ export const RATE = cn('grid grid-cols-5 gap-1.5',
   '[&>button]:grid [&>button]:min-h-16 [&>button]:justify-items-center [&>button]:gap-0.5 [&>button]:rounded-[12px] [&>button]:border [&>button]:border-line [&>button]:bg-[#0f1530] [&>button]:px-1 [&>button]:py-2.5 [&>button]:text-xs [&>button]:text-mute',
   '[&_b]:text-h2 [&_b]:text-ink [&>button[aria-pressed=true]]:border-acc [&>button[aria-pressed=true]]:bg-[#3a1f2a] [&>button[aria-pressed=true]]:text-[#ffd2c9]');
 
+/** 그래프 틀: 안의 svg·canvas가 틀을 꽉 채움 */
+export const FIG = 'relative [&>canvas]:absolute [&>canvas]:inset-0 [&>canvas]:size-full [&>svg]:absolute [&>svg]:inset-0 [&>svg]:size-full [&_svg]:touch-pan-y';
+
+/** 이름-값 표 (dl) */
+export const FACTS = 'm-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 gap-y-1.5 text-ui [&_dd]:m-0 [&_dt]:text-mute print:[&_dt]:!text-[#555]';
+
 /** 카드 (추천 천체·기록) */
 export const card = (extra?: string) => cn(
   'card grid content-start gap-2 rounded-[16px] border border-line bg-panel p-4 text-left',

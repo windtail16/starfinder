@@ -9,6 +9,7 @@ test.describe.configure({ mode: 'parallel', retries: 1 }); // 우연한 흔들�
 
 const shot = async (page: Page, name: string, full = true) => {
   await page.mouse.move(1, 1);
+  if (full) await page.evaluate(() => window.scrollTo(0, 0)); // 붙는 막대 위치가 스크롤에 따라 달라지지 않게
   await page.waitForLoadState('networkidle');
   await page.clock.runFor(600);
   await expect(page).toHaveScreenshot(`${name}.png`, {
