@@ -6,21 +6,12 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { mesh as topoMesh } from 'topojson-client';
 import { PRESETS, getPlaces, setWorldNames } from './places';
+import { RAD, blackTex, ll2v, v2ll } from './globe/geo';
+import { EARTH_FRAG, EARTH_VERT, MW_FRAG, MOON_FRAG, MOON_VERT } from './globe/shaders';
+import { lineSegs as seg, starPoints } from './globe/layers';
+import { byPri, koreanNameSeeds, nameW, placeLabels, toScreenOf, type NameLabel, type PresetLabel } from './globe/labels';
 
-const RAD = Math.PI / 180;
-/** 밤 사진을 받기 전 자리표시용 1×1 검정 텍스처 */
-const blackTex = () => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return t; };
-
-export const ll2v = (lat: number, lon: number, r = 1) => {
-  const ph = (lon + 180) * RAD, th = (90 - lat) * RAD;
-  return new THREE.Vector3(-Math.cos(ph) * Math.sin(th) * r, Math.cos(th) * r, Math.sin(ph) * Math.sin(th) * r);
-};
-const v2ll = (p: THREE.Vector3): [number, number] => {
-  const n = p.clone().normalize();
-  let lon = Math.atan2(n.z, -n.x) / RAD - 180;
-  if (lon < -180) lon += 360;
-  return [Math.asin(n.y) / RAD, lon];
-};
+export { ll2v };
 
 export type GlobeMode = 'day' | 'night' | 'lp';
 export interface GlobeOptions {
@@ -37,57 +28,6 @@ export interface GlobeOptions {
   start: { lat: number; lon: number };
 }
 
-const EARTH_FRAG = `uniform sampler2D dayTex; uniform sampler2D nightTex; uniform sampler2D nightHi; uniform vec4 hiRect; uniform vec3 sunDir; uniform float mode; uniform sampler2D lpWorld; uniform sampler2D lpEA; uniform float lpOn; uniform float lpAlpha;
-varying vec2 vUv; varying vec3 vN; varying vec3 vNV; varying vec3 vV;
-vec2 hiUv(){ return vec2((vUv.x - hiRect.x) / (hiRect.z - hiRect.x), (vUv.y - hiRect.y) / (hiRect.w - hiRect.y)); }
-bool inHi(){ return vUv.x > hiRect.x && vUv.x < hiRect.z && vUv.y > hiRect.y && vUv.y < hiRect.w; }
-void main(){
-  vec3 dayC = texture2D(dayTex, vUv).rgb;
-  float rim = pow(1.0 - max(dot(normalize(vNV), normalize(vV)), 0.0), 3.0);
-  if (mode > 1.5) {
-    // 위성 사진(원래 밝기) 위에 광해 색을 반투명으로 겹침. 진하기는 lpAlpha
-    float shade = 0.82 + 0.25 * max(dot(normalize(vNV), normalize(vV)), 0.0);
-    float g = dot(dayC, vec3(0.3, 0.55, 0.15));
-    vec3 base = mix(vec3(g), dayC, 1.0 - lpAlpha * 0.45) * shade * (1.0 - lpAlpha * 0.35);
-    vec4 c = vec4(0.0);
-    if (lpOn > 0.5) c = inHi() ? texture2D(lpEA, hiUv()) : texture2D(lpWorld, vUv);
-    float a = clamp(c.a * (0.25 + lpAlpha * 0.85), 0.0, 1.0);
-    gl_FragColor = vec4(mix(base, c.rgb, a) + vec3(0.25, 0.45, 0.9) * rim * 0.4, 1.0); return;
-  }
-  if (mode < 0.5) {
-    float shade = 0.82 + 0.25 * max(dot(normalize(vNV), normalize(vV)), 0.0);
-    gl_FragColor = vec4(dayC * shade + vec3(0.25, 0.45, 0.9) * rim * 0.5, 1.0); return;
-  }
-  vec3 night = texture2D(nightTex, vUv).rgb;
-  if (inHi()) {
-    // 고해상도 동아시아 영역은 가장자리 약 1.5°에서 세계 지도와 부드럽게 섞음
-    float e = min(min(vUv.x - hiRect.x, hiRect.z - vUv.x) * 360.0, min(vUv.y - hiRect.y, hiRect.w - vUv.y) * 180.0);
-    night = mix(night, texture2D(nightHi, hiUv()).rgb, smoothstep(0.0, 1.5, e));
-  }
-  // 지구 전체를 밤으로: 해 위치와 상관없이 모든 대륙의 불빛을 보여줌 (지형은 아주 옅게)
-  night = pow(night, vec3(1.3)) * vec3(1.7, 1.4, 1.0) + dayC * 0.10 + vec3(0.004, 0.008, 0.02);
-  gl_FragColor = vec4(night + vec3(0.25, 0.45, 0.9) * rim * 0.2, 1.0);
-}`;
-const EARTH_VERT = 'varying vec2 vUv; varying vec3 vN; varying vec3 vNV; varying vec3 vV; void main(){ vUv=uv; vN=normalize(normal); vNV=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.0); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }';
-// 은하수 사진(은하 좌표)을 적도 좌표 방향에 맞춰 그림
-const MW_FRAG = `uniform sampler2D map; varying vec3 vP;
-void main(){
-  vec3 n = normalize(vP);
-  float dec = asin(clamp(n.y, -1.0, 1.0));
-  float ra = atan(n.z, -n.x) - 3.14159265;
-  vec3 e = vec3(cos(dec) * cos(ra), cos(dec) * sin(ra), sin(dec));
-  vec3 g = vec3(dot(vec3(-0.0548755604, -0.8734370902, -0.4838350155), e), dot(vec3(0.4941094279, -0.4448296300, 0.7469822445), e), dot(vec3(-0.8676661490, -0.1980763734, 0.4559837762), e));
-  float l = atan(g.y, g.x), b = asin(clamp(g.z, -1.0, 1.0));
-  gl_FragColor = vec4(texture2D(map, vec2(fract(0.5 - l / 6.2831853), 0.5 - b / 3.14159265)).rgb, 1.0);
-}`;
-
-type NameLabel = { text: string; tier: number; v: THREE.Vector3; n: THREE.Vector3; el: HTMLSpanElement | null; w: number };
-/** 이름표 폭 추정(px): 한글 등 전각은 넓게, 라틴 문자는 좁게 */
-const nameW = (t: string, tier: number) => { let w = 0; for (const ch of t) w += ch.charCodeAt(0) > 0x2e80 ? 1 : 0.58; return Math.ceil(w * (tier === 0 ? 14 : tier === 1 ? 12 : tier === 3 ? 14.5 : 11)) + 6; };
-/** 이름 단계: 3=국가, 0=행정구역(시·도/주·성), 1=주요 도시·시군구, 2=기타. 겹칠 때 남는 순서 */
-const PRI: Record<number, number> = { 3: 0, 0: 1, 1: 2, 2: 3 };
-const byPri = (a: { tier: number }, b: { tier: number }) => PRI[a.tier] - PRI[b.tier];
-type PresetLabel = { name: string; el: HTMLSpanElement; v: THREE.Vector3; sx: number; sy: number };
 
 export class GlobeView {
   private o: GlobeOptions;
@@ -153,7 +93,7 @@ export class GlobeView {
     mwTex.minFilter = THREE.LinearFilter; mwTex.generateMipmaps = false;
     this.skyGroup.add(new THREE.Mesh(new THREE.SphereGeometry(80, 64, 32), new THREE.ShaderMaterial({
       uniforms: { map: { value: mwTex } }, side: THREE.BackSide, depthWrite: false,
-      vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      vertexShader: MOON_VERT,
       fragmentShader: MW_FRAG,
     })));
     this.loadStars();
@@ -228,38 +168,12 @@ export class GlobeView {
   private async loadStars() {
     try {
       const list: [number, number, number, number][] = await fetch('/data/stars.json').then(r => r.json());
-      const pos = new Float32Array(list.length * 3), col = new Float32Array(list.length * 3), size = new Float32Array(list.length);
-      const bvRGB = (bv: number) => {
-        const t = Math.max(-0.4, Math.min(2.0, bv));
-        return t < 0 ? [0.62, 0.72, 1] : t < 0.4 ? [0.8 + t * 0.5, 0.85 + t * 0.3, 1] : t < 0.8 ? [1, 0.96 - (t - 0.4) * 0.2, 0.9 - (t - 0.4) * 0.6] : t < 1.4 ? [1, 0.88 - (t - 0.8) * 0.35, 0.66 - (t - 0.8) * 0.5] : [1, 0.66, 0.38];
-      };
-      list.forEach(([ra, dec, mag, bv], i) => {
-        const v = ll2v(dec, ra > 180 ? ra - 360 : ra, 70);
-        pos.set([v.x, v.y, v.z], i * 3); col.set(bvRGB(bv), i * 3); size[i] = Math.max(1.3, (6.6 - mag) * 1.15);
-      });
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      geo.setAttribute('size', new THREE.BufferAttribute(size, 1));
-      this.skyGroup.add(new THREE.Points(geo, new THREE.ShaderMaterial({
-        uniforms: { pr: { value: this.renderer.getPixelRatio() } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-        vertexShader: 'attribute float size; attribute vec3 color; varying vec3 vC; varying float vS; uniform float pr; void main(){ vC = color; vS = size; gl_PointSize = size * pr; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'varying vec3 vC; varying float vS; void main(){ vec2 d = gl_PointCoord - 0.5; float a = smoothstep(1.0, 0.0, length(d) * 2.0); a = pow(a, 1.6) * clamp(vS / 4.0, 0.35, 1.0); gl_FragColor = vec4(vC * a, a); }',
-      })));
+      this.skyGroup.add(starPoints(list, this.renderer.getPixelRatio()));
       this.dirty = true;
     } catch { /* 별 없이도 동작 */ }
   }
 
   private async loadBorders() {
-    const seg = (coords: number[][][], r: number, skip?: (lo: number, la: number) => boolean) => {
-      const pts: THREE.Vector3[] = [];
-      for (const line of coords) for (let i = 1; i < line.length; i++) {
-        const [lo0, la0] = line[i - 1], [lo1, la1] = line[i];
-        if (skip && skip((lo0 + lo1) / 2, (la0 + la1) / 2)) continue;
-        pts.push(ll2v(la0, lo0, r), ll2v(la1, lo1, r));
-      }
-      return new THREE.BufferGeometry().setFromPoints(pts);
-    };
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const w: any = await fetch('/data/world.json').then(r => r.json());
@@ -297,24 +211,7 @@ export class GlobeView {
   buildNames() {
     if (this.korNames) return;
     this.korNames = true;
-    const SIDO_NAME: Record<string, string> = { 서울: '서울', 부산: '부산', 대구: '대구', 인천: '인천', 광주: '광주', 대전: '대전', 울산: '울산', 세종: '세종', 경기: '경기도', 강원: '강원도', 충북: '충청북도', 충남: '충청남도', 전북: '전라북도', 전남: '전라남도', 경북: '경상북도', 경남: '경상남도', 제주: '제주도' };
-    const METRO = new Set(['서울', '부산', '대구', '인천', '광주', '대전', '울산']);
-    const metroPos: Record<string, [number, number]> = { 서울: [37.5665, 126.978], 부산: [35.1796, 129.0756], 대구: [35.8714, 128.6014], 인천: [37.4563, 126.7052], 광주: [35.1595, 126.8526], 대전: [36.3504, 127.3845], 울산: [35.5384, 129.3114], 세종: [36.48, 127.289] };
-    const sg = getPlaces().filter(p => p.kind === 1);
-    const acc: Record<string, [number, number, number]> = {};
-    const raw: { text: string; lat: number; lon: number; tier: number }[] = [];
-    for (const p of sg) {
-      const t = p.label.split(' '), sido = t[0];
-      if (t.length === 2 && !METRO.has(sido)) { const a = (acc[sido] ??= [0, 0, 0]); a[0] += p.lat; a[1] += p.lon; a[2]++; }
-      if (sido === '세종') continue;
-      const parentCity = t.length === 2 && sg.some(q => q.label.startsWith(p.label + ' '));
-      if (parentCity || (t.length === 2 && !METRO.has(sido))) raw.push({ text: t[t.length - 1], lat: p.lat, lon: p.lon, tier: 1 });
-      else if (t.length === 3 || METRO.has(sido)) raw.push({ text: t[t.length - 1], lat: p.lat, lon: p.lon, tier: 2 });
-    }
-    for (const k in SIDO_NAME) {
-      const pos = metroPos[k] ?? (acc[k] && [acc[k][0] / acc[k][2], acc[k][1] / acc[k][2]]);
-      if (pos) raw.push({ text: SIDO_NAME[k], lat: pos[0], lon: pos[1], tier: 0 });
-    }
+    const raw = koreanNameSeeds(getPlaces());
     const kor: NameLabel[] = raw.map(r => {
       const v = ll2v(r.lat, r.lon, 1.002);
       return { text: r.text, tier: r.tier, v, n: v.clone().normalize(), el: null, w: nameW(r.text, r.tier) };
@@ -459,48 +356,8 @@ export class GlobeView {
     this.marker.visible = this.marker.position.clone().normalize().dot(camDir) > 0.05;
 
     // 이름표 배치 (겹치면 숨김)
-    const taken: number[][] = [];
-    const free = (x: number, y: number, bw: number, bh: number) => {
-      for (const r of taken) if (x < r[0] + r[2] && x + bw > r[0] && y < r[1] + r[3] && y + bh > r[1]) return false;
-      taken.push([x, y, bw, bh]); return true;
-    };
-    const tmp = new THREE.Vector3();
-    const toScreen = (v: THREE.Vector3) => { tmp.copy(v).project(cam); return [((tmp.x + 1) / 2) * w, ((1 - tmp.y) / 2) * h]; };
-    // 관측지 표시 자리는 비워 두되, 국가 이름은 예외(나라 이름이 가려지지 않게)
-    const mk = this.marker.visible ? (() => { const [mx, my] = toScreen(this.marker.position); return [mx - 14, my - 14, 28, 28]; })() : null;
-    for (const L of this.presets) {
-      if (dist >= 2.1 || L.v.clone().normalize().dot(camDir) < 0.15 || L.name === this.site) { L.el.hidden = true; L.sx = -1e4; continue; }
-      const [px, py] = toScreen(L.v);
-      L.sx = px; L.sy = py;
-      const lw = L.name.length * 11 + 12, onMk = mk && px - 6 < mk[0] + mk[2] && px - 6 + lw > mk[0] && py - 8 < mk[1] + mk[3] && py + 8 > mk[1];
-      if (onMk || !free(px - 6, py - 8, lw, 16)) { L.el.hidden = true; continue; }
-      L.el.hidden = false; L.el.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`;
-    }
-    const tierOn = [dist < 2.7 && dist > 1.32, dist < 1.62, dist < 1.24, dist > 1.75];
-    // 이름 수가 많으므로: 뒤편·화면 밖은 계산 전에 거르고, 화면에 충분히 놓이면 멈춤. 글자 요소는 처음 보일 때 만듦
-    const facing = 0.42 + Math.max(0, 2.4 - dist) * 0.2; // 지구 가장자리(약 65° 밖) 글자는 숨겨 잡음 줄이기, 확대할수록 가운데 근처만
-    let placed = 0;
-    for (const n of this.names) {
-      const show = placed < 140 && tierOn[n.tier] && n.n.dot(camDir) >= facing;
-      let ok = false, px = 0, py = 0;
-      if (show) {
-        const [cx, cy] = toScreen(n.v);
-        px = cx - n.w / 2; py = cy - 8;
-        const hitMk = mk && n.tier !== 3 && px < mk[0] + mk[2] && px + n.w > mk[0] && py < mk[1] + mk[3] && py + 16 > mk[1];
-        ok = !hitMk && px >= 4 && py >= 4 && px + n.w <= w - 4 && py <= h - 36 && free(px, py, n.w, 16);
-      }
-      if (!ok) { if (n.el) n.el.hidden = true; continue; }
-      if (!n.el) {
-        n.el = document.createElement('span');
-        n.el.className = 'gname t' + n.tier; n.el.textContent = n.text;
-        this.o.names.appendChild(n.el);
-        // 실제 폭으로 다시 잼(인앱 브라우저 글자 크기 설정 등으로 추정과 다를 수 있음). 이번 자리가 겹치면 다음 프레임에 재배치
-        const real = n.el.offsetWidth + 4;
-        if (real > n.w + 2) { n.w = real; n.el.hidden = true; this.dirty = true; continue; }
-      }
-      placed++;
-      n.el.hidden = false; n.el.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`;
-    }
+    const mkPos = this.marker.visible ? toScreenOf(cam, w, h)(this.marker.position) : null;
+    if (placeLabels({ cam, w, h, dist, camDir, mk: mkPos && [mkPos[0] - 14, mkPos[1] - 14, 28, 28], site: this.site, presets: this.presets, names: this.names, host: this.o.names })) this.dirty = true;
     this.moonFade();
     this.renderer.render(this.scene, cam);
   };
@@ -520,13 +377,7 @@ export class GlobeView {
       transparent: true,
       uniforms: { tex: { value: tex }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, op: { value: 0 } },
       vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vW; void main(){ vUv = uv; vN = normalize((modelMatrix * vec4(normal, 0.0)).xyz); vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      // 어두운 면은 지구빛(지구 반사광)으로 희미하게, 둘레엔 은은한 테두리 → 그믐에도 원이 보임
-      fragmentShader: `uniform sampler2D tex; uniform vec3 sunDir; uniform float op; varying vec2 vUv; varying vec3 vN; varying vec3 vW;
-        void main(){ vec3 c = texture2D(tex, vUv).rgb; vec3 n = normalize(vN); float d = dot(n, normalize(sunDir));
-          float lit = smoothstep(-0.03, 0.12, d) * (0.55 + 0.6 * max(d, 0.0));
-          float rim = pow(1.0 - max(dot(n, normalize(cameraPosition - vW)), 0.0), 2.5);
-          vec3 col = c * (lit * 1.45 + 0.16) + vec3(0.55, 0.62, 0.8) * rim * 0.35;
-          gl_FragColor = vec4(min(col, vec3(1.0)), op); }`,
+      fragmentShader: MOON_FRAG,
     });
     this.moon = new THREE.Mesh(geo, this.moonMat);
     this.moon.visible = false;
