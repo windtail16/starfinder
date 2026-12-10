@@ -12,6 +12,8 @@ import {
   type M3, type Q, type V3, type Cam,
 } from '../lib/skyMath';
 import { TYPE_KO, fmtTime, todayStr } from '../lib/format';
+import { cn } from '../lib/cn';
+import { chip, primary } from './ui/cls';
 
 type Star = [number, number, number, number]; // 적경° 적위° 등급 B−V
 type ConstData = { lines: [number, number][][]; names: [string, number, number, number][] };
@@ -29,6 +31,8 @@ const CAM_FOV = 67;
 
 type DOE = DeviceOrientationEvent & { webkitCompassHeading?: number; webkitCompassAccuracy?: number };
 type PermFn = { requestPermission?: () => Promise<'granted' | 'denied'> };
+
+const SKYCHIP = chip({ sm: true }, 'ml-2 min-h-[30px] px-2.5 py-0.5 text-xs');
 
 export function SkyView({ targetId, results, catalog, night }: { targetId?: string; results: EvalResult[]; catalog: CatalogObject[] | null; night: Night }) {
   const { lat, lon, site, date } = useStore();
@@ -311,61 +315,61 @@ export function SkyView({ targetId, results, catalog, night }: { targetId?: stri
   const tBest = bestOf(targetId);
   const shown = when ?? clampT(sky?.at.getTime() ?? Date.now());
   return (
-    <div className={'skyView' + (camLive ? ' cam' : '')}>
-      <video ref={video} className="skyVideo" playsInline muted autoPlay aria-hidden="true" hidden={!camLive} />
-      <canvas ref={canvas} className="skyCanvas" aria-label="하늘 보기 화면" />
-      <div className="skyTop">
-        <button className="chip" onClick={() => history.length > 1 ? history.back() : go('/')}>‹ 닫기</button>
-        <div className="skyInfo">
-          <b>{site}</b>
-          <span className="small mute">{when != null ? `${md(when)} ${fmtTime(when, tz)} 미리 보기` : `지금 ${sky ? fmtTime(sky.at.getTime(), tz) : ''}`} · 보는 방향 {dirName(hud.az)} {hud.az}° · 고도 {hud.alt}°</span>
+    <div className={cn('skyView fixed inset-0 z-60 touch-none overscroll-none', camLive ? 'bg-black' : 'bg-[#04060f]')}>
+      <video ref={video} className="absolute inset-0 size-full bg-black object-cover" playsInline muted autoPlay aria-hidden="true" hidden={!camLive} />
+      <canvas ref={canvas} className="absolute inset-0 block size-full touch-none" aria-label="하늘 보기 화면" />
+      <div className="absolute inset-x-0 top-0 flex items-center gap-2.5 bg-[linear-gradient(rgba(4,6,15,.9),rgba(4,6,15,0))] px-3 py-2.5 pt-[max(10px,env(safe-area-inset-top))]">
+        <button className={chip()} onClick={() => history.length > 1 ? history.back() : go('/')}>‹ 닫기</button>
+        <div className="skyInfo grid min-w-0 flex-1 leading-[1.3]">
+          <b className="truncate">{site}</b>
+          <span className="truncate text-s text-mute">{when != null ? `${md(when)} ${fmtTime(when, tz)} 미리 보기` : `지금 ${sky ? fmtTime(sky.at.getTime(), tz) : ''}`} · 보는 방향 {dirName(hud.az)} {hud.az}° · 고도 {hud.alt}°</span>
         </div>
-        <button className="chip" aria-pressed={red} onClick={() => useStore.getState().set({ red: !red })}>적색 모드</button>
+        <button className={chip()} aria-pressed={red} onClick={() => useStore.getState().set({ red: !red })}>적색 모드</button>
       </div>
       {tName && (
-        <div className="skyTarget">
-          <b>{tName}</b>{targetObj && <span className="small mute"> {TYPE_KO[targetObj.t]}</span>}
+        <div className="skyTarget absolute right-3 left-3 top-[calc(64px+env(safe-area-inset-top))] rounded-[12px] border border-[#6b2a24] bg-[rgba(40,14,12,.8)] px-3 py-2 text-b">
+          <b>{tName}</b>{targetObj && <span className="text-s text-mute"> {TYPE_KO[targetObj.t]}</span>}
           {target ? (target.alt < 0
-            ? <span className="small"> · {when != null ? '이 시각엔' : '지금은'} 지평선 아래예요</span>
-            : hud.off ? <span className="small"> · {hud.off.dir}으로 {hud.off.ang}° 돌려 보세요 (고도 {Math.round(target.alt)}° {dirName(target.az)})</span>
-              : <span className="small"> · 화면 안 빨간 고리 (고도 {Math.round(target.alt)}° {dirName(target.az)})</span>)
-            : <span className="small"> · 위치 계산 중</span>}
+            ? <span className="text-s"> · {when != null ? '이 시각엔' : '지금은'} 지평선 아래예요</span>
+            : hud.off ? <span className="text-s"> · {hud.off.dir}으로 {hud.off.ang}° 돌려 보세요 (고도 {Math.round(target.alt)}° {dirName(target.az)})</span>
+              : <span className="text-s"> · 화면 안 빨간 고리 (고도 {Math.round(target.alt)}° {dirName(target.az)})</span>)
+            : <span className="text-s"> · 위치 계산 중</span>}
         </div>
       )}
       {mode === 'ask' && (
-        <div className="skyAsk">
-          <p>휴대폰을 하늘로 들면 그 방향의 별이 보여요.</p>
-          <button className="gfOk" onClick={startSensor}>센서로 하늘 보기</button>
-          <button className="chip" onClick={() => setMode('manual')}>손으로 둘러보기</button>
-          <p className="small mute">나침반은 5~15° 틀어질 수 있어요. 밝은 별이나 달이 어긋나 보이면 화면을 옆으로 끌어 맞추세요.</p>
+        <div className="skyAsk absolute top-1/2 left-1/2 grid w-[min(340px,calc(100%-32px))] gap-2.5 rounded-[16px] border border-line bg-[rgba(10,14,32,.94)] p-[18px] text-center [transform:translate(-50%,-50%)]">
+          <p className="m-0">휴대폰을 하늘로 들면 그 방향의 별이 보여요.</p>
+          <button className={primary()} onClick={startSensor}>센서로 하늘 보기</button>
+          <button className={chip()} onClick={() => setMode('manual')}>손으로 둘러보기</button>
+          <p className="m-0 text-s text-mute">나침반은 5~15° 틀어질 수 있어요. 밝은 별이나 달이 어긋나 보이면 화면을 옆으로 끌어 맞추세요.</p>
         </div>
       )}
-      <div className="skyBot">
-        {note && <p className="small warnTxt">{note}</p>}
+      <div className="absolute inset-x-0 bottom-0 grid justify-items-center gap-1 bg-[linear-gradient(rgba(4,6,15,0),rgba(4,6,15,.9))] px-3 pt-2.5 pb-[calc(12px+env(safe-area-inset-bottom))] text-center">
+        {note && <p className="text-s text-[#ff9b8a]">{note}</p>}
         {mode !== 'ask' && (
-          <div className="skyTime" aria-label="시각 고르기">
-            <div className="skyTimeRow">
-              <button className="chip sm" aria-pressed={when == null} onClick={() => setWhen(null)}>지금</button>
-              {tBest != null && <button className="chip sm" aria-pressed={when === tBest} onClick={() => setWhen(tBest)}>가장 좋은 때 {fmtTime(tBest, tz)}</button>}
-              <button className="chip sm" aria-label="1시간 전" onClick={() => setWhen(clampT(shown - 3600000))}>−1시간</button>
-              <button className="chip sm" aria-label="1시간 후" onClick={() => setWhen(clampT(shown + 3600000))}>+1시간</button>
+          <div className="mb-1 grid w-[min(460px,100%)] gap-0.5" aria-label="시각 고르기">
+            <div className="flex flex-wrap justify-center gap-1.5">
+              <button className={SKYCHIP} aria-pressed={when == null} onClick={() => setWhen(null)}>지금</button>
+              {tBest != null && <button className={SKYCHIP} aria-pressed={when === tBest} onClick={() => setWhen(tBest)}>가장 좋은 때 {fmtTime(tBest, tz)}</button>}
+              <button className={SKYCHIP} aria-label="1시간 전" onClick={() => setWhen(clampT(shown - 3600000))}>−1시간</button>
+              <button className={SKYCHIP} aria-label="1시간 후" onClick={() => setWhen(clampT(shown + 3600000))}>+1시간</button>
             </div>
-            <input type="range" className="skyRange" aria-label={`${md(range.lo)} 밤 시각`} min={range.lo} max={range.hi} step={5 * 60000} value={shown}
+            <input type="range" className="h-7 w-full touch-pan-x accent-[#ff8a70]" aria-label={`${md(range.lo)} 밤 시각`} min={range.lo} max={range.hi} step={5 * 60000} value={shown}
               onChange={e => setWhen(+e.target.value)} />
-            <div className="skyTimeEnds small mute"><span>{fmtTime(range.lo, tz)}</span><span>{md(range.lo)} 밤</span><span>{fmtTime(range.hi, tz)}</span></div>
+            <div className="flex justify-between text-s text-mute"><span>{fmtTime(range.lo, tz)}</span><span>{md(range.lo)} 밤</span><span>{fmtTime(range.hi, tz)}</span></div>
           </div>
         )}
         {mode === 'sensor' && (
           <>
-            <span className="small mute">옆으로 끌어 방위 보정{calib ? ` (${calib > 0 ? '+' : ''}${Math.round(calib)}°)` : ''} · {camLive ? '두 손가락으로 크기 맞춤' : '두 손가락으로 확대'}
-              {calib !== 0 && <button className="chip sm" onClick={() => setCalib(0)}>보정 초기화</button>}</span>
-            <span className="small mute">
-              <button className="chip sm" aria-pressed={camOn} onClick={() => { setNote(''); setCamOn(c => !c); }}>{camOn ? '카메라 끄기' : '카메라 겹쳐 보기'}</button>
-              {camLive && <button className="chip sm" onClick={() => { st.current.camFov = CAM_FOV; st.current.dirty = true; try { localStorage.removeItem('sf-camfov'); } catch { /* 저장 불가 */ } }}>크기 초기화</button>}
+            <span className="text-s text-mute">옆으로 끌어 방위 보정{calib ? ` (${calib > 0 ? '+' : ''}${Math.round(calib)}°)` : ''} · {camLive ? '두 손가락으로 크기 맞춤' : '두 손가락으로 확대'}
+              {calib !== 0 && <button className={SKYCHIP} onClick={() => setCalib(0)}>보정 초기화</button>}</span>
+            <span className="text-s text-mute">
+              <button className={SKYCHIP} aria-pressed={camOn} onClick={() => { setNote(''); setCamOn(c => !c); }}>{camOn ? '카메라 끄기' : '카메라 겹쳐 보기'}</button>
+              {camLive && <button className={SKYCHIP} onClick={() => { st.current.camFov = CAM_FOV; st.current.dirty = true; try { localStorage.removeItem('sf-camfov'); } catch { /* 저장 불가 */ } }}>크기 초기화</button>}
             </span>
           </>
         )}
-        {mode === 'manual' && <span className="small mute">끌어서 둘러보기 · 두 손가락/휠로 확대 <button className="chip sm" onClick={startSensor}>센서 켜기</button></span>}
+        {mode === 'manual' && <span className="text-s text-mute">끌어서 둘러보기 · 두 손가락/휠로 확대 <button className={SKYCHIP} onClick={startSensor}>센서 켜기</button></span>}
       </div>
     </div>
   );
