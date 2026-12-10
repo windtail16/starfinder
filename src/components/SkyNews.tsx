@@ -5,7 +5,7 @@ import { SectionHead } from './SectionHead';
 import { useEffect, useState } from 'react';
 import { useStore } from '../store';
 import { toast } from './Toast';
-import { tzOf, shortDate } from '../lib/format';
+import { tzOf, shortDate, useTzData } from '../lib/format';
 import type { SkyEvent } from '../lib/events';
 import { band, wrap } from './ui/cls';
 import { cn } from '../lib/cn';
@@ -23,7 +23,8 @@ const Ico = ({ k }: { k: SkyEvent['kind'] }) => <svg viewBox="0 0 24 24" width="
 
 /** 앞으로 30일 하늘 소식 (계산이 조금 무거워 첫 화면을 그린 뒤 따로 계산) */
 export function useSkyEvents(today: string) {
-  const { lat, lon } = useStore();
+  const lat = useStore(x => x.lat), lon = useStore(x => x.lon);
+  const tzVer = useTzData(x => x.ver);
   const [ev, setEv] = useState<SkyEvent[] | null>(null);
   useEffect(() => {
     let alive = true;
@@ -31,7 +32,7 @@ export function useSkyEvents(today: string) {
       void import('../lib/events').then(m => { if (alive) setEv(m.skyEvents(lat, lon, tzOf(lat, lon), Date.now(), 30)); });
     }, 300);
     return () => { alive = false; clearTimeout(t); };
-  }, [lat, lon, today]); // 날짜가 바뀌면(탭을 열어 둔 채 자정이 지나면) 30일을 다시 계산
+  }, [lat, lon, today, tzVer]); // 날짜가 바뀌면(탭을 열어 둔 채 자정이 지나면) 30일을 다시 계산
   return ev;
 }
 const md = shortDate;

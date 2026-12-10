@@ -1,9 +1,44 @@
+import { create } from 'zustand';
 import type { Level, ObjType, CatalogObject } from './types';
 export const pad = (n: number) => String(n).padStart(2, '0');
 export const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 export const shiftDate = (s: string, dd: number) => { const [y, m, d] = s.split('-').map(Number); const t = new Date(y, m - 1, d + dd); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`; };
-/** 한국 안이면 한국 시간, 그 밖은 경도로 어림한 현지 시각 */
-export const tzOf = (lat: number, lon: number) => (lat > 32.5 && lat < 39.6 && lon > 124 && lon < 132 ? 540 : Math.round(lon / 15) * 60);
+const zones = new Map<string, string>();
+/** 좌표의 시간대 이름(IANA, 예: Europe/Madrid). 바다는 Etc/GMT±N */
+export function tzName(lat: number, lon: number): string {
+  const k = `${lat.toFixed(2)},${lon.toFixed(2)}`;
+  let z = zones.get(k);
+  if (!z) {
+    if (!lookup) { loadTz(); return ''; }
+    try { z = lookup(lat, lon); } catch { z = 'UTC'; }
+    zones.set(k, z);
+  }
+  return z;
+}
+/* 시간대 경계 자료(약 30KB gzip)는 한국 밖을 고를 때만 받음. 받기 전엔 경도로 어림하고, 받으면 ver가 올라 다시 계산 */
+let lookup: ((lat: number, lon: number) => string) | null = null;
+let loading: Promise<void> | null = null;
+export const useTzData = create<{ ver: number }>(() => ({ ver: 0 }));
+export function loadTz() {
+  loading ??= import('@photostructure/tz-lookup').then(m => { lookup = m.default; useTzData.setState(s => ({ ver: s.ver + 1 })); }).catch(() => { loading = null; });
+  return loading;
+}
+const fmts = new Map<string, Intl.DateTimeFormat>();
+/** 그 시간대의 그 순간 UTC 오프셋(분). 섬머타임 반영 */
+export function offsetAt(zone: string, ms: number): number {
+  let f = fmts.get(zone);
+  if (!f) { f = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }); fmts.set(zone, f); }
+  const p = Object.fromEntries(f.formatToParts(ms).map(x => [x.type, x.value]));
+  const local = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
+  return Math.round((local - Math.floor(ms / 60000) * 60000) / 60000);
+}
+/** 관측지의 현지 시각 오프셋(분). 날짜를 주면 그날 밤 기준(섬머타임 바뀌는 날 포함), 없으면 지금 */
+export function tzOf(lat: number, lon: number, dateStr?: string): number {
+  if (lat > 32.5 && lat < 39.6 && lon > 124 && lon < 132) return 540; // 한국(독도·서해 바다 포함)은 바로
+  const ms = dateStr ? Date.UTC(+dateStr.slice(0, 4), +dateStr.slice(5, 7) - 1, +dateStr.slice(8, 10), 12) : Date.now();
+  const z = tzName(lat, lon);
+  return z ? offsetAt(z, ms) : Math.round(lon / 15) * 60;
+}
 export const fmtTime = (ms: number | null | undefined, tzMin: number) => {
   if (ms == null) return '–';
   const d = new Date(ms + tzMin * 60000);

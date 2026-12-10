@@ -6,7 +6,7 @@ import { ensureLp, useLp } from './lib/lpTiles';
 import { loadPlaces } from './lib/places';
 import { fetchWeather, fetchWeatherRange, cloudLookup, leadOf, type WeatherData, type Lead } from './lib/weather';
 import { nightScore, type NightScore } from './lib/week';
-import { tzOf, todayStr, shiftDate } from './lib/format';
+import { tzOf, todayStr, shiftDate, useTzData } from './lib/format';
 import type { CatalogObject, Scope } from './lib/types';
 
 /** 정적 데이터(카탈로그·지명·광해 격자) 한 번 불러오기 */
@@ -44,6 +44,7 @@ export function useWeather(lat: number, lon: number, date: string, nightStart: n
 
 /** 오늘부터 7일 밤의 관측 지수 (날씨 한 번에 받아 밤마다 계산) */
 export function useWeek(lat: number, lon: number, today = todayStr()): { days: NightScore[]; status: 'loading' | 'ok' | 'error' } {
+  const tzVer = useTzData(x => x.ver);
   const start = today;
   const [wx, setWx] = useState<{ key: string; data?: WeatherData; err?: boolean }>({ key: '' });
   const key = `${lat.toFixed(2)},${lon.toFixed(2)},${start}`;
@@ -56,8 +57,7 @@ export function useWeek(lat: number, lon: number, today = todayStr()): { days: N
     }, 600); // 그날 밤 날씨를 먼저 받도록 조금 늦게
     return () => { clearTimeout(t); ac.abort(); };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  const tz = tzOf(lat, lon);
-  const nights = useMemo(() => Array.from({ length: 7 }, (_, i) => { const d = shiftDate(start, i); return { d, n: calcNight({ lat, lon, dateStr: d, tzMin: tz }) }; }), [lat, lon, start, tz]);
+  const nights = useMemo(() => Array.from({ length: 7 }, (_, i) => { const d = shiftDate(start, i); return { d, n: calcNight({ lat, lon, dateStr: d, tzMin: tzOf(lat, lon, d) }) }; }), [lat, lon, start, tzVer]); // eslint-disable-line react-hooks/exhaustive-deps
   const cur = wx.key === key ? wx : null;
   const cloudAt = useMemo(() => (cur?.data ? cloudLookup(cur.data) : undefined), [cur?.data]);
   const days = useMemo(() => nights.map(({ d, n }) => nightScore(d, n, cloudAt)), [nights, cloudAt]);
@@ -67,7 +67,8 @@ export function useWeek(lat: number, lon: number, today = todayStr()): { days: N
 /** 관측지·날짜·장비·날씨로 그날 밤 상황과 천체 평가 계산 */
 export function usePlan(catalog: CatalogObject[] | null, skyReady: boolean) {
   const s = useStore();
-  const tz = tzOf(s.lat, s.lon);
+  useTzData(x => x.ver); // 시간대 자료가 도착하면 다시 계산
+  const tz = tzOf(s.lat, s.lon, s.date);
   const n = useMemo(() => calcNight({ lat: s.lat, lon: s.lon, dateStr: s.date, tzMin: tz }), [s.lat, s.lon, s.date, tz]);
   const lpVer = useLp(x => x.ver);
   useEffect(() => { ensureLp(s.lat, s.lon); }, [s.lat, s.lon]);
