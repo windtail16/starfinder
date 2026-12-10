@@ -1,11 +1,13 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   plugins: [
     react(),
+    tailwindcss(),
     // 관측지는 통신이 약한 곳이 많아 앱 셸과 데이터를 기기에 저장해 오프라인에서도 열리게 함
     VitePWA({
       registerType: 'autoUpdate',

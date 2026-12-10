@@ -71,7 +71,7 @@ const report = (issues: Issue[]) => issues.map(i => `[${i.kind}] ${i.what} — $
 
 test('계획 화면', async ({ page }, info) => {
   await open(page);
-  await page.screenshot({ path: info.outputPath('plan.png'), fullPage: true, scale: 'css' });
+  await page.screenshot({ path: info.outputPath('plan.png'), fullPage: true, scale: 'css', animations: 'disabled' });
   expect(report(await audit(page)), '계획 화면 문제').toBe('');
 });
 
@@ -88,7 +88,7 @@ test('지구본 크게 보기', async ({ page }, info) => {
   }
   await expect(page.locator('.gfull')).toBeVisible();
   await page.clock.runFor(1500);
-  await page.screenshot({ path: info.outputPath('globe-big.png'), scale: 'css' });
+  await page.screenshot({ path: info.outputPath('globe-big.png'), scale: 'css', animations: 'disabled' });
   expect(report(await audit(page, '.gfull, body')), '크게 보기 문제').toBe('');
 });
 
@@ -97,12 +97,12 @@ test('현장 모드 · 기록 창', async ({ page }, info) => {
   await page.locator('.logBtns .gfOk').click();
   await expect(page.locator('.field')).toBeVisible();
   await page.clock.runFor(800);
-  await page.screenshot({ path: info.outputPath('field.png'), scale: 'css' });
+  await page.screenshot({ path: info.outputPath('field.png'), scale: 'css', animations: 'disabled' });
   expect(report(await audit(page, '.field')), '현장 모드 문제').toBe('');
   await page.locator('.fieldRow').first().click();
   await page.clock.runFor(500);
-  await page.screenshot({ path: info.outputPath('field-sheet.png'), scale: 'css' });
-  expect(report(await audit(page, '.sheet')), '기록 창 문제').toBe('');
+  await page.screenshot({ path: info.outputPath('field-sheet.png'), scale: 'css', animations: 'disabled' });
+  expect(report(await audit(page, '[role=dialog]')), '기록 창 문제').toBe('');
 });
 
 test('가까운 어두운 곳', async ({ page }) => {
@@ -137,7 +137,7 @@ test('PC: 위 맥락 바·상세 패널·그래프 말풍선', async ({ page }, 
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await expect(page.locator('.dpanel .htip')).toBeVisible();
   await page.waitForTimeout(400); // 패널이 미끄러져 들어오는 시간
-  await page.screenshot({ path: info.outputPath('desk.png'), scale: 'css' });
+  await page.screenshot({ path: info.outputPath('desk.png'), scale: 'css', animations: 'disabled' });
   expect(report(await audit(page, '.dpanel')), '상세 패널 문제').toBe('');
   await page.keyboard.press('Escape');
   await expect(page.locator('.dpanel')).toHaveCount(0);
@@ -207,8 +207,8 @@ test('볼 목록: 담기 → 링크로 다른 기기에서 불러오기 → 인�
   await expect(page.locator('.planN').first()).toHaveText('2');
   expect(report(await audit(page, '.planPanel')), '볼 목록 화면 문제').toBe('');
   await page.getByRole('button', { name: '휴대폰으로 보내기' }).first().click();
-  await expect(page.locator('.qr svg')).toBeVisible();
-  const url = await page.locator('.shareBox input').inputValue();
+  await expect(page.getByRole('img', { name: 'QR 코드' }).locator('svg')).toBeVisible();
+  const url = await page.getByRole('dialog').getByRole('textbox', { name: '공유 링크' }).inputValue();
   expect(url).toContain('#/plan?');
   await page.getByRole('button', { name: '닫기' }).click();
   // 캘린더 파일
@@ -249,17 +249,17 @@ test('처음 방문: 보는 도구 고르기', async ({ page }) => {
 test('장비·하늘 설정', async ({ page }, info) => {
   await open(page);
   await page.locator('.setLine').click();
-  await expect(page.locator('.drawer.open')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: '장비·하늘 설정' })).toBeVisible();
   await page.waitForTimeout(400); // 서랍이 미끄러져 들어오는 시간(실제 시간)
-  await page.screenshot({ path: info.outputPath('gear.png'), scale: 'css' });
-  expect(report(await audit(page, '.drawer')), '설정 창 문제').toBe('');
+  await page.screenshot({ path: info.outputPath('gear.png'), scale: 'css', animations: 'disabled' });
+  expect(report(await audit(page, '[role=dialog]')), '설정 창 문제').toBe('');
 });
 
 test('관측 기록 목록', async ({ page }, info) => {
   await open(page);
   await page.goto('/#/log');
   await page.clock.runFor(800);
-  await page.screenshot({ path: info.outputPath('log.png'), fullPage: true, scale: 'css' });
+  await page.screenshot({ path: info.outputPath('log.png'), fullPage: true, scale: 'css', animations: 'disabled' });
   expect(report(await audit(page)), '기록 목록 문제').toBe('');
 });
 
@@ -271,7 +271,7 @@ test('하늘 보기 (AR)', async ({ page }, info) => {
   expect(report(await audit(page, '.skyView')), '하늘 보기 시작 화면 문제').toBe('');
   await page.getByRole('button', { name: '손으로 둘러보기' }).click();
   await page.clock.runFor(800);
-  await page.screenshot({ path: info.outputPath('sky.png'), scale: 'css' });
+  await page.screenshot({ path: info.outputPath('sky.png'), scale: 'css', animations: 'disabled' });
   await expect(page.locator('.skyTarget')).toContainText('오리온 대성운');
   expect(report(await audit(page, '.skyView')), '하늘 보기 화면 문제').toBe('');
   // 시각 미리 보기
@@ -306,7 +306,7 @@ test('내 수집: 기록한 천체가 진행도·목록 표시·필터에 반영
   await expect(page.getByRole('progressbar', { name: /메시에 천체 1 \/ 110/ })).toBeAttached();
   await expect(page.locator('.colPanel')).not.toContainText('M45');
   await page.locator('.colPanel').scrollIntoViewIfNeeded();
-  await page.screenshot({ path: info.outputPath('collection.png'), scale: 'css' });
+  await page.screenshot({ path: info.outputPath('collection.png'), scale: 'css', animations: 'disabled' });
   expect(report(await audit(page, '.colPanel')), '수집 패널 문제').toBe('');
   // 목록: 검색하면 '봤음' 표시, '안 본 것만'이면 빠짐
   await page.getByPlaceholder(/이름·번호 검색/).fill('M45');
@@ -326,4 +326,18 @@ test('광해 정밀 조각을 받아 하늘 밝기에 씀', async ({ page }) => 
   const got = page.waitForResponse(r => /\/lp\/2025\/binary_tile_\d+_\d+\.dat\.gz$/.test(r.url()) && r.ok());
   await open(page);
   await got;
+});
+
+test('대화상자 접근성: Tab 가두기·Esc·초점 되돌리기·배경 스크롤 잠금', async ({ page }) => {
+  await open(page);
+  const opener = page.locator('.setLine');
+  await opener.click();
+  const dlg = page.getByRole('dialog', { name: '장비·하늘 설정' });
+  await expect(dlg).toBeVisible();
+  for (let i = 0; i < 40; i++) await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => !!document.activeElement?.closest('[role=dialog]')), 'Tab이 창 밖으로 나감').toBe(true);
+  expect(await page.evaluate(() => getComputedStyle(document.body).overflow), '배경 스크롤').toBe('hidden');
+  await page.keyboard.press('Escape');
+  await expect(dlg).toBeHidden();
+  await expect(opener).toBeFocused();
 });

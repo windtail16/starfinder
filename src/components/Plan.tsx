@@ -7,6 +7,7 @@ import { fists } from '../lib/labels';
 import { act } from '../lib/analytics';
 import { toast } from './Toast';
 import { downloadIcs } from '../lib/ics';
+import { Dialog } from './ui/Dialog';
 import { Ic } from './Icons';
 import type { EvalResult } from '../lib/types';
 
@@ -89,22 +90,17 @@ function ShareSheet({ ids, onClose }: { ids: string[]; onClose: () => void }) {
       setSvg(qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }));
     });
   }, [url]);
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
   const copy = async () => { try { await navigator.clipboard.writeText(url); toast('링크를 복사했어요'); } catch { toast('복사하지 못했어요. 링크를 길게 눌러 복사해 주세요'); } };
   return (
-    <div className="mscrim" onClick={onClose}>
-      <div className="shareBox" role="dialog" aria-label="볼 목록 보내기" onClick={e => e.stopPropagation()}>
-        <h3>휴대폰으로 보내기</h3>
-        <p className="small mute">휴대폰 카메라로 찍으면 {s.site} · {shortDate(s.date)} 밤 · {ids.length}개가 그대로 열려요. 로그인은 필요 없어요.</p>
-        <div className="qr" aria-label="QR 코드" dangerouslySetInnerHTML={{ __html: svg }} />
+    <Dialog open onClose={onClose} title="휴대폰으로 보내기" footer={<>
+      {'share' in navigator && <button className="chip sm" onClick={() => void navigator.share({ title: '별 보기 계획', url }).catch(() => {})}>공유하기</button>}
+      <button className="chip sm" onClick={() => void copy()}>링크 복사</button>
+      <button className="gfOk sm" onClick={onClose}>닫기</button>
+    </>}>
+        <p className="m-0 text-s text-mute">휴대폰 카메라로 찍으면 {s.site} · {shortDate(s.date)} 밤 · {ids.length}개가 그대로 열려요. 로그인은 필요 없어요.</p>
+        <div className="mx-auto my-3 size-[220px] rounded-m bg-white p-2.5 [&_svg]:block [&_svg]:size-full" role="img" aria-label="QR 코드" dangerouslySetInnerHTML={{ __html: svg }} />
         <input className="inp" readOnly value={url} onFocus={e => e.currentTarget.select()} aria-label="공유 링크" />
-        <div className="row" style={{ justifyContent: 'flex-end', marginTop: 10 }}>
-          {'share' in navigator && <button className="chip sm" onClick={() => void navigator.share({ title: '별 보기 계획', url }).catch(() => {})}>공유하기</button>}
-          <button className="chip sm" onClick={() => void copy()}>링크 복사</button>
-          <button className="gfOk sm" onClick={onClose}>닫기</button>
-        </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -135,15 +131,11 @@ export function PlanImport({ query, onDone }: { query: string; onDone: () => voi
   const ok = /^\d{4}-\d{2}-\d{2}$/.test(d) && isFinite(la) && isFinite(lo) && ids.length > 0;
   const apply = () => { s.setSite(la, lo, n); s.set({ date: d }); s.setPlan(d, ids); act('plan-import'); toast('계획을 불러왔어요'); onDone(); };
   return (
-    <div className="mscrim">
-      <div className="shareBox" role="dialog" aria-label="공유받은 계획">
-        <h3>{ok ? '공유받은 관측 계획' : '계획 링크가 올바르지 않아요'}</h3>
-        {ok && <p>{n || '관측지'} · {shortDate(d)} 밤 · 천체 {ids.length}개를 불러올까요?<br /><span className="small mute">지금 보고 있는 관측지와 날짜가 이 계획으로 바뀌어요.</span></p>}
-        <div className="row" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
-          <button className="chip sm" onClick={onDone}>{ok ? '취소' : '닫기'}</button>
-          {ok && <button className="gfOk sm" onClick={apply}>불러오기</button>}
-        </div>
-      </div>
-    </div>
+    <Dialog open sticky onClose={onDone} title={ok ? '공유받은 관측 계획' : '계획 링크가 올바르지 않아요'} footer={<>
+      <button className="chip sm" onClick={onDone}>{ok ? '취소' : '닫기'}</button>
+      {ok && <button className="gfOk sm" onClick={apply}>불러오기</button>}
+    </>}>
+      {ok && <p className="m-0">{n || '관측지'} · {shortDate(d)} 밤 · 천체 {ids.length}개를 불러올까요?<br /><span className="text-s text-mute">지금 보고 있는 관측지와 날짜가 이 계획으로 바뀌어요.</span></p>}
+    </Dialog>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { Dialog } from './ui/Dialog';
 import { useStore, parseEyepieces } from '../store';
 import { nelmFromSB } from '../lib/engine';
 import { sqmToBortle, BORTLE_TXT } from '../lib/lightPollution';
@@ -14,22 +14,10 @@ const clamp = (v: string, lo: number, hi: number, d: number) => { const x = pars
 
 export function GearDrawer({ open, onClose, est }: { open: boolean; onClose: () => void; est: number | null }) {
   const s = useStore();
-  const closeRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', k);
-    return () => { window.removeEventListener('keydown', k); prev?.focus(); };
-  }, [open, onClose]);
   const eps = parseEyepieces(s.eps);
   const b = est != null ? sqmToBortle(est) : null;
   return (
-    <>
-      {open && <div className="dscrim" onClick={onClose} />}
-      <aside className={`drawer${open ? ' open' : ''}`} role="dialog" aria-modal="true" aria-labelledby="dTitle" aria-hidden={!open}>
-        <div className="row" style={{ justifyContent: 'space-between' }}><h2 id="dTitle">장비·하늘 설정</h2><button ref={closeRef} className="chip" onClick={onClose}>닫기</button></div>
+    <Dialog open={open} onClose={onClose} kind="drawer" title="장비·하늘 설정" initialFocus="button">
         <p className="dnote" style={{ marginTop: 8 }}>한 번 정해 두면 이 브라우저에 기억돼요. 난이도와 추천 아이피스가 이 값으로 계산돼요.</p>
         <span className="lbl" style={{ marginTop: 16 }}>보는 도구</span>
         <GearChoice />
@@ -76,7 +64,6 @@ export function GearDrawer({ open, onClose, est }: { open: boolean; onClose: () 
         <h3 className="dsub">화면</h3>
         <button className="chip" aria-pressed={s.red} onClick={() => s.set({ red: !s.red })}>적색 야간 모드 {s.red ? '끄기' : '켜기'}</button>
         <p className="dnote">눈의 암적응을 지키는 붉은 화면이에요. 현장 모드에서는 해가 지면 자동으로 켜져요.</p>
-      </aside>
-    </>
+    </Dialog>
   );
 }
