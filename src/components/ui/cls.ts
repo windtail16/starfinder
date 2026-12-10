@@ -2,6 +2,9 @@
    'band'·'wrap'·'card' 같은 이름은 모양이 없는 표식 — 2단 화면(App)이 [&_.band]: 처럼 맥락에 맞게 덮어씀 */
 import { cn } from '../../lib/cn';
 
+/** 화면 낭독기에만 읽히는 글 */
+export const SR = 'absolute h-px w-px overflow-hidden whitespace-nowrap [clip:rect(0_0_0_0)]';
+
 /** 둥근 칩 버튼 (aria-pressed면 선택 상태) */
 export const chip = (o: { sm?: boolean; danger?: boolean } = {}, extra?: string) => cn(
   'rounded-full border border-line bg-panel px-[14px] py-[9px] min-h-10 text-ui',
@@ -43,6 +46,14 @@ export const lvCls = (c: 'easy' | 'medium' | 'hard' | 'none') => cn('text-s whit
 
 /** 구름 표시 */
 export const cloudTag = (bad?: boolean) => cn('ml-1.5 inline-block whitespace-nowrap rounded-full px-[7px] py-px text-xs', bad ? 'bg-[#4a2330] text-[#ffc9c0]' : 'bg-[#2a2f48] text-[#cfd6f5]');
+
+/** 묶음 칸(fieldset)과 그 제목 */
+export const FS = 'm-0 min-w-0 border-0 p-0 [&_legend]:mb-2 [&_legend]:p-0 [&_legend]:text-s [&_legend]:text-mute';
+
+/** 1~5 고르기 버튼 줄 */
+export const RATE = cn('grid grid-cols-5 gap-1.5',
+  '[&>button]:grid [&>button]:min-h-16 [&>button]:justify-items-center [&>button]:gap-0.5 [&>button]:rounded-[12px] [&>button]:border [&>button]:border-line [&>button]:bg-[#0f1530] [&>button]:px-1 [&>button]:py-2.5 [&>button]:text-xs [&>button]:text-mute',
+  '[&_b]:text-h2 [&_b]:text-ink [&>button[aria-pressed=true]]:border-acc [&>button[aria-pressed=true]]:bg-[#3a1f2a] [&>button[aria-pressed=true]]:text-[#ffd2c9]');
 
 /** 카드 (추천 천체·기록) */
 export const card = (extra?: string) => cn(

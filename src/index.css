@@ -32,8 +32,7 @@
 .gload{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:var(--fs-s);color:#9aa3c4;margin:0}
 .nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#9aa3c4;margin:0}
 .ghint{text-align:center;margin-top:6px}
-.title h1{font-size:clamp(30px,4.4vw,48px);font-weight:700;letter-spacing:-.01em}
-.title p{margin:10px 0 0;color:var(--mute);max-width:60ch}
+
 .ctl{margin-top:22px;display:grid;gap:16px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .lbl{font-size:var(--fs-s);color:var(--mute);display:block;margin-bottom:6px}
@@ -41,24 +40,11 @@
 .chip[aria-pressed=true]{border-color:var(--acc);color:#fff;background:#3a1f2a}
 .inp{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:44px;font-size:var(--fs-l);width:100%}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
-.datebox{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;max-width:360px}
-/* iOS Safari 날짜 칸은 자체 최소 폭이 있어 버튼 밑으로 밀려남 → 최소 폭·기본 모양 해제 */.datebox .inp{min-width:0;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;display:block;text-align:center}
-.datebox .inp::-webkit-date-and-time-value{text-align:center}
-.sq{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+
+/* iOS Safari 날짜 칸은 자체 최소 폭이 있어 버튼 밑으로 밀려남 → 최소 폭·기본 모양 해제 */
 
 details.more summary{cursor:pointer;color:var(--mute);font-size:var(--fs-ui);padding:6px 0;min-height:32px}
-.lp{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-.lpTop{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.lpTop b{font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
-.lpUnit{font-size:var(--fs-s);color:var(--mute)}
-.lpB{margin-left:auto;font-size:var(--fs-ui);font-weight:600;white-space:nowrap}
-.lpBar{position:relative;height:10px;border-radius:5px;margin-top:10px;background:linear-gradient(90deg,#fff3c4,#ffb15e 20%,#c0532f 40%,#5a2d6e 60%,#22295e 80%,#05071a)}
-.lpBar i{position:absolute;top:-4px;width:4px;height:18px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 0 2px #0b0e1d;transition:left .3s}
-.lpScale{display:flex;justify-content:space-between;margin-top:4px;font-size:var(--fs-xs)}
-@media(max-width:420px){.lpScale span:nth-child(2n){display:none}}
-.gear{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);text-align:left;font-size:var(--fs-b)}
-.gear:hover{border-color:#3b4677}
-.gear-e{color:var(--acc);font-size:var(--fs-ui);white-space:nowrap}
+
 @media(max-width:820px){.top{grid-template-columns:1fr}.globe{aspect-ratio:16/11;max-height:320px}}
 /* 데스크톱: 지구본이 헤더 전체를 채우고 설정 패널이 그 위에 뜸 */@media(min-width:821px){
   .hero{position:relative;padding:0;background:#000;overflow:hidden;min-height:clamp(620px,78vh,820px)}
@@ -66,8 +52,7 @@ details.more summary{cursor:pointer;color:var(--mute);font-size:var(--fs-ui);pad
   .hero .gcol{position:absolute;inset:0}
   .hero .globe{aspect-ratio:auto;max-height:none;height:100%;border-radius:0;box-shadow:none}
   .hero .ghint{position:absolute;left:20px;bottom:14px;margin:0;text-align:left;z-index:2;max-width:46%;text-shadow:0 1px 3px #000}
-  .hero .panel{position:relative;z-index:2;width:min(500px,44vw);margin:clamp(20px,3vw,40px) max(3vw,24px) clamp(20px,3vw,40px) auto;background:rgba(9,12,28,.8);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid #232b52;border-radius:20px;padding:24px 26px}
-  .hero .title h1{font-size:clamp(26px,2.6vw,36px)}
+  
   .hero .glegend{bottom:72px;left:20px}
 }
 /* 크게 보기 (전체 화면 선택 모드) */.gfullui{display:none}
@@ -141,9 +126,7 @@ html.gopen .redfab{display:none}
 .empty{padding:30px 0;color:var(--mute)}
 @media(max-width:980px){.lst{grid-template-columns:1fr}.detail{position:static;order:-1;max-height:none}.detail.isEmpty{display:none}}
 @media(max-width:600px){.tbl .hide-s{display:none}}
-.scopes{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 18px}
-.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.dnote{font-size:var(--fs-ui);color:var(--mute);margin:16px 0 0}
+
 .redfab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;min-height:48px;padding:0 18px;border-radius:999px;border:1px solid #6b2a2a;background:#2a0f12;color:#ffb3a8;font-size:var(--fs-ui);box-shadow:0 6px 20px rgba(0,0,0,.45)}
 .redfab[aria-pressed=true]{background:#5a1414;color:#fff}
 /* ---- 날씨 ---- */.wx{margin-top:14px;display:grid;gap:8px}
@@ -154,18 +137,11 @@ html.gopen .redfab{display:none}
 .wxBadge.warn{color:#ffd2c9;border-color:#6b2f2a}
 .wxNote{font-size:var(--fs-s);color:var(--mute);margin:0}
 
-/* ---- 스켈레톤 ---- */.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ---- 스켈레톤 ---- */
 
-/* ---- 오프라인 표시 ---- *//* ---- 관측 기록 ---- */
-
-.gfOk:disabled{opacity:.45;cursor:not-allowed}
+/* ---- 오프라인 표시 ---- *//* ---- 관측 기록 ---- */.gfOk:disabled{opacity:.45;cursor:not-allowed}
 .chip.danger{border-color:#a8473b;background:#4a1f1c;color:#ffd2c9}
-.fs{border:0;margin:0;padding:0;min-width:0}
-.fs legend{font-size:var(--fs-s);color:var(--mute);margin-bottom:8px;padding:0}
-.rate{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.rate button{display:grid;gap:2px;justify-items:center;padding:10px 4px;min-height:64px;border-radius:12px;border:1px solid var(--line);background:#0f1530;font-size:var(--fs-xs);color:var(--mute)}
-.rate button b{font-size:var(--fs-h2);color:var(--ink)}
-.rate button[aria-pressed=true]{border-color:var(--acc);background:#3a1f2a;color:#ffd2c9}
+
 textarea.inp{resize:vertical;min-height:84px;line-height:1.5}
 .field{min-height:100vh;background:var(--bg)}
 .fieldTop{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:baseline;padding:12px max(4vw,14px);padding-top:max(12px,env(safe-area-inset-top));background:#0d1126;border-bottom:1px solid var(--line)}
@@ -250,44 +226,20 @@ html.fieldmode .redfab{display:none}
 .skyAsk .gfOk{min-height:48px}
 .skyBot{position:absolute;left:0;right:0;bottom:0;display:grid;gap:4px;justify-items:center;padding:10px 12px calc(12px + env(safe-area-inset-bottom));text-align:center;background:linear-gradient(rgba(4,6,15,0),rgba(4,6,15,.9))}
 .skyBot .chip.sm{margin-left:8px;min-height:30px;padding:2px 10px;font-size:var(--fs-xs)}
-.skyFind{margin-top:10px}
+
 .skyTime{width:min(460px,100%);display:grid;gap:2px;margin-bottom:4px}
 .skyTimeRow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .skyRange{width:100%;accent-color:#ff8a70;height:28px;touch-action:pan-x}
 .skyTimeEnds{display:flex;justify-content:space-between}
 html.skymode .redfab{display:none}
 
-.siteBar{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;align-items:stretch}
-.siteBtn{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:var(--fs-l);flex:1 1 180px;min-width:0;text-align:left;cursor:pointer}
-.siteBtn b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
-.siteBtn svg{color:#ff8a70;flex:none}
-.siteChg{flex:none;font-size:var(--fs-s);color:#ff9b85}
-.siteBar .datebox{flex:1 1 220px;max-width:none}
-.sitePick{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.02)}
-.mapBtn{display:flex;align-items:center;gap:var(--sp-3);width:100%;margin-top:var(--sp-2);min-height:52px;padding:var(--sp-2) var(--sp-3);border-radius:var(--r-m);border:1px solid var(--line);background:rgba(159,216,255,.06);color:var(--ink);text-align:left;cursor:pointer}
-.mapBtn svg{color:var(--ice);flex:none}
-.mapBtn>span:nth-child(2){flex:1;display:grid;font-size:var(--fs-b)}
-.mapBtn small{font-size:var(--fs-xs);color:var(--mute)}
-.mapBtn>span:last-child{color:var(--mute);font-size:20px}
-.siteCoord{margin:var(--sp-2) 0 var(--sp-3)}
-.setLine{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;margin-top:12px;min-height:40px;padding:6px 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--mute);font-size:var(--fs-s);text-align:left;cursor:pointer}
-.dsub{font-size:var(--fs-l);margin:22px 0 8px}
 .more{display:block;margin:12px auto 4px;min-width:200px}
 .wxMore summary{cursor:pointer;padding:4px 0}
 .wxMore .wxNote{margin-top:4px}
-.title h1,.title p{word-break:keep-all}
-.setLine>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
-.setLine>.gear-e{flex:none}
 
-.spotH{font-size:var(--fs-b);margin:14px 0 6px}
-.spots{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.spot{display:grid;gap:2px;width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:left;cursor:pointer}
-.spot:hover{border-color:#3b4677}
 .adv{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
 .adv summary{cursor:pointer;padding:6px 0}
-/* PC: 위에 붙는 맥락 바 */
-
-.chip.sm{min-height:34px;padding:5px 12px;font-size:var(--fs-s)}
+/* PC: 위에 붙는 맥락 바 */.chip.sm{min-height:34px;padding:5px 12px;font-size:var(--fs-s)}
 .gfOk.sm{min-height:36px;padding:0 16px;font-size:var(--fs-ui)}
 html.tbOn .fbar{top:53px}
 /* PC: 상세 패널 */.lst.one{grid-template-columns:minmax(0,1fr)}
@@ -316,13 +268,8 @@ html.tbOn .b2side{top:64px;max-height:calc(100vh - 80px)}
 .sh h2,.h2s{font-size:var(--fs-h2);line-height:1.3;margin:0;letter-spacing:-.01em}
 .sh p{margin:var(--sp-1) 0 0;font-size:var(--fs-s);color:var(--mute)}
 @media(min-width:1100px){.sh h2{font-size:24px}}
-/* 계획 카드: 관측지·날짜·7일 별점을 한 덩어리로 (안쪽은 구분선만) */.planCard{margin-top:var(--sp-5);border:1px solid var(--line);background:var(--panel);border-radius:var(--r-l);padding:var(--sp-2) var(--sp-3) var(--sp-3)}
-.planCard .siteBar{margin-top:0;padding-bottom:var(--sp-2);border-bottom:1px solid var(--line)}
-.planCard .siteBtn{border:0;background:none;padding:0 var(--sp-1);min-height:44px}
-.planCard .datebox .sq,.planCard .datebox .inp{background:transparent;border-color:rgba(255,255,255,.07)}
-.planCard .sitePick{border:0;background:none;border-radius:0;padding:var(--sp-3) 0;margin:0;border-bottom:1px solid var(--line)}
+/* 계획 카드: 관측지·날짜·7일 별점을 한 덩어리로 (안쪽은 구분선만) */
 
-.hero .planCard{background:rgba(255,255,255,.03)}
 /* 지표: 상자 대신 한 덩어리 안의 칸 */.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden;margin:var(--sp-4) 0 0}
 @media(min-width:700px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .b2side .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -348,11 +295,9 @@ details.ghint summary{cursor:pointer;list-style:none;display:inline-flex;align-i
 details.ghint summary::before{content:'i';display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid currentColor;font-size:11px;font-weight:700;font-style:italic}
 details.ghint summary::-webkit-details-marker{display:none}
 details.ghint[open]{background:rgba(9,12,28,.85);padding:6px 10px 10px;border-radius:var(--r-m)}
-.hero .planCard .siteBar .datebox{flex-basis:100%}
 
 /* 날짜·관측지를 바꾸는 동안: 내용은 그대로, 살짝 흐리게 */.updating .picks,.updating .metrics,.updating .tbl tbody{opacity:.55;transition:opacity .2s}
 
-.spotWarn{color:#ffd9d0}
 /* 볼 목록 */.fPlan{font-style:normal;color:var(--gold)}
 .printPlan{display:none}
 @media print{
