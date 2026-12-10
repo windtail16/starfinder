@@ -50,8 +50,17 @@ export async function audit(page: Page, scope = 'body'): Promise<Issue[]> {
     // ② 겹침: 누를 수 있는 요소끼리. 고정(fixed·sticky) 막대 밑으로 목록이 스크롤되는 건 정상이라 같은 층끼리만 비교
     const layer = (el: Element) => { for (let e: Element | null = el; e; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === 'fixed' || p === 'sticky') return e; } return null; };
     const hits = [...root.querySelectorAll('button, input, select, textarea, a[href], [role="button"]')]
-      .filter(el => vis(el) && !el.closest('.redfab, .offline, .sheet, .gfTop, [aria-hidden="true"]'));
-    const box = hits.map(el => el.getBoundingClientRect());
+      .filter(el => vis(el) && !el.closest('.redfab, .offline, .gfTop, [aria-hidden="true"]'));
+    // 스크롤 상자(overflow) 밖으로 나가 잘린 부분은 보이지 않으므로 잘린 뒤의 영역으로 비교
+    const clip = (el: Element) => {
+      const r = el.getBoundingClientRect(); let { left, top, right, bottom } = r;
+      for (let e = el.parentElement; e; e = e.parentElement) {
+        const s = getComputedStyle(e);
+        if (s.overflowX !== 'visible' || s.overflowY !== 'visible') { const c = e.getBoundingClientRect(); left = Math.max(left, c.left); top = Math.max(top, c.top); right = Math.min(right, c.right); bottom = Math.min(bottom, c.bottom); }
+      }
+      return { left, top, right, bottom };
+    };
+    const box = hits.map(clip);
     for (let i = 0; i < hits.length; i++) for (let j = i + 1; j < hits.length; j++) {
       const a = box[i], b = box[j];
       if (hits[i].contains(hits[j]) || hits[j].contains(hits[i]) || layer(hits[i]) !== layer(hits[j])) continue;
