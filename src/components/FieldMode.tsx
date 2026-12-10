@@ -11,8 +11,12 @@ import { Lv } from './common';
 import { ObsSheet } from './ObsSheet';
 import { ConditionsSheet } from './ConditionsSheet';
 import type { EvalResult, Cloud } from '../lib/types';
+import { cn } from '../lib/cn';
+import { chip, input } from './ui/cls';
 
 /** 현장 기록 모드: 오늘 밤 목록을 체크리스트로, 누르면 바로 기록 */
+const DOCK = 'grid min-h-14 max-w-[160px] flex-1 justify-items-center gap-0.5 rounded-[12px] border border-transparent bg-transparent px-1 py-1.5 text-s text-ink aria-pressed:border-[#6b2a24] aria-pressed:bg-[#2a1212] [&>span]:text-xl [&>span]:leading-none [&>span]:text-mute aria-pressed:[&>span]:text-[#ff6b57]';
+
 export function FieldMode({ session, results, cloudAt }: { session: Session; results: EvalResult[]; cloudAt?: (ms: number) => Cloud | null }) {
   const obs = useLiveQuery(() => db.observations.where('sessionId').equals(session.id).toArray(), [session.id]) ?? [];
   const seenBefore = useLiveQuery(async () => new Set((await db.observations.toArray()).filter(o => o.sessionId !== session.id).map(o => o.objectId)), [session.id]);
@@ -52,48 +56,48 @@ export function FieldMode({ session, results, cloudAt }: { session: Session; res
   const elapsed = Math.max(0, Math.round((now - session.startAt) / 60000));
 
   return (
-    <div className="field">
-      <div className="fieldTop">
-        <b>{session.site.name}</b>
-        <span className="small mute">{fmtTime(session.startAt, tz)} 시작 · {Math.floor(elapsed / 60)}시간 {elapsed % 60}분</span>
-        <span className="fCount">기록 {obs.length}</span>
+    <div className="min-h-screen bg-bg">
+      <div className="sticky top-0 z-5 flex items-baseline gap-2.5 border-b border-line bg-[#0d1126] px-[max(4vw,14px)] py-3 pt-[max(12px,env(safe-area-inset-top))]">
+        <b className="min-w-0 truncate text-xl">{session.site.name}</b>
+        <span className="whitespace-nowrap text-s text-mute">{fmtTime(session.startAt, tz)} 시작 · {Math.floor(elapsed / 60)}시간 {elapsed % 60}분</span>
+        <span className="ml-auto whitespace-nowrap rounded-full bg-[#10261d] px-2.5 py-0.5 text-ui font-bold text-[#bff3d2]">기록 {obs.length}</span>
       </div>
-      <div className="fieldBar">
-        <input className="inp" type="search" placeholder="천체 찾기 (예: M13, 목성)" value={q} onChange={e => setQ(e.target.value)} />
-        <button className="chip" aria-pressed={all} onClick={() => setAll(!all)}>안 보이는 천체도</button>
+      <div className="flex gap-2 px-[max(4vw,14px)] py-3">
+        <input className={input('flex-1')} type="search" placeholder="천체 찾기 (예: M13, 목성)" value={q} onChange={e => setQ(e.target.value)} />
+        <button className={chip()} aria-pressed={all} onClick={() => setAll(!all)}>안 보이는 천체도</button>
       </div>
-      <ul className="fieldList">
+      <ul className="m-0 grid list-none gap-2 px-[max(4vw,14px)] pt-0 pb-[calc(110px+env(safe-area-inset-bottom))]">
         {withPos.map(({ r, pos }) => {
           const done = byObj.get(r.o.id);
           const up = pos.alt > 10;
           return (
             <li key={r.o.id}>
-              <button className={`fieldRow${done ? ' done' : ''}${up ? '' : ' down'}`} onClick={() => setOpen(r.o.id)}>
+              <button className={cn('fieldRow grid min-h-[60px] w-full grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[14px] border border-line bg-panel p-3 text-left upto520:grid-cols-[24px_minmax(0,1fr)_auto] [&_.ic]:size-6 [&_.ic]:text-ice [&_small]:block [&_small]:text-xs [&_small]:text-mute', done && 'border-[#2d6b4a] bg-[#10261d]', !up && 'opacity-55')} onClick={() => setOpen(r.o.id)}>
                 <Ic t={r.o.t} />
-                <span className="fName">{dispName(r.o)}
-                  <small>{planned.has(r.o.id) && <em className="fPlan">볼 목록 · </em>}{TYPE_KO[r.o.t]}{r.o.name && r.o.id !== r.o.name ? ` · ${r.o.id}` : ''}</small>
-                  <span className="fNow">{up ? <><b>{Math.round(pos.alt)}°</b> {dirName(pos.az)}</> : '지평선 근처'} · 가장 좋은 때 {fmtTime(r.best.ms, tz)}</span>
+                <span className="text-l font-semibold">{dispName(r.o)}
+                  <small>{planned.has(r.o.id) && <em className="text-gold not-italic">볼 목록 · </em>}{TYPE_KO[r.o.t]}{r.o.name && r.o.id !== r.o.name ? ` · ${r.o.id}` : ''}</small>
+                  <span className="mt-[3px] block text-s font-normal text-[#c9d3f5]">{up ? <><b className="text-b text-ink">{Math.round(pos.alt)}°</b> {dirName(pos.az)}</> : '지평선 근처'} · 가장 좋은 때 {fmtTime(r.best.ms, tz)}</span>
                 </span>
-                <span className="fState">{done ? <span className="ok">✓ {RATING_TXT[done.rating]}</span> : <Lv c={r.cls} />}</span>
+                <span className="min-w-[84px] text-right upto520:min-w-0">{done ? <span className="whitespace-nowrap text-s text-[#bff3d2]">✓ {RATING_TXT[done.rating]}</span> : <Lv c={r.cls} />}</span>
               </button>
             </li>
           );
         })}
-        {!withPos.length && <li className="empty">찾는 천체가 없어요.</li>}
+        {!withPos.length && <li className="py-[30px] text-mute">찾는 천체가 없어요.</li>}
       </ul>
-      <nav className="fieldDock" aria-label="현장 모드 메뉴">
+      <nav className="fixed inset-x-0 bottom-0 z-20 flex flex-wrap items-center justify-center gap-1.5 border-t border-line bg-[rgba(13,17,38,.96)] px-[max(3vw,10px)] pt-2 pb-[calc(8px+env(safe-area-inset-bottom))] backdrop-blur-[6px] print:hidden" aria-label="현장 모드 메뉴">
         {ending ? <>
-          <span className="small">관측을 끝낼까요?</span>
-          <button className="chip" onClick={() => setEnding(false)}>계속하기</button>
-          <button className="chip danger" onClick={async () => { await endSession(session.id); go(`/log/${session.id}`); }}>끝내기</button>
+          <span className="text-s">관측을 끝낼까요?</span>
+          <button className={chip({}, 'min-h-12 px-[18px]')} onClick={() => setEnding(false)}>계속하기</button>
+          <button className={chip({ danger: true }, 'min-h-12 px-[18px]')} onClick={async () => { await endSession(session.id); go(`/log/${session.id}`); }}>끝내기</button>
         </> : <>
-          <button onClick={() => setCond(true)}><span aria-hidden="true">☁</span>하늘 상태</button>
-          <button aria-pressed={red} onClick={() => setStore({ red: !red })}><span aria-hidden="true">●</span>적색 모드</button>
-          <button onClick={() => go('/sky')}><span aria-hidden="true">✦</span>하늘 보기</button>
-          <button onClick={() => go('/')}><span aria-hidden="true">☰</span>계획 화면</button>
-          <button onClick={() => setEnding(true)}><span aria-hidden="true">■</span>관측 종료</button>
+          <button className={DOCK} onClick={() => setCond(true)}><span aria-hidden="true">☁</span>하늘 상태</button>
+          <button className={DOCK} aria-pressed={red} onClick={() => setStore({ red: !red })}><span aria-hidden="true">●</span>적색 모드</button>
+          <button className={DOCK} onClick={() => go('/sky')}><span aria-hidden="true">✦</span>하늘 보기</button>
+          <button className={DOCK} onClick={() => go('/')}><span aria-hidden="true">☰</span>계획 화면</button>
+          <button className={DOCK} onClick={() => setEnding(true)}><span aria-hidden="true">■</span>관측 종료</button>
         </>}
-        {awake === false && !ending && <span className="fAwake small mute">이 브라우저는 화면 꺼짐 방지를 지원하지 않아요</span>}
+        {awake === false && !ending && <span className="basis-full text-center text-s text-mute">이 브라우저는 화면 꺼짐 방지를 지원하지 않아요</span>}
       </nav>
       {target && <ObsSheet session={session} obj={target.o} existing={byObj.get(target.o.id)} firstTime={!seenBefore?.has(target.o.id)} cloudAt={cloudAt} onClose={() => setOpen(null)} />}
       {cond && <ConditionsSheet session={session} onClose={() => setCond(false)} />}
