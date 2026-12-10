@@ -1,49 +1,32 @@
 /* AR 하늘 보기: 휴대폰을 든 방향의 하늘(별·별자리·행성·달·오늘의 대상)을 그리고, 고른 천체로 화살표 안내.
-   센서가 없거나 거절되면 손으로 끌어서 둘러보기. 위치는 고른 관측지, 시각은 '지금' 또는 고른 날 밤의 아무 시각(미리 보기). */
+   센서가 없거나 거절되면 손으로 끌어서 둘러보기. 위치는 고른 관측지, 시각은 '지금' 또는 고른 날 밤의 아무 시각(미리 보기).
+   계산은 lib/skyScene, 그리기는 lib/skyDraw, 센서·카메라·손 입력은 sky/inputs */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import * as A from 'astronomy-engine';
 import geomagnetism from 'geomagnetism';
+import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../store';
-import { altAz, PLANETS } from '../lib/engine';
 import { go } from '../route';
 import type { CatalogObject, EvalResult, Night } from '../lib/types';
-import {
-  deviceMatrix, lookMatrix, rotateAz, viewDir, project, offscreen, enu, m2q, q2m, slerp, wrap180, bvColor,
-  type M3, type Q, type V3, type Cam,
-} from '../lib/skyMath';
+import { lookMatrix, rotateAz, viewDir, q2m, type M3 } from '../lib/skyMath';
+import { loadSkyData, skyScene, type ConstData, type Star } from '../lib/skyScene';
+import { drawSky } from '../lib/skyDraw';
+import { CAM_FOV, newRig, requestSensor, useCamera, useOrientation, useSkyGestures, type SkyMode } from './sky/inputs';
 import { TYPE_KO, fmtTime, todayStr } from '../lib/format';
 import { cn } from '../lib/cn';
 import { chip, primary } from './ui/cls';
-import { useShallow } from 'zustand/react/shallow';
-
-type Star = [number, number, number, number]; // 적경° 적위° 등급 B−V
-type ConstData = { lines: [number, number][][]; names: [string, number, number, number][] };
-type Body = { id: string; name: string; v: V3; alt: number; az: number; kind: 'planet' | 'moon' | 'dso'; mag: number; frac?: number };
 
 const DIRS = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'];
-let dataP: Promise<[Star[], ConstData]> | null = null;
-const loadData = () => (dataP ??= Promise.all([
-  fetch('/data/stars.json').then(r => r.json()),
-  fetch('/data/constellations.json').then(r => r.json()),
-]));
-
-/** 휴대폰 기본(1×) 카메라 영상 긴 변의 화각(°). 기종마다 조금 달라 두 손가락으로 맞출 수 있음 */
-const CAM_FOV = 67;
-
-type DOE = DeviceOrientationEvent & { webkitCompassHeading?: number; webkitCompassAccuracy?: number };
-type PermFn = { requestPermission?: () => Promise<'granted' | 'denied'> };
-
 const SKYCHIP = chip({ sm: true }, 'ml-2 min-h-[30px] px-2.5 py-0.5 text-xs');
 
 export function SkyView({ targetId, results, catalog, night }: { targetId?: string; results: EvalResult[]; catalog: CatalogObject[] | null; night: Night }) {
   const { lat, lon, site, date } = useStore(useShallow(x => ({ lat: x.lat, lon: x.lon, site: x.site, date: x.date })));
   const red = useStore(s => s.red);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [mode, setMode] = useState<'ask' | 'sensor' | 'manual'>('ask');
+  const video = useRef<HTMLVideoElement>(null);
+  const [mode, setMode] = useState<SkyMode>('ask');
   const [note, setNote] = useState('');
   const [calib, setCalib] = useState(0); // 손 보정(방위 °)
   const [camOn, setCamOn] = useState(false); // 카메라 화면 겹쳐 보기
-  const video = useRef<HTMLVideoElement>(null);
   const [data, setData] = useState<[Star[], ConstData] | null>(null);
   const [tick, setTick] = useState(0); // 위치 다시 계산(20초마다)
   // 시각: null이면 '지금'(실시간). 계획 화면에서 다른 날을 골랐다면 그날 밤(대상이 있으면 가장 좋은 때)으로 시작
@@ -61,149 +44,32 @@ export function SkyView({ targetId, results, catalog, night }: { targetId?: stri
   const clampT = (ms: number) => Math.max(range.lo, Math.min(range.hi, ms));
   const decl = useMemo(() => { try { return geomagnetism.model(new Date()).point([lat, lon]).decl; } catch { return 0; } }, [lat, lon]);
 
-  useEffect(() => { void loadData().then(setData); }, []);
+  useEffect(() => { void loadSkyData().then(setData); }, []);
   useEffect(() => { document.documentElement.classList.add('skymode'); return () => document.documentElement.classList.remove('skymode'); }, []);
   useEffect(() => { if (when != null) return; const t = setInterval(() => setTick(x => x + 1), 20000); return () => clearInterval(t); }, [when]);
 
-  // 그 시각 이 관측지에서의 고도·방위 (별·별자리·행성·달·오늘의 대상)
-  const sky = useMemo(() => {
-    if (!data) return null;
-    const now = when != null ? new Date(when) : new Date();
-    const t = A.MakeTime(now);
-    const lst = (A.SiderealTime(t) + lon / 15 + 24) % 24;
-    const star = data[0].map(([ra, dec, mag, bv]) => { const h = altAz(ra / 15, dec, lst, lat); return { v: enu(h.alt, h.az), alt: h.alt, mag, col: bvColor(bv) }; });
-    const lines = data[1].lines.map(l => l.map(([ra, dec]) => { const h = altAz(ra / 15, dec, lst, lat); return enu(h.alt, h.az); }));
-    const cnames = data[1].names.map(([nm, ra, dec, rank]) => { const h = altAz(ra / 15, dec, lst, lat); return { nm, rank, v: enu(h.alt, h.az), alt: h.alt }; });
-    const obs = new A.Observer(lat, lon, 0);
-    const bodies: Body[] = PLANETS.map(p => {
-      const eq = A.Equator(p.id, t, obs, true, true), h = A.Horizon(t, obs, eq.ra, eq.dec, 'normal');
-      const il = A.Illumination(p.id, t);
-      return { id: p.id, name: p.name, v: enu(h.altitude, h.azimuth), alt: h.altitude, az: h.azimuth, kind: p.t === 'moon' ? 'moon' : 'planet', mag: il.mag, frac: p.t === 'moon' ? il.phase_fraction : undefined };
-    });
-    // 오늘의 대상: 볼 수 있는 것 상위 30개 (행성·달 제외)
-    const picks = results.filter(r => r.cls !== 'none' && r.o.t !== 'planet' && r.o.t !== 'moon').slice(0, 30).map(r => r.o);
-    const tgt = targetId && !bodies.some(b => b.id === targetId) ? catalog?.find(o => o.id === targetId) : undefined;
-    const dsoList = [...picks, ...(tgt && !picks.includes(tgt) ? [tgt] : [])];
-    for (const o of dsoList) {
-      const h = altAz(o.ra, o.dec, lst, lat);
-      bodies.push({ id: o.id, name: o.name || o.id, v: enu(h.alt, h.az), alt: h.alt, az: h.az, kind: 'dso', mag: o.mag });
-    }
-    return { star, lines, cnames, bodies, at: now };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, lat, lon, results, catalog, targetId, tick, when]);
+  // 그 시각 이 관측지에서의 하늘
+  const sky = useMemo(() => (data ? skyScene(data, when, lat, lon, results, catalog, targetId) : null),
+    [data, lat, lon, results, catalog, targetId, tick, when]); // eslint-disable-line react-hooks/exhaustive-deps
   const target = sky?.bodies.find(b => b.id === targetId);
   const targetObj = targetId ? (catalog?.find(o => o.id === targetId) ?? null) : null;
 
-  // ---- 방향: 센서(부드럽게) 또는 손으로 ----
-  const st = useRef({ q: null as Q | null, offset: null as number | null, absolute: false, look: { az: 180, alt: 35 }, fov: 62, dirty: true,
-    camFov: (() => { try { return Number(localStorage.getItem('sf-camfov')) || CAM_FOV; } catch { return CAM_FOV; } })() });
-  useEffect(() => {
-    if (mode !== 'sensor') return;
-    const angle = () => (screen.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation ?? 0) as number;
-    const onAbs = (e: DeviceOrientationEvent) => { if (e.alpha == null) return; st.current.absolute = true; feed(e.alpha, e); };
-    const onRel = (e: DOE) => {
-      if (st.current.absolute || e.alpha == null) return;
-      // iOS: 알파는 임의 기준 → 나침반 방위(webkitCompassHeading)로 북쪽 기준을 맞춤. 휴대폰이 거의 수직이 아닐 때만 갱신
-      if (e.webkitCompassHeading != null && Math.abs(e.beta ?? 0) < 70) {
-        const cand = wrap180(360 - e.webkitCompassHeading - e.alpha);
-        const cur = st.current.offset;
-        st.current.offset = cur == null ? cand : cur + wrap180(cand - cur) * 0.1;
-      }
-      if (st.current.offset == null) return;
-      feed(e.alpha + st.current.offset, e);
-    };
-    const feed = (alphaN: number, e: DeviceOrientationEvent) => {
-      const m = deviceMatrix(alphaN, e.beta ?? 0, e.gamma ?? 0, angle());
-      const q = m2q(m);
-      st.current.q = st.current.q ? slerp(st.current.q, q, 0.22) : q;
-      st.current.dirty = true;
-    };
-    const hasAbs = 'ondeviceorientationabsolute' in window;
-    if (hasAbs) window.addEventListener('deviceorientationabsolute', onAbs as EventListener);
-    window.addEventListener('deviceorientation', onRel as EventListener);
-    const t = setTimeout(() => { if (!st.current.q) setNote('방향 센서 값이 오지 않아요. 손으로 끌어서 둘러보세요.'); }, 3000);
-    return () => {
-      clearTimeout(t);
-      if (hasAbs) window.removeEventListener('deviceorientationabsolute', onAbs as EventListener);
-      window.removeEventListener('deviceorientation', onRel as EventListener);
-    };
-  }, [mode]);
-
-  const startSensor = async () => {
-    setNote('');
-    const DOEc = (window as unknown as { DeviceOrientationEvent?: PermFn }).DeviceOrientationEvent;
-    if (!DOEc) { setMode('manual'); setNote('이 기기는 방향 센서를 쓸 수 없어요. 손으로 끌어서 둘러보세요.'); return; }
-    try {
-      if (DOEc.requestPermission) {
-        const r = await DOEc.requestPermission();
-        if (r !== 'granted') { setMode('manual'); setNote('방향 센서 권한이 거부됐어요. 손으로 끌어서 둘러보세요. (카카오톡 등 앱 안 브라우저라면 Safari·Chrome에서 열어 주세요)'); return; }
-      }
-      setMode('sensor');
-    } catch {
-      setMode('manual'); setNote('방향 센서 권한을 요청할 수 없는 브라우저예요. Safari·Chrome에서 열거나 손으로 끌어서 둘러보세요.');
-    }
-  };
-
-  // ---- 카메라 겹쳐 보기: 후면 카메라 영상을 뒤에 깔고 하늘을 그 위에 그림 ----
-  useEffect(() => {
-    if (!camOn || mode !== 'sensor') return;
-    let stream: MediaStream | null = null, dead = false;
-    const v = video.current;
-    void (async () => {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
-        if (dead) { stream.getTracks().forEach(t => t.stop()); return; }
-        if (v) { v.srcObject = stream; await v.play().catch(() => {}); }
-        st.current.dirty = true;
-      } catch {
-        setCamOn(false);
-        setNote('카메라를 켤 수 없어요. 권한을 허용했는지 확인해 주세요. (카카오톡 등 앱 안 브라우저라면 Safari·Chrome에서 열어 주세요)');
-      }
-    })();
-    const vis = () => { if (document.hidden) setCamOn(false); }; // 화면을 벗어나면 카메라 끔(배터리)
-    document.addEventListener('visibilitychange', vis);
-    return () => { dead = true; document.removeEventListener('visibilitychange', vis); stream?.getTracks().forEach(t => t.stop()); if (v) v.srcObject = null; };
-  }, [camOn, mode]);
+  // 입력: 센서·카메라·손
+  const st = useRef(newRig());
+  useOrientation(mode, st, setNote);
+  const startSensor = () => { setNote(''); void requestSensor(setMode, setNote); };
   const camLive = camOn && mode === 'sensor';
+  useCamera(camLive, video, st, setCamOn, setNote);
   const camRef = useRef(camLive); camRef.current = camLive;
+  useSkyGestures(canvas, mode, st, camRef, setCalib);
 
-  // ---- 끌기: 손 모드는 둘러보기, 센서 모드는 방위 보정. 두 손가락은 확대 ----
-  useEffect(() => {
-    const el = canvas.current; if (!el) return;
-    const pts = new Map<number, { x: number; y: number }>();
-    let pinch0 = 0, fov0 = 62;
-    const down = (e: PointerEvent) => { el.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); fov0 = camRef.current ? st.current.camFov : st.current.fov; } };
-    const move = (e: PointerEvent) => {
-      const p = pts.get(e.pointerId); if (!p) return;
-      const dx = e.clientX - p.x, dy = e.clientY - p.y;
-      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) {
-          if (camRef.current) { st.current.camFov = Math.max(40, Math.min(110, fov0 * pinch0 / d)); try { localStorage.setItem('sf-camfov', String(Math.round(st.current.camFov * 10) / 10)); } catch { /* 저장 불가 */ } }
-          else st.current.fov = Math.max(20, Math.min(100, fov0 * pinch0 / d));
-        }
-        st.current.dirty = true; return; }
-      const degPerPx = st.current.fov / el.clientHeight;
-      if (mode === 'manual' || mode === 'ask') {
-        st.current.look.az = (st.current.look.az - dx * degPerPx + 360) % 360;
-        st.current.look.alt = Math.max(-30, Math.min(89, st.current.look.alt + dy * degPerPx));
-      } else setCalib(c => wrap180(c - dx * degPerPx));
-      st.current.dirty = true;
-    };
-    const up = (e: PointerEvent) => { pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; };
-    const wheel = (e: WheelEvent) => { e.preventDefault(); if (camRef.current) return; st.current.fov = Math.max(20, Math.min(100, st.current.fov * (e.deltaY > 0 ? 1.08 : 0.93))); st.current.dirty = true; };
-    el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move);
-    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-    el.addEventListener('wheel', wheel, { passive: false });
-    return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.removeEventListener('wheel', wheel); };
-  }, [mode]);
-
-  // ---- 그리기 ----
+  // 그리기: dirty일 때만 (센서·끌기가 dirty를 켬)
   const [hud, setHud] = useState({ az: 0, alt: 0, off: null as null | { ang: number; dir: string } });
   useEffect(() => { st.current.dirty = true; }, [sky, calib, mode, red, camLive]);
   useEffect(() => {
     let raf = 0, lastHud = 0;
-    const draw = () => {
-      raf = requestAnimationFrame(draw);
+    const frame = () => {
+      raf = requestAnimationFrame(frame);
       const el = canvas.current; if (!el || !sky || !st.current.dirty) return;
       st.current.dirty = false;
       const dpr = Math.min(2, window.devicePixelRatio || 1), W = el.clientWidth, H = el.clientHeight;
@@ -222,91 +88,12 @@ export function SkyView({ targetId, results, catalog, night }: { targetId?: stri
         st.current.fov = 2 * Math.atan((H / 2) / focal) * 180 / Math.PI;
       }
       if (camLive && !cam0) st.current.dirty = true; // 영상 크기가 정해질 때까지만 계속 그림
-      const cam: Cam = { m, focal, cx: W / 2, cy: H / 2 };
-      const P = (v: V3) => project(cam, v);
-      // 배경
-      if (camLive) g.clearRect(0, 0, W, H); else { g.fillStyle = '#04060f'; g.fillRect(0, 0, W, H); }
-      // 카메라 위에서는 글자에 그림자를 줘 잘 보이게
-      g.shadowColor = camLive ? 'rgba(0,0,0,.9)' : 'transparent'; g.shadowBlur = camLive ? 4 : 0;
-      // 땅(지평선 아래)
-      g.strokeStyle = 'rgba(120,200,140,.55)'; g.lineWidth = 1.5; g.beginPath();
-      let pen = false;
-      for (let az = 0; az <= 360; az += 2) { const p = P(enu(0, az)); if (!p) { pen = false; continue; } if (!pen) { g.moveTo(p[0], p[1]); pen = true; } else g.lineTo(p[0], p[1]); }
-      g.stroke();
-      const nadir = P(enu(-90, 0));
-      if (!camLive && (nadir || viewDir(m).alt < 10)) { // 아래를 볼 때 땅을 옅게 칠함
-        g.fillStyle = 'rgba(20,40,28,.35)';
-        g.beginPath(); pen = false;
-        for (let az = 0; az <= 360; az += 2) { const p = P(enu(0, az)); if (!p) continue; if (!pen) { g.moveTo(p[0], p[1]); pen = true; } else g.lineTo(p[0], p[1]); }
-        if (pen) { g.lineTo(W + 50, H + 50); g.lineTo(-50, H + 50); g.closePath(); g.fill(); }
-      }
-      // 방위 글자
-      g.font = '600 14px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
-      DIRS.forEach((d, i) => { const p = P(enu(0, i * 45)); if (p) { g.fillStyle = i % 2 ? 'rgba(170,220,180,.7)' : '#bfeec9'; g.fillText(d, p[0], p[1] + 4); } });
-      // 별자리 선
-      g.strokeStyle = 'rgba(120,150,230,.38)'; g.lineWidth = 1;
-      for (const l of sky.lines) { g.beginPath(); let on = false; for (const v of l) { const p = P(v); if (!p) { on = false; continue; } if (!on) { g.moveTo(p[0], p[1]); on = true; } else g.lineTo(p[0], p[1]); } g.stroke(); }
-      // 별 (확대할수록 어두운 별까지)
-      const limit = Math.min(6, 4.2 + (62 - st.current.fov) / 18);
-      for (const s of sky.star) {
-        if (s.mag > limit || s.alt < -2) continue;
-        const p = P(s.v); if (!p || p[0] < -5 || p[0] > W + 5 || p[1] < -5 || p[1] > H + 5) continue;
-        const r = Math.max(0.6, (limit + 0.8 - s.mag) * 0.75);
-        g.fillStyle = s.col; g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fill();
-      }
-      // 이름표: 모아 두었다가 중요한 것부터, 겹치면 생략 (대상 > 달·행성 > 오늘의 대상 > 별자리)
-      const labels: { t: string; x: number; y: number; font: string; col: string; pri: number }[] = [];
-      for (const c of sky.cnames) { if (c.alt < 0 || (st.current.fov > 75 && c.rank > 1)) continue; const p = P(c.v); if (p) labels.push({ t: c.nm, x: p[0], y: p[1], font: '12px system-ui, sans-serif', col: 'rgba(150,175,240,.75)', pri: 4 }); }
-      // 오늘의 대상(딥스카이)·행성·달
-      for (const b of sky.bodies) {
-        const p = P(b.v); if (!p) continue;
-        const isT = b.id === targetId;
-        if (b.kind === 'moon') {
-          g.fillStyle = '#e9e4cf'; g.beginPath(); g.arc(p[0], p[1], 9, 0, 7); g.fill();
-          labels.push({ t: `달 ${Math.round((b.frac ?? 0) * 100)}%`, x: p[0], y: p[1] + 20, font: '600 13px system-ui, sans-serif', col: '#ffe9a8', pri: isT ? 0 : 1 });
-        } else if (b.kind === 'planet') {
-          g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(p[0], p[1], 4.5, 0, 7); g.fill();
-          labels.push({ t: b.name, x: p[0], y: p[1] + 15, font: '600 13px system-ui, sans-serif', col: '#ffd27a', pri: isT ? 0 : 1 });
-        } else {
-          g.strokeStyle = isT ? '#ff7a66' : 'rgba(120,230,200,.8)'; g.lineWidth = 1.5;
-          g.beginPath(); g.arc(p[0], p[1], 6, 0, 7); g.stroke();
-          labels.push({ t: b.name, x: p[0], y: p[1] + (isT ? 30 : 15), font: isT ? '600 14px system-ui, sans-serif' : '12px system-ui, sans-serif', col: isT ? '#ffb4a6' : 'rgba(150,240,215,.9)', pri: isT ? 0 : 2 });
-        }
-        if (isT) { // 대상 강조: 깜빡이는 큰 고리
-          const r = 22 + 4 * Math.sin(performance.now() / 250);
-          g.strokeStyle = '#ff7a66'; g.lineWidth = 2.5; g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.stroke();
-          st.current.dirty = true;
-        }
-      }
-      labels.sort((a, b) => a.pri - b.pri);
-      const taken: [number, number, number, number][] = [];
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      for (const l of labels) {
-        g.font = l.font; const w = g.measureText(l.t).width + 6, x0 = l.x - w / 2, y0 = l.y - 9;
-        if (taken.some(([x, y, ww, hh]) => x0 < x + ww && x0 + w > x && y0 < y + hh && y0 + 18 > y)) continue;
-        taken.push([x0, y0, w, 18]); g.fillStyle = l.col; g.fillText(l.t, l.x, l.y);
-      }
-      // 대상이 화면 밖이면 가장자리 화살표
-      let off: { ang: number; dir: string } | null = null;
-      if (target) {
-        const p = P(target.v);
-        const inView = p && p[0] > 20 && p[0] < W - 20 && p[1] > 80 && p[1] < H - 120;
-        if (!inView) {
-          const o = offscreen(cam, target.v);
-          const R = Math.min(W, H) / 2 - 46, ax = W / 2 + o.ux * R, ay = H / 2 + o.uy * R;
-          const ang = Math.atan2(o.uy, o.ux);
-          g.save(); g.translate(ax, ay); g.rotate(ang);
-          g.fillStyle = '#ff7a66'; g.beginPath(); g.moveTo(22, 0); g.lineTo(-10, -14); g.lineTo(-4, 0); g.lineTo(-10, 14); g.closePath(); g.fill();
-          g.restore();
-          const hor = Math.abs(o.ux) > Math.abs(o.uy) ? (o.ux > 0 ? '오른쪽' : '왼쪽') : (o.uy > 0 ? '아래' : '위');
-          off = { ang: Math.round(o.angle), dir: hor };
-          st.current.dirty = true;
-        }
-      }
+      const r = drawSky(g, { W, H, cam: { m, focal, cx: W / 2, cy: H / 2 }, sky, fov: st.current.fov, camLive, targetId, target });
+      if (r.again) st.current.dirty = true;
       const now = performance.now();
-      if (now - lastHud > 250) { lastHud = now; const v = viewDir(m); setHud({ az: Math.round(v.az), alt: Math.round(v.alt), off }); }
+      if (now - lastHud > 250) { lastHud = now; const v = viewDir(m); setHud({ az: Math.round(v.az), alt: Math.round(v.alt), off: r.off }); }
     };
-    raf = requestAnimationFrame(draw);
+    raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
   }, [sky, mode, calib, decl, target, targetId, camLive]);
 
