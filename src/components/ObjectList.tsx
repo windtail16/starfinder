@@ -12,12 +12,13 @@ import { SkRows, Sk } from './Skeleton';
 import { useSeen } from './Collection';
 import { cn } from '../lib/cn';
 import { TBL, band, chip, input, wrap } from './ui/cls';
+import { useShallow } from 'zustand/react/shallow';
 
 const PAGE = 20;
 const ORDER: ('all' | ObjType)[] = ['all', 'moon', 'planet', 'open', 'globular', 'nebula', 'planetary', 'galaxy', 'double', 'star'];
 
 export function ObjectList({ results, n, cloudAt, ready, pickIds = [] }: { results: EvalResult[]; n: Night; cloudAt?: (ms: number) => Cloud | null; ready: boolean; pickIds?: string[] }) {
-  const s = useStore();
+  const s = useStore(useShallow(x => ({ lvF: x.lvF, minAlt: x.minAlt, q: x.q, seenF: x.seenF, selId: x.selId, set: x.set, sortF: x.sortF, typeF: x.typeF })));
   const [sheet, setSheet] = useState(false);
   const [limit, setLimit] = useState(PAGE);
   const q = s.q.trim().toLowerCase().replace(/\s+/g, '');

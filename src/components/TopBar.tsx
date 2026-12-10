@@ -6,12 +6,13 @@ import { gearLabel } from './GearPick';
 import type { NightScore } from '../lib/week';
 import { cn } from '../lib/cn';
 import { chip, primary } from './ui/cls';
+import { useShallow } from 'zustand/react/shallow';
 
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 
 /** PC: 첫 화면을 지나 내려가면 위에 붙는 얇은 바 — 어느 관측지·날짜 기준인지 늘 보이게 */
 export function TopBar({ days, onChange, onStart, startLabel }: { days: NightScore[]; onChange: () => void; onStart: () => void; startLabel: string }) {
-  const s = useStore();
+  const s = useStore(useShallow(x => ({ ap: x.ap, date: x.date, gear: x.gear, lat: x.lat, lon: x.lon, set: x.set, site: x.site })));
   const [show, setShow] = useState(false);
   useEffect(() => {
     const hero = document.querySelector('.hero');

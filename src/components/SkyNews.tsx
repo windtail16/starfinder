@@ -9,6 +9,7 @@ import { tzOf, shortDate, useTzData } from '../lib/format';
 import type { SkyEvent } from '../lib/events';
 import { band, wrap } from './ui/cls';
 import { cn } from '../lib/cn';
+import { useShallow } from 'zustand/react/shallow';
 
 /* 하늘 소식 아이콘: 천체 아이콘과 같은 선 굵기(1.6)의 SVG */
 const P: Record<SkyEvent['kind'], JSX.Element> = {
@@ -53,7 +54,7 @@ export function SkyNewsLine({ ev }: { ev: SkyEvent[] | null }) {
 
 /** 하늘 소식 목록 */
 export function SkyNews({ ev }: { ev: SkyEvent[] | null }) {
-  const s = useStore();
+  const s = useStore(useShallow(x => ({ date: x.date, set: x.set, site: x.site })));
   if (!ev?.length) return null;
   return (
     <section className={band()} id="news" aria-labelledby="newsT">

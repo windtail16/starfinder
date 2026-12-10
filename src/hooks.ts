@@ -8,6 +8,7 @@ import { fetchWeather, fetchWeatherRange, cloudLookup, leadOf, type WeatherData,
 import { nightScore, type NightScore } from './lib/week';
 import { tzOf, todayStr, shiftDate, useTzData } from './lib/format';
 import type { CatalogObject, Scope } from './lib/types';
+import { useShallow } from 'zustand/react/shallow';
 
 /** 정적 데이터(카탈로그·지명·광해 격자) 한 번 불러오기 */
 export function useStaticData() {
@@ -66,7 +67,7 @@ export function useWeek(lat: number, lon: number, today = todayStr()): { days: N
 
 /** 관측지·날짜·장비·날씨로 그날 밤 상황과 천체 평가 계산 */
 export function usePlan(catalog: CatalogObject[] | null, skyReady: boolean) {
-  const s = useStore();
+  const s = useStore(useShallow(x => ({ afov: x.afov, ap: x.ap, bortle: x.bortle, date: x.date, eps: x.eps, fl: x.fl, gear: x.gear, lat: x.lat, lon: x.lon, minAlt: x.minAlt })));
   useTzData(x => x.ver); // 시간대 자료가 도착하면 다시 계산
   const tz = tzOf(s.lat, s.lon, s.date);
   const n = useMemo(() => calcNight({ lat: s.lat, lon: s.lon, dateStr: s.date, tzMin: tz }), [s.lat, s.lon, s.date, tz]);

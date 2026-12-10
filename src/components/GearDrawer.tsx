@@ -5,6 +5,7 @@ import { sqmToBortle, BORTLE_TXT } from '../lib/lightPollution';
 import { Sk } from './Skeleton';
 import { GearChoice } from './GearPick';
 import { chip, input, lbl } from './ui/cls';
+import { useShallow } from 'zustand/react/shallow';
 
 const SCOPES = [
   { n: '8인치 돕소니안', ap: 203, fl: 1200, eps: '25, 10' }, { n: '6인치 돕소니안', ap: 150, fl: 1200, eps: '25, 10' },
@@ -16,7 +17,7 @@ const DSUB = 'mt-[22px] mb-2 text-l';
 const clamp = (v: string, lo: number, hi: number, d: number) => { const x = parseFloat(v); return Number.isFinite(x) ? Math.max(lo, Math.min(hi, x)) : d; };
 
 export function GearDrawer({ open, onClose, est }: { open: boolean; onClose: () => void; est: number | null }) {
-  const s = useStore();
+  const s = useStore(useShallow(x => ({ afov: x.afov, ap: x.ap, bortle: x.bortle, eps: x.eps, fl: x.fl, gear: x.gear, minAlt: x.minAlt, red: x.red, set: x.set })));
   const eps = parseEyepieces(s.eps);
   const b = est != null ? sqmToBortle(est) : null;
   return (

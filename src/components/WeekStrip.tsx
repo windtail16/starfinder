@@ -4,13 +4,14 @@ import { shortDate } from '../lib/format';
 import { useStore } from '../store';
 import type { useWeek } from '../hooks';
 import { cn } from '../lib/cn';
+import { useShallow } from 'zustand/react/shallow';
 
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 const LABEL = ['흐림', '조금', '괜찮음', '좋음'];
 
 /** 이번 주 7일: 어둡고 맑은 시간을 별점으로. 누르면 그날로 */
 export function WeekStrip({ week }: { week: ReturnType<typeof useWeek> }) {
-  const s = useStore();
+  const s = useStore(useShallow(x => ({ date: x.date, set: x.set })));
   const { days, status } = week;
   const best = status === 'ok' ? days.reduce((a, d) => (d.hours > a.hours ? d : a), days[0]) : null;
   return (

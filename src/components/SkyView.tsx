@@ -14,6 +14,7 @@ import {
 import { TYPE_KO, fmtTime, todayStr } from '../lib/format';
 import { cn } from '../lib/cn';
 import { chip, primary } from './ui/cls';
+import { useShallow } from 'zustand/react/shallow';
 
 type Star = [number, number, number, number]; // 적경° 적위° 등급 B−V
 type ConstData = { lines: [number, number][][]; names: [string, number, number, number][] };
@@ -35,7 +36,7 @@ type PermFn = { requestPermission?: () => Promise<'granted' | 'denied'> };
 const SKYCHIP = chip({ sm: true }, 'ml-2 min-h-[30px] px-2.5 py-0.5 text-xs');
 
 export function SkyView({ targetId, results, catalog, night }: { targetId?: string; results: EvalResult[]; catalog: CatalogObject[] | null; night: Night }) {
-  const { lat, lon, site, date } = useStore();
+  const { lat, lon, site, date } = useStore(useShallow(x => ({ lat: x.lat, lon: x.lon, site: x.site, date: x.date })));
   const red = useStore(s => s.red);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState<'ask' | 'sensor' | 'manual'>('ask');

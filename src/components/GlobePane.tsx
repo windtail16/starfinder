@@ -11,6 +11,7 @@ import { Presets } from './Presets';
 import type { Night } from '../lib/types';
 import { cn } from '../lib/cn';
 import { chip, primary } from './ui/cls';
+import { useShallow } from 'zustand/react/shallow';
 
 const HINT: Record<GlobeMode, string> = {
   day: '끌어서 돌리기 · 휠/두 손가락으로 확대 · 누르면 그 자리가 관측지 · 멀리서 보면 달이 보여요(오늘 밤은 실시간, 점선: 관측지에서 떠 있음, 달을 누르면 정보)',
@@ -29,7 +30,7 @@ export function GlobePane({ n, skyReady, placesReady, siteLine, startBig = false
   /** 작은 지구본에서 누른 곳: 스크롤하다 잘못 눌러도 바뀌지 않게 확인 후 적용 */
   const [pend, setPend] = useState<{ lat: number; lon: number; name: string } | null>(null);
   const bigRef = useRef(startBig);
-  const { lat, lon, site, globeMode, lpAlpha, set } = useStore();
+  const { lat, lon, site, globeMode, lpAlpha, set } = useStore(useShallow(x => ({ lat: x.lat, lon: x.lon, site: x.site, globeMode: x.globeMode, lpAlpha: x.lpAlpha, set: x.set })));
 
   useEffect(() => {
     let g: GlobeView;

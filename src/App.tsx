@@ -32,6 +32,7 @@ import { PlanPanel, PlanImport } from './components/Plan';
 import { Collection } from './components/Collection';
 import { Toaster } from './components/Toast';
 import { band, chip, primary, row, wrap } from './components/ui/cls';
+import { useShallow } from 'zustand/react/shallow';
 
 export default function App() {
   const { catalog, skyReady, placesReady } = useStaticData();
@@ -39,7 +40,7 @@ export default function App() {
   const route = useRoute();
   const active = useLiveQuery(() => activeSession(), []);
   const activeCount = useLiveQuery(() => (active ? db.observations.where('sessionId').equals(active.id).count() : 0), [active?.id]) ?? 0;
-  const s = useStore();
+  const s = useStore(useShallow(x => ({ date: x.date, lat: x.lat, lon: x.lon, red: x.red, seq: x.seq, set: x.set, site: x.site })));
   const [gear, setGear] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   // 넓은 화면은 지구본을 옆에 두고, 휴대폰은 필요할 때만 띄움(첫 화면을 가볍게)

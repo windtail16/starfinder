@@ -14,6 +14,7 @@ import { Sk } from './Skeleton';
 import { GearAsk, gearLabel } from './GearPick';
 import { WeekStrip } from './WeekStrip';
 import { SR, input } from './ui/cls';
+import { useShallow } from 'zustand/react/shallow';
 
 interface Props { week: ReturnType<typeof useWeek>; open: boolean; setOpen: (v: boolean | ((o: boolean) => boolean)) => void; news?: ReactNode; logSlot?: ReactNode; ready: boolean; headline: string; subline: string; siteLine: string; est: number | null; onGear: () => void; onMap?: () => void }
 
@@ -21,7 +22,7 @@ const SKY_SHORT = (b: number) => b <= 3 ? '어두운 시골 하늘' : b <= 5 ? '
 
 /** 결론(제목) → 관측지·날짜 한 줄 → 관측 시작 → 장비·하늘 설정 한 줄 */
 export function SitePanel({ week, open, setOpen, news, logSlot, ready, headline, subline, est, onGear, onMap }: Props) {
-  const s = useStore();
+  const s = useStore(useShallow(x => ({ ap: x.ap, bortle: x.bortle, date: x.date, gear: x.gear, lat: x.lat, lon: x.lon, minAlt: x.minAlt, set: x.set, site: x.site })));
   const b = s.bortle === 'auto' ? (est != null ? sqmToBortle(est) : null) : s.bortle;
   const [, m, d] = s.date.split('-').map(Number);
   const lpVer = useLp(x => x.ver);

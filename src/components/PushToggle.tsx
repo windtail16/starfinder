@@ -6,9 +6,10 @@ import { tzOf } from '../lib/format';
 import { act } from '../lib/analytics';
 import { toast } from './Toast';
 import { chip } from './ui/cls';
+import { useShallow } from 'zustand/react/shallow';
 
 export function PushToggle() {
-  const s = useStore();
+  const s = useStore(useShallow(x => ({ alert: x.alert, lat: x.lat, lon: x.lon, set: x.set, site: x.site })));
   const [busy, setBusy] = useState(false);
   const sup = pushSupport();
   if (sup === 'no') return null;

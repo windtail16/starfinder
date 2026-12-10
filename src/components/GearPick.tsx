@@ -2,6 +2,7 @@ import { act } from '../lib/analytics';
 import { useStore } from '../store';
 import type { GearKind } from '../lib/types';
 import { linkBtn, row } from './ui/cls';
+import { useShallow } from 'zustand/react/shallow';
 
 export const GEAR: { k: GearKind; n: string; d: string }[] = [
   { k: 'eye', n: '맨눈', d: '도구 없이' },
@@ -12,7 +13,7 @@ export const gearLabel = (g: GearKind, ap: number) => g === 'eye' ? '맨눈' : g
 
 /** 보는 도구 고르기 (처음 방문 카드·설정 서랍에서 같이 씀) */
 export function GearChoice({ onScope }: { onScope?: () => void }) {
-  const s = useStore();
+  const s = useStore(useShallow(x => ({ asked: x.asked, gear: x.gear, set: x.set })));
   return (
     <div className="grid grid-cols-[repeat(3,1fr)] gap-2" role="radiogroup" aria-label="보는 도구">
       {GEAR.map(g => (
@@ -27,7 +28,7 @@ export function GearChoice({ onScope }: { onScope?: () => void }) {
 
 /** 처음 방문 때 한 번: 무엇으로 보나요? */
 export function GearAsk({ onScope }: { onScope: () => void }) {
-  const s = useStore();
+  const s = useStore(useShallow(x => ({ asked: x.asked, set: x.set })));
   if (s.asked) return null;
   return (
     <section className="mt-[18px] rounded-[16px] border border-[rgba(255,138,112,.45)] bg-[rgba(255,138,112,.07)] p-3.5" aria-labelledby="gearAskT">

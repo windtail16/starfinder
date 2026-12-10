@@ -13,6 +13,7 @@ import type { EvalResult } from '../lib/types';
 import { cn } from '../lib/cn';
 import { band, chip, input, primary, row, wrap } from './ui/cls';
 import { H2S } from './SectionHead';
+import { useShallow } from 'zustand/react/shallow';
 
 /** 담기 별 버튼 */
 export function PlanStar({ id, name, big, overlay }: { id: string; name: string; big?: boolean; overlay?: boolean }) {
@@ -47,7 +48,7 @@ function calPlan(items: EvalResult[], site: string, date: string, tz: number) {
 
 /** 볼 목록 패널 */
 export function PlanPanel({ results, tz, onOpen, compact }: { results: EvalResult[]; tz: number; onOpen: (id: string) => void; compact?: boolean }) {
-  const s = useStore();
+  const s = useStore(useShallow(x => ({ date: x.date, plans: x.plans, site: x.site })));
   const ids = s.plans[s.date] ?? [];
   const items = planItems(results, ids);
   const [share, setShare] = useState(false);
@@ -84,7 +85,7 @@ export function PlanPanel({ results, tz, onOpen, compact }: { results: EvalResul
 }
 
 function ShareSheet({ ids, onClose }: { ids: string[]; onClose: () => void }) {
-  const s = useStore();
+  const s = useStore(useShallow(x => ({ date: x.date, lat: x.lat, lon: x.lon, site: x.site })));
   const url = planLink(s.date, s.lat, s.lon, s.site, ids);
   const [svg, setSvg] = useState('');
   useEffect(() => {
@@ -109,7 +110,7 @@ function ShareSheet({ ids, onClose }: { ids: string[]; onClose: () => void }) {
 
 /** 인쇄용 계획표 (화면에는 안 보임) */
 function PrintSheet({ items, tz }: { items: EvalResult[]; tz: number }) {
-  const s = useStore();
+  const s = useStore(useShallow(x => ({ date: x.date, site: x.site })));
   // 인쇄는 화면 배치와 상관없이 문서 맨 위에서 시작하도록 body 바로 아래에 그림
   return createPortal(
     <div className="printPlan hidden print:[html.onmain_&]:static print:[html.onmain_&]:block print:w-full print:p-[12mm] print:!text-black print:[font:11pt_system-ui,sans-serif] print:[&_*]:!text-black print:[&_h1]:mx-0 print:[&_h1]:mt-0 print:[&_h1]:mb-[8mm] print:[&_h1]:text-[16pt] print:[&_table]:w-full print:[&_table]:border-collapse print:[&_td]:border-b print:[&_td]:border-[#999] print:[&_td]:px-1 print:[&_td]:py-1.5 print:[&_td]:text-left print:[&_td]:align-top print:[&_th]:border-b print:[&_th]:border-[#999] print:[&_th]:px-1 print:[&_th]:py-1.5 print:[&_th]:text-left print:[&_th]:align-top print:[&_p]:mt-[8mm] print:[&_p]:text-[9pt] print:[&_p]:!text-[#555]" aria-hidden="true">
@@ -128,7 +129,7 @@ function PrintSheet({ items, tz }: { items: EvalResult[]; tz: number }) {
 
 /** 공유 링크로 들어왔을 때: 불러올지 묻기 */
 export function PlanImport({ query, onDone }: { query: string; onDone: () => void }) {
-  const s = useStore();
+  const s = useStore(useShallow(x => ({ set: x.set, setPlan: x.setPlan, setSite: x.setSite })));
   const p = new URLSearchParams(query);
   const d = p.get('d') ?? '', la = +(p.get('la') ?? NaN), lo = +(p.get('lo') ?? NaN), n = p.get('n') ?? '', ids = (p.get('o') ?? '').split(',').filter(Boolean);
   const ok = /^\d{4}-\d{2}-\d{2}$/.test(d) && isFinite(la) && isFinite(lo) && ids.length > 0;
