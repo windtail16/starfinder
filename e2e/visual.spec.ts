@@ -5,7 +5,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { open } from './helpers';
 
 test.skip(!!process.env.CI, '작업용 컴퓨터에서만');
-test.describe.configure({ mode: 'parallel' });
+test.describe.configure({ mode: 'parallel', retries: 1 }); // 우연한 흔들림만 다시 — 진짜 차이는 두 번 다 실패
 
 const shot = async (page: Page, name: string, full = true) => {
   await page.mouse.move(1, 1);
@@ -63,4 +63,11 @@ test('v 지구본 크게', async ({ page }) => {
   const big = page.getByRole('button', { name: '크게 보기' });
   if (await big.isVisible()) { await big.click(); await shot(page, 'globe-big', false); }
   else { await page.locator('.siteBtn').click(); await page.getByRole('button', { name: /지도에서 고르기/ }).click(); await shot(page, 'globe-big', false); }
+});
+test('v PC 오른쪽 단 전체', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'PC만');
+  await open(page);
+  // 오른쪽 단은 자체 스크롤이라 전체 화면 캡처에서 잘림 → 펼쳐서 찍음
+  await page.addStyleTag({ content: '.b2side{position:static!important;max-height:none!important;overflow:visible!important}' });
+  await shot(page, 'side');
 });

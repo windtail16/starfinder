@@ -102,7 +102,7 @@ html.gopen .redfab{display:none}
 .advice{margin:16px 0 0;font-size:var(--fs-xl);max-width:75ch}
 @media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tl{height:auto}
-.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:16px}
+
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:left;display:grid;gap:8px;align-content:start}
 .card:hover{border-color:#3b4677}
 .card .hd{display:flex;gap:10px;align-items:center}
@@ -331,11 +331,7 @@ html.tbOn .b2side{top:64px;max-height:calc(100vh - 80px)}
 /* 마우스 반응 */.card{transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
 @media(hover:hover){.card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.35)}}
 .fig svg{touch-action:pan-y}
-@media(min-width:1100px){
-  .b2main .picks{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .b2main .picks>.card:first-child{grid-column:span 2}
-  
-}
+
 /* 섹션 제목 공통 */.sh{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--sp-3);margin-bottom:var(--sp-4)}
 .sh h2,.h2s{font-size:var(--fs-h2);line-height:1.3;margin:0;letter-spacing:-.01em}
 .sh p{margin:var(--sp-1) 0 0;font-size:var(--fs-s);color:var(--mute)}
@@ -357,9 +353,7 @@ html.tbOn .b2side{top:64px;max-height:calc(100vh - 80px)}
 .met span{font-size:var(--fs-xs);color:var(--mute)}
 /* 경고: 조언 문단과 구분 */.warnNote{margin:var(--sp-2) 0 0;padding:var(--sp-2) var(--sp-3);border-left:3px solid #ff8a70;background:rgba(255,138,112,.08);border-radius:0 var(--r-s) var(--r-s) 0;font-size:var(--fs-s);color:#ffd9d0}
 /* 휴대폰: 추천은 옆으로 넘기는 카드, 목록은 두 줄 고정, 소식은 두 줄 요약 */@media(max-width:700px){
-  .picks{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:max(5vw,16px);gap:var(--sp-3);margin:0 calc(-1 * max(5vw,16px));padding:2px max(5vw,16px) var(--sp-2);scrollbar-width:none}
-  .picks::-webkit-scrollbar{display:none}
-  .picks>.card{flex:0 0 82%;scroll-snap-align:start}
+  
   .tbl{table-layout:fixed}
   .tbl th:first-child,.tbl td:first-child{width:auto}
   .tbl th:nth-child(2),.tbl td:nth-child(2){width:72px}
@@ -379,24 +373,8 @@ details.ghint[open]{background:rgba(9,12,28,.85);padding:6px 10px 10px;border-ra
 /* 날짜·관측지를 바꾸는 동안: 내용은 그대로, 살짝 흐리게 */.updating .picks,.updating .metrics,.updating .tbl tbody{opacity:.55;transition:opacity .2s}
 .logHint{flex-basis:100%;margin:2px 0 0;font-size:var(--fs-xs);color:var(--mute)}
 .spotWarn{color:#ffd9d0}
-/* 볼 목록 */.pstar{flex:none;display:inline-flex;align-items:center;gap:6px;width:30px;height:30px;justify-content:center;border-radius:50%;border:0;background:none;color:var(--mute);cursor:pointer;padding:0}
-.pstar[aria-pressed=true]{color:var(--gold)}
-.pstar:hover{color:var(--gold)}
-.pstar.big{width:auto;height:auto;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);font-size:var(--fs-ui)}
-.pstar.big[aria-pressed=true]{border-color:rgba(255,210,122,.5);background:rgba(255,210,122,.08)}
-.cardW{position:relative;display:flex}
-.cardW>.card{flex:1}
-.cardW>.pstar{position:absolute;top:10px;right:10px;width:36px;height:36px;background:rgba(10,13,30,.6)}
-@media(max-width:700px){.picks>.cardW{flex:0 0 82%;scroll-snap-align:start}}
-.b2main .picks>.cardW:first-child{grid-column:span 2}
-.planN{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:rgba(255,210,122,.15);color:var(--gold);font-size:var(--fs-s);vertical-align:middle;margin-left:4px}
-.planList{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-.planList li{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line)}
-.planItem{flex:1;display:flex;align-items:center;gap:10px;min-width:0;padding:8px 2px;background:none;border:0;color:var(--ink);text-align:left;cursor:pointer}
-.planT{font-variant-numeric:tabular-nums;color:var(--gold);font-weight:700;width:44px;flex:none}
-.planNm{display:grid;min-width:0}
-.planNm small{color:var(--mute);font-size:var(--fs-xs)}
-.planAct{margin-top:var(--sp-3);gap:8px}
+/* 볼 목록 */
+
 .fPlan{font-style:normal;color:var(--gold)}
 .printPlan{display:none}
 @media print{
@@ -410,15 +388,7 @@ details.ghint[open]{background:rgba(9,12,28,.85);padding:6px 10px 10px;border-ra
   .printPlan th,.printPlan td{border-bottom:1px solid #999;padding:6px 4px;text-align:left;vertical-align:top}
   .printPlan p{margin-top:8mm;font-size:9pt;color:#555!important}
 }
-.planItem svg,.planItem .ic{width:28px!important;height:28px!important;flex:none}
-.cardW>.card .hd{padding-right:34px}
 
-.colBar{margin:10px 0}
-.colBarT{display:flex;justify-content:space-between;font-size:var(--fs-s);color:var(--mute);margin-bottom:6px}
-.colBarT b{color:var(--ink);font-variant-numeric:tabular-nums}
-.colTrack{height:8px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden}
-.colTrack i{display:block;height:100%;min-width:2px;border-radius:inherit;background:linear-gradient(90deg,#b98a3a,var(--gold))}
-.colSub{font-size:var(--fs-ui);margin:var(--sp-4,16px) 0 4px;color:var(--ink)}
 .seenTag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:var(--fs-xs);color:#9fe3b4;background:rgba(80,200,120,.12);vertical-align:middle}
 
 }

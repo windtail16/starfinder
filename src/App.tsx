@@ -123,12 +123,12 @@ export default function App() {
       </header>
       {desk ? (
         // PC: 왼쪽은 고르기(추천·목록), 오른쪽은 늘 보이는 오늘 밤 상황(흐름·날씨·소식)
-        <div className="body2">
-          <div className="b2main">
+        <div className="body2 [&_.band]:px-0 [&_.band]:pt-7 [&_.band]:pb-2 [&_.wrap]:max-w-none">
+          <div className="b2main min-[1100px]:[&_.picks]:grid-cols-[repeat(3,minmax(0,1fr))] [&_.picks>.cardW:first-child]:col-span-2">
             <Picks picks={picks} tz={n.tzMin} onPick={openDetail} ready={ready} />
             <ObjectList results={results} n={n} cloudAt={cloudAt} ready={ready} pickIds={picks.map(r => r.o.id)} />
           </div>
-          <aside className="b2side [&_.sh_h2]:text-xl [&_.news]:grid-cols-1 [&_.newsItem]:p-2.5" aria-label={`${nightLabel(s.date)} 상황`}>
+          <aside className="b2side [&_.band.band]:rounded-[18px] [&_.band.band]:border [&_.band.band]:border-line [&_.band.band]:bg-[#0d1124] [&_.band.band]:p-[18px] [&_.sh_h2]:text-xl [&_.news]:grid-cols-1 [&_.newsItem]:p-2.5" aria-label={`${nightLabel(s.date)} 상황`}>
             <PlanPanel results={results} tz={n.tzMin} onOpen={openDetail} compact />
             <NightSection n={n} results={results} weather={weather} cloudAt={cloudAt} ready={ready} />
             <SkyNews ev={events} />
