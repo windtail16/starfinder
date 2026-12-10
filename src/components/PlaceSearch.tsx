@@ -4,8 +4,12 @@ import { parseCoords, searchPlaces, shortName, nearestName, nearestPlace } from 
 import { pickSite } from '../actions';
 import { searchKakao, kakaoEnabled } from '../lib/kakao';
 import type { Place } from '../lib/types';
+import { cn } from '../lib/cn';
+import { input } from './ui/cls';
 
 /** 지역 이름 검색 + 지도 링크·좌표 붙여넣기 + 내 위치 */
+const PMORE = cn('flex cursor-pointer justify-between gap-3 rounded-[8px] px-3 py-2.5 hover:bg-[#252e5c] aria-selected:bg-[#252e5c] [&>small]:whitespace-nowrap [&>small]:text-mute', 'cursor-default py-1.5 text-xs');
+
 export function PlaceSearch({ idPrefix = 'p', autoFocus = false }: { idPrefix?: string; autoFocus?: boolean }) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
@@ -68,13 +72,13 @@ export function PlaceSearch({ idPrefix = 'p', autoFocus = false }: { idPrefix?: 
   const listId = `${idPrefix}-list`;
   return (
     <>
-      <div className="combo">
-        <button className="locbtn" type="button" onClick={locate} aria-busy={busy} aria-label="내 위치로 설정" title="내 위치로 설정">
+      <div className="relative flex gap-2">
+        <button className="inline-flex min-h-11 flex-none items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-line bg-panel px-3 text-ui text-ice aria-busy:opacity-60" type="button" onClick={locate} aria-busy={busy} aria-label="내 위치로 설정" title="내 위치로 설정">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor" /><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-          <span>내 위치</span>
+          <span className="upto420:hidden">내 위치</span>
         </button>
         <input
-          className="inp" type="search" autoComplete="off" role="combobox" autoFocus={autoFocus}
+          className={input('flex-1')} type="search" autoComplete="off" role="combobox" autoFocus={autoFocus}
           aria-expanded={open && !!q.trim()} aria-controls={listId} aria-autocomplete="list"
           aria-activedescendant={open && items.length ? `${idPrefix}-o${idx}` : undefined}
           aria-label="관측지 검색"
@@ -94,18 +98,18 @@ export function PlaceSearch({ idPrefix = 'p', autoFocus = false }: { idPrefix?: 
           }}
         />
         {open && q.trim() && (
-          <ul className="plist" id={listId} role="listbox" ref={listRef}>
+          <ul className="absolute inset-x-0 top-[calc(100%+4px)] z-20 m-0 max-h-[340px] list-none overflow-auto rounded-[12px] border border-line bg-[#161d3c] p-1.5 shadow-[0_12px_30px_rgba(0,0,0,.5)]" id={listId} role="listbox" ref={listRef}>
             {items.length ? items.map((p, i) => (
-              <li key={p.label + i} id={`${idPrefix}-o${i}`} role="option" aria-selected={i === idx} onMouseDown={e => { e.preventDefault(); choose(p); }}>
-                <span>{p.label}{p.sub && <em className="psub">{p.sub}</em>}</span><small>{p.kind === 3 ? p.cat : ['읍·면·동', '시·군·구', '해외 도시'][p.kind] ?? '좌표'}</small>
+              <li key={p.label + i} id={`${idPrefix}-o${i}`} role="option" className="flex cursor-pointer justify-between gap-3 rounded-[8px] px-3 py-2.5 hover:bg-[#252e5c] aria-selected:bg-[#252e5c] [&>small]:whitespace-nowrap [&>small]:text-mute" aria-selected={i === idx} onMouseDown={e => { e.preventDefault(); choose(p); }}>
+                <span>{p.label}{p.sub && <em className="mt-0.5 block text-xs not-italic opacity-60">{p.sub}</em>}</span><small>{p.kind === 3 ? p.cat : ['읍·면·동', '시·군·구', '해외 도시'][p.kind] ?? '좌표'}</small>
               </li>
-            )) : loading ? <li aria-disabled="true"><span className="mute">찾는 중…</span></li> : <li aria-disabled="true"><span className="mute">찾는 곳이 없어요. 좌표(예: 37.76, 126.78)나 지도 앱 링크를 붙여 넣어도 돼요.</span></li>}
-            {loading && items.length > 0 && <li aria-disabled="true" className="pmore"><span className="mute">장소 더 찾는 중…</span></li>}
-            {kakao.length > 0 && <li aria-disabled="true" className="pmore"><span className="mute">장소 검색: 카카오</span></li>}
+            )) : loading ? <li aria-disabled="true" className="flex cursor-pointer justify-between gap-3 rounded-[8px] px-3 py-2.5 hover:bg-[#252e5c] aria-selected:bg-[#252e5c] [&>small]:whitespace-nowrap [&>small]:text-mute"><span className="text-mute">찾는 중…</span></li> : <li aria-disabled="true" className="flex cursor-pointer justify-between gap-3 rounded-[8px] px-3 py-2.5 hover:bg-[#252e5c] aria-selected:bg-[#252e5c] [&>small]:whitespace-nowrap [&>small]:text-mute"><span className="text-mute">찾는 곳이 없어요. 좌표(예: 37.76, 126.78)나 지도 앱 링크를 붙여 넣어도 돼요.</span></li>}
+            {loading && items.length > 0 && <li aria-disabled="true" className={PMORE}><span className="text-mute">장소 더 찾는 중…</span></li>}
+            {kakao.length > 0 && <li aria-disabled="true" className={PMORE}><span className="text-mute">장소 검색: 카카오</span></li>}
           </ul>
         )}
       </div>
-      {msg && <p className="small" role="status" style={{ margin: '6px 0 0', color: msg.includes('→') ? undefined : '#ffd2c9', opacity: msg.includes('→') ? 0.75 : 1 }}>{msg}</p>}
+      {msg && <p className="text-s" role="status" style={{ margin: '6px 0 0', color: msg.includes('→') ? undefined : '#ffd2c9', opacity: msg.includes('→') ? 0.75 : 1 }}>{msg}</p>}
     </>
   );
 }

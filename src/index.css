@@ -45,15 +45,7 @@
 /* iOS Safari 날짜 칸은 자체 최소 폭이 있어 버튼 밑으로 밀려남 → 최소 폭·기본 모양 해제 */.datebox .inp{min-width:0;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;display:block;text-align:center}
 .datebox .inp::-webkit-date-and-time-value{text-align:center}
 .sq{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
-.combo{position:relative;display:flex;gap:8px}
-.combo .inp{flex:1}
-.locbtn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ice);font-size:var(--fs-ui);white-space:nowrap}
-.locbtn[aria-busy=true]{opacity:.6}
-@media(max-width:420px){.locbtn span{display:none}}
-.plist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;margin:0;padding:6px;list-style:none;background:#161d3c;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.5);max-height:340px;overflow:auto}
-.plist li{padding:10px 12px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;gap:12px}
-.plist li[aria-selected=true],.plist li:hover{background:#252e5c}
-.plist li small{color:var(--mute);white-space:nowrap}
+
 details.more summary{cursor:pointer;color:var(--mute);font-size:var(--fs-ui);padding:6px 0;min-height:32px}
 .lp{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .lpTop{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -164,8 +156,8 @@ html.gopen .redfab{display:none}
 
 /* ---- 스켈레톤 ---- */.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-/* ---- 오프라인 표시 ---- *//* ---- 관측 기록 ---- */.logBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.logBtns .gfOk{flex:1 1 220px}
+/* ---- 오프라인 표시 ---- *//* ---- 관측 기록 ---- */
+
 .gfOk:disabled{opacity:.45;cursor:not-allowed}
 .chip.danger{border-color:#a8473b;background:#4a1f1c;color:#ffd2c9}
 .fs{border:0;margin:0;padding:0;min-width:0}
@@ -206,9 +198,7 @@ html.fieldmode .redfab{display:none}
 .logPage h1{margin:0}
 .logList{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:18px}
 .logCard h3{font-size:var(--fs-xl)}
-.myHist{margin-top:12px;padding:10px 12px;border-radius:12px;background:#10261d;border:1px solid #2d6b4a;font-size:var(--fs-ui)}
-.myHist ul{margin:6px 0 0;padding-left:18px}
-.myHist a{color:#bff3d2}
+
 .reportFacts{margin:8px 0 12px}
 .reportTbl tbody tr{cursor:pointer}
 @media print{
@@ -236,8 +226,7 @@ html.fieldmode .redfab{display:none}
 @media print{.account{display:none}}
 .account p.meta{margin:2px 0 0}
 .logList .empty{grid-column:1/-1}
-.plist .psub{display:block;font-style:normal;font-size:var(--fs-xs);opacity:.6;margin-top:2px}
-.plist li.pmore{cursor:default;padding-top:6px;padding-bottom:6px;font-size:var(--fs-xs)}
+
 .glRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .glRow .glTitle{margin:0}
 .glAlpha{display:flex;align-items:center;gap:6px;white-space:nowrap;color:#9aa3c4}
@@ -268,7 +257,6 @@ html.fieldmode .redfab{display:none}
 .skyTimeEnds{display:flex;justify-content:space-between}
 html.skymode .redfab{display:none}
 
-.errMsg{white-space:pre-wrap;word-break:break-all;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:40vh;overflow:auto}
 .siteBar{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;align-items:stretch}
 .siteBtn{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:var(--fs-l);flex:1 1 180px;min-width:0;text-align:left;cursor:pointer}
 .siteBtn b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
@@ -297,16 +285,8 @@ html.skymode .redfab{display:none}
 .spot:hover{border-color:#3b4677}
 .adv{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
 .adv summary{cursor:pointer;padding:6px 0}
-/* PC: 위에 붙는 맥락 바 */.topbar{position:fixed;top:0;left:0;right:0;z-index:30;background:rgba(9,12,28,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);transform:translateY(-100%);transition:transform .2s ease;visibility:hidden}
-.topbar.on{transform:none;visibility:visible}
-.tbIn{max-width:1240px;margin:0 auto;padding:8px max(2vw,16px);display:flex;align-items:center;gap:14px}
-.tbSite{display:flex;align-items:center;gap:6px;background:none;border:0;color:var(--ink);font-size:var(--fs-b);cursor:pointer;padding:6px 4px;max-width:280px}
-.tbSite b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tbSite svg{color:#ff8a70;flex:none}
-.tbDate{display:flex;align-items:center;gap:2px;font-size:var(--fs-ui)}
-.tbDate button{background:none;border:1px solid var(--line);border-radius:8px;color:var(--ink);width:28px;height:28px;cursor:pointer}
-.tbDate span{padding:0 8px;white-space:nowrap}
-.tbStars{font-style:normal;color:var(--gold);margin-left:6px;font-size:var(--fs-xs);letter-spacing:-1px}
+/* PC: 위에 붙는 맥락 바 */
+
 .chip.sm{min-height:34px;padding:5px 12px;font-size:var(--fs-s)}
 .gfOk.sm{min-height:36px;padding:0 16px;font-size:var(--fs-ui)}
 html.tbOn .fbar{top:53px}
@@ -371,11 +351,9 @@ details.ghint[open]{background:rgba(9,12,28,.85);padding:6px 10px 10px;border-ra
 .hero .planCard .siteBar .datebox{flex-basis:100%}
 
 /* 날짜·관측지를 바꾸는 동안: 내용은 그대로, 살짝 흐리게 */.updating .picks,.updating .metrics,.updating .tbl tbody{opacity:.55;transition:opacity .2s}
-.logHint{flex-basis:100%;margin:2px 0 0;font-size:var(--fs-xs);color:var(--mute)}
-.spotWarn{color:#ffd9d0}
-/* 볼 목록 */
 
-.fPlan{font-style:normal;color:var(--gold)}
+.spotWarn{color:#ffd9d0}
+/* 볼 목록 */.fPlan{font-style:normal;color:var(--gold)}
 .printPlan{display:none}
 @media print{
   body{background:#fff!important}

@@ -28,7 +28,7 @@ test('지구본 크게 보기', async ({ page }, info) => {
 
 test('현장 모드 · 기록 창', async ({ page }, info) => {
   await open(page);
-  await page.locator('.logBtns .gfOk').click();
+  await page.locator('.logBtns').getByRole('button', { name: /관측 시작|이어서 기록/ }).click();
   await expect(page.locator('.field')).toBeVisible();
   await page.clock.runFor(800);
   await page.screenshot({ path: info.outputPath('field.png'), scale: 'css', animations: 'disabled' });

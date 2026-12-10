@@ -47,7 +47,7 @@ test('v 볼 목록·공유', async ({ page }) => {
 });
 test('v 현장 모드·기록 창', async ({ page }) => {
   await open(page);
-  await page.locator('.logBtns .gfOk').click();
+  await page.locator('.logBtns').getByRole('button', { name: /관측 시작|이어서 기록/ }).click();
   await shot(page, 'field');
   await page.locator('.fieldRow').first().click();
   await shot(page, 'field-sheet', false);
@@ -70,4 +70,23 @@ test('v PC 오른쪽 단 전체', async ({ page }, info) => {
   // 오른쪽 단은 자체 스크롤이라 전체 화면 캡처에서 잘림 → 펼쳐서 찍음
   await page.addStyleTag({ content: '.b2side{position:static!important;max-height:none!important;overflow:visible!important}' });
   await shot(page, 'side');
+});
+test('v PC 맥락 바·상세 패널', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'PC만');
+  await open(page);
+  await page.locator('.b2main h2').nth(1).scrollIntoViewIfNeeded();
+  await expect(page.locator('.topbar')).toHaveClass(/on/);
+  await page.locator('.tbl tbody tr').first().click();
+  await page.locator('.dpanel').waitFor();
+  await shot(page, 'desk', false);
+  await page.locator('.dpanel').evaluate(e => { e.style.bottom = 'auto'; e.style.maxHeight = 'none'; e.style.overflow = 'visible'; e.style.position = 'absolute'; });
+  await shot(page, 'dpanel');
+});
+test('v 장소 검색 목록', async ({ page }) => {
+  await open(page);
+  await page.locator('.siteBtn').click();
+  await page.locator('.sitePick').getByRole('combobox').fill('파주');
+  await page.locator('.sitePick').getByRole('listbox').waitFor();
+  await page.clock.runFor(800);
+  await shot(page, 'search', false);
 });
