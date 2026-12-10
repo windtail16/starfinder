@@ -112,7 +112,7 @@ function PrintSheet({ items, tz }: { items: EvalResult[]; tz: number }) {
   const s = useStore();
   // 인쇄는 화면 배치와 상관없이 문서 맨 위에서 시작하도록 body 바로 아래에 그림
   return createPortal(
-    <div className="printPlan" aria-hidden="true">
+    <div className="printPlan hidden print:[html.onmain_&]:static print:[html.onmain_&]:block print:w-full print:p-[12mm] print:!text-black print:[font:11pt_system-ui,sans-serif] print:[&_*]:!text-black print:[&_h1]:mx-0 print:[&_h1]:mt-0 print:[&_h1]:mb-[8mm] print:[&_h1]:text-[16pt] print:[&_table]:w-full print:[&_table]:border-collapse print:[&_td]:border-b print:[&_td]:border-[#999] print:[&_td]:px-1 print:[&_td]:py-1.5 print:[&_td]:text-left print:[&_td]:align-top print:[&_th]:border-b print:[&_th]:border-[#999] print:[&_th]:px-1 print:[&_th]:py-1.5 print:[&_th]:text-left print:[&_th]:align-top print:[&_p]:mt-[8mm] print:[&_p]:text-[9pt] print:[&_p]:!text-[#555]" aria-hidden="true">
       <h1>{s.site} · {shortDate(s.date)} 밤 관측 계획</h1>
       <table>
         <thead><tr><th>✓</th><th>시각</th><th>천체</th><th>방향·높이</th><th>보는 법</th></tr></thead>

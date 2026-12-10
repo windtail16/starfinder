@@ -30,6 +30,7 @@ import { TopBar } from './components/TopBar';
 import { PlanPanel, PlanImport } from './components/Plan';
 import { Collection } from './components/Collection';
 import { Toaster } from './components/Toast';
+import { band, chip, primary, row, wrap } from './components/ui/cls';
 
 export default function App() {
   const { catalog, skyReady, placesReady } = useStaticData();
@@ -43,6 +44,7 @@ export default function App() {
   // 넓은 화면은 지구본을 옆에 두고, 휴대폰은 필요할 때만 띄움(첫 화면을 가볍게)
   const wide = useMedia('(min-width: 821px)');
   useEffect(() => { document.documentElement.classList.toggle('red', s.red); }, [s.red]);
+  useEffect(() => { document.documentElement.classList.toggle('onmain', route.view === 'main' || route.view === 'plan'); }, [route.view]);
   useEffect(() => { void initCloud(); }, []);
 
   // 이름 없는 관측지(바다·해외 등 지도에서 고른 곳)는 가까운 도시·행정구역 이름을 찾아 붙임
@@ -98,7 +100,7 @@ export default function App() {
   };
   let overlay: ReactNode = null;
   if (route.view === 'field') overlay = active ? <FieldMode session={active} results={results} cloudAt={cloudAt} />
-    : active === null ? <main className="band"><div className="wrap"><h1 style={{ fontSize: 30 }}>진행 중인 관측이 없어요</h1><p className="mute">계획 화면에서 관측지와 날짜를 확인한 뒤 시작하세요.</p><div className="row"><button className="gfOk" onClick={start}>지금 관측 시작</button><button className="chip" onClick={() => go('/')}>계획 화면</button></div></div></main> : null;
+    : active === null ? <main className={band()}><div className={wrap()}><h1 style={{ fontSize: 30 }}>진행 중인 관측이 없어요</h1><p className="text-mute">계획 화면에서 관측지와 날짜를 확인한 뒤 시작하세요.</p><div className={row()}><button className={primary()} onClick={start}>지금 관측 시작</button><button className={chip()} onClick={() => go('/')}>계획 화면</button></div></div></main> : null;
   if (route.view === 'log') overlay = <LogList />;
   if (route.view === 'session') overlay = <SessionView id={route.id} catalog={catalog} />;
   if (route.view === 'sky') overlay = <SkyView targetId={route.target} results={results} catalog={catalog} night={n} />;
@@ -111,24 +113,24 @@ export default function App() {
       <IconSprite />
       <Toaster />
       <OfflineBanner />
-      {overlay && <ErrorBoundary key={route.view} onClose={() => go('/')}><Suspense fallback={<div className="logPage"><p className="small mute" style={{ padding: 24 }}>불러오는 중…</p></div>}>{overlay}</Suspense></ErrorBoundary>}
+      {overlay && <ErrorBoundary key={route.view} onClose={() => go('/')}><Suspense fallback={<div><p className="text-s text-mute" style={{ padding: 24 }}>불러오는 중…</p></div>}>{overlay}</Suspense></ErrorBoundary>}
       {route.view === 'plan' && <PlanImport query={route.query} onDone={() => go('/')} />}
-      <div hidden={route.view !== 'main' && route.view !== 'plan'} className={updating ? 'updating' : undefined}>
+      <div hidden={route.view !== 'main' && route.view !== 'plan'} className={updating ? '[&_.metrics]:opacity-55 [&_.metrics]:transition-opacity [&_.metrics]:duration-200 [&_.picks]:opacity-55 [&_.picks]:transition-opacity [&_.picks]:duration-200 [&_.tbl_tbody]:opacity-55 [&_.tbl_tbody]:transition-opacity [&_.tbl_tbody]:duration-200' : undefined}>
       {desk && <TopBar days={week.days} onChange={changeSite} onStart={active ? () => go('/field') : start} startLabel={active ? '이어서 기록' : '관측 시작'} />}
-      <header className="band hero">
-        <div className="wrap top">
+      <header className={band('hero min-[821px]:relative min-[821px]:min-h-[clamp(620px,78vh,820px)] min-[821px]:overflow-hidden min-[821px]:bg-black min-[821px]:p-0')}>
+        <div className={wrap('grid grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] items-start gap-[clamp(18px,3vw,40px)] upto820:grid-cols-1 min-[821px]:block min-[821px]:min-h-[inherit] min-[821px]:max-w-none')}>
           {(wide || mapOpen) && <GlobePane n={n} skyReady={skyReady} placesReady={placesReady} siteLine={siteLine} startBig={!wide} onClose={wide ? undefined : () => setMapOpen(false)} />}
           <SitePanel week={week} open={siteOpen} setOpen={setSiteOpen} news={<SkyNewsLine ev={events} />} logSlot={<LogButtons active={active} count={activeCount} onStart={start} />} ready={ready} headline={headline} subline={subline} siteLine={siteLine} est={est} onGear={() => setGear(true)} onMap={wide ? undefined : () => setMapOpen(true)} />
         </div>
       </header>
       {desk ? (
         // PC: 왼쪽은 고르기(추천·목록), 오른쪽은 늘 보이는 오늘 밤 상황(흐름·날씨·소식)
-        <div className="body2 [&_.band]:px-0 [&_.band]:pt-7 [&_.band]:pb-2 [&_.wrap]:max-w-none">
+        <div className="body2 mx-auto grid max-w-[1340px] grid-cols-[minmax(0,1fr)_400px] items-start gap-8 px-[max(2.5vw,24px)] pt-2 pb-10 [&_.band]:px-0 [&_.band]:pt-7 [&_.band]:pb-2 [&_.wrap]:max-w-none">
           <div className="b2main min-[1100px]:[&_.picks]:grid-cols-[repeat(3,minmax(0,1fr))] [&_.picks>.cardW:first-child]:col-span-2">
             <Picks picks={picks} tz={n.tzMin} onPick={openDetail} ready={ready} />
             <ObjectList results={results} n={n} cloudAt={cloudAt} ready={ready} pickIds={picks.map(r => r.o.id)} />
           </div>
-          <aside className="b2side [&_.band.band]:rounded-[18px] [&_.band.band]:border [&_.band.band]:border-line [&_.band.band]:bg-[#0d1124] [&_.band.band]:p-[18px] [&_.metrics]:grid-cols-2 [&_.sh_h2]:text-xl [&_.news]:grid-cols-1 [&_.newsItem]:p-2.5" aria-label={`${nightLabel(s.date)} 상황`}>
+          <aside className="b2side sticky top-4 grid max-h-[calc(100vh-32px)] gap-3.5 overflow-auto pt-7 [scrollbar-width:thin] [html.tbOn_&]:top-16 [html.tbOn_&]:max-h-[calc(100vh-80px)] [&_.band.band]:rounded-[18px] [&_.band.band]:border [&_.band.band]:border-line [&_.band.band]:bg-[#0d1124] [&_.band.band]:p-[18px] [&_.metrics]:grid-cols-2 [&_.sh_h2]:text-xl [&_.news]:grid-cols-1 [&_.newsItem]:p-2.5" aria-label={`${nightLabel(s.date)} 상황`}>
             <PlanPanel results={results} tz={n.tzMin} onOpen={openDetail} compact />
             <NightSection n={n} results={results} weather={weather} cloudAt={cloudAt} ready={ready} />
             <SkyNews ev={events} />
@@ -143,9 +145,9 @@ export default function App() {
         {ready && <Collection results={results} tz={n.tzMin} onOpen={openDetail} total={catalog?.length ?? 0} />}
         <ObjectList results={results} n={n} cloudAt={cloudAt} ready={ready} pickIds={picks.map(r => r.o.id)} />
       </>}
-      <footer className="band" style={{ borderTop: '1px solid var(--line)' }}>
-        <details className="wrap small mute foot">
-          <summary>출처와 계산 방식</summary>
+      <footer className={band()} style={{ borderTop: '1px solid var(--line)' }}>
+        <details className={wrap('text-s text-mute')}>
+          <summary className="cursor-pointer py-2 text-mute">출처와 계산 방식</summary>
           <div style={{ display: 'grid', gap: 8, maxWidth: '80ch', marginTop: 8 }}>
           <p style={{ margin: 0 }}>방문 통계는 Vercel Web Analytics로 화면·주요 버튼을 몇 번 썼는지만 세요. 쿠키를 쓰지 않고 개인을 알아볼 수 있는 정보는 모으지 않아요.</p>
             <p style={{ margin: 0 }}><b style={{ color: 'var(--ink)' }}>계산 방식</b> — 해·달·행성 위치는 astronomy-engine, 딥스카이 천체는 OpenNGC 카탈로그(메시에 110개 + 밝은 NGC/IC)로 계산해요. 난이도는 하늘 밝기(광해 + 달빛), 대기 소광, 구경에 따른 한계등급과 천체 중심부 표면밝기를 비교한 <b style={{ color: 'var(--ink)' }}>근사 모델</b>이에요.</p>
@@ -156,7 +158,7 @@ export default function App() {
       </footer>
       </div>
       <GearDrawer open={gear} onClose={() => setGear(false)} est={est} />
-      {s.red && route.view === 'main' && <button className="redfab" aria-pressed="true" onClick={() => s.set({ red: false })}>적색 끄기</button>}
+      {s.red && route.view === 'main' && <button className="fixed right-4 bottom-[calc(16px+env(safe-area-inset-bottom))] z-30 min-h-12 rounded-full border border-[#6b2a2a] bg-[#2a0f12] px-[18px] text-ui text-[#ffb3a8] shadow-[0_6px_20px_rgba(0,0,0,.45)] aria-pressed:bg-[#5a1414] aria-pressed:text-white print:hidden [html.fieldmode_&]:hidden [html.gopen_&]:hidden [html.skymode_&]:hidden" aria-pressed="true" onClick={() => s.set({ red: false })}>적색 끄기</button>}
     </>
   );
 }

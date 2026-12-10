@@ -3,6 +3,7 @@
    배경 스크롤 잠금, 뒤 화면을 화면 낭독기에서 숨기기.
    모양 세 가지: center(가운데 상자) · sheet(휴대폰은 아래에서, 넓은 화면은 가운데) · drawer(오른쪽 서랍) */
 import * as D from '@radix-ui/react-dialog';
+import { chip } from './cls';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
 type Kind = 'center' | 'sheet' | 'drawer';
@@ -55,7 +56,7 @@ export function Dialog({ open, onClose, title, kind = 'center', sticky, closeBut
         >
           <div className={kind === 'sheet' ? 'flex items-center justify-between gap-2.5 px-[18px] pt-4 pb-2' : 'flex items-center justify-between gap-2.5'}>
             <D.Title className={kind === 'drawer' ? 'm-0 text-[24px] leading-tight' : kind === 'sheet' ? 'm-0 text-h2 leading-tight' : 'm-0 mb-1.5 text-xl leading-tight'}>{title}</D.Title>
-            {closeButton && <D.Close className="chip">닫기</D.Close>}
+            {closeButton && <D.Close className={chip()}>닫기</D.Close>}
           </div>
           {kind === 'sheet'
             ? <>

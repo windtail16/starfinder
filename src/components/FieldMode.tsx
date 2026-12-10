@@ -56,7 +56,7 @@ export function FieldMode({ session, results, cloudAt }: { session: Session; res
   const elapsed = Math.max(0, Math.round((now - session.startAt) / 60000));
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="field min-h-screen bg-bg">
       <div className="sticky top-0 z-5 flex items-baseline gap-2.5 border-b border-line bg-[#0d1126] px-[max(4vw,14px)] py-3 pt-[max(12px,env(safe-area-inset-top))]">
         <b className="min-w-0 truncate text-xl">{session.site.name}</b>
         <span className="whitespace-nowrap text-s text-mute">{fmtTime(session.startAt, tz)} 시작 · {Math.floor(elapsed / 60)}시간 {elapsed % 60}분</span>

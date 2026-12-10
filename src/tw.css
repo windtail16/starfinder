@@ -1,6 +1,12 @@
-/* Tailwind v4 기반. 층 순서: theme < base(전역 기본) < legacy(옮기는 중인 index.css) < utilities.
-   preflight(기본 스타일 초기화)는 아직 끔 — 기존 화면이 바뀌지 않도록. 기존 CSS가 다 옮겨지면 켬 */
-@layer theme, base, legacy, components, utilities;
+/* VOICE: 조용하고 정확한 밤 — 관측 현장에서 읽히는 도구
+   IDEA: 회전 성좌판 + 관측 카드. 지구본에서 자리를 정하면 그날 밤 하늘이 카드로 펼쳐짐
+   PICTURE: 밤/낮 경계가 그려진 지구본과, 일몰~일출 밤 타임라인 띠
+   COLOUR and TYPE: 깊은 밤색 바탕 하나, 별빛 흰색, 적색 손전등 빛 강조 / IBM Plex Sans KR
+   LAYOUT: 상단 지구본+설정, 밤 띠, 핵심 수치, 오늘의 추천, 전체 목록과 상세 그래프 */
+/* 색 역할: --acc 산호(실행·선택) · --gold 금(하늘 이벤트·별점) · --ice 하늘(천체 정보·쉬움) · --vio 보라(보통) · 빨강 계열은 경고·대상 고리에만 */
+/* Tailwind v4. 층 순서: theme < base(전역 기본) < components(지구본 글자) < utilities.
+   모양은 컴포넌트의 클래스와 components/ui/cls.ts에 있음 */
+@layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
@@ -75,7 +81,8 @@
   :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px }
   html.red { filter: url(#sf-red) brightness(.8) }
   html.gopen { overflow: hidden }
-  @media print { html, body { background: #fff !important; color: #111 !important } html.red { filter: none !important } }
+  /* 인쇄: 계획 화면에서는 볼 목록 계획표만(#root 숨김), 관측 보고서 화면에서는 보고서 그대로 */
+  @media print { html, body { background: #fff !important; color: #111 !important } html.red { filter: none !important } html.onmain #root { display: none !important } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
 }
 
