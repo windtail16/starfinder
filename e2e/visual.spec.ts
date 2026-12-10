@@ -1,0 +1,65 @@
+/* 픽셀 비교(작업용 컴퓨터 전용): Tailwind로 옮기는 동안 화면이 1px이라도 바뀌면 실패.
+   기준 이미지 만들기: npx playwright test visual --update-snapshots
+   글꼴·GPU가 다른 CI에서는 건너뜀. 지구본·하늘 보기 캔버스(WebGL)는 가리고 비교 */
+import { test, expect, type Page } from '@playwright/test';
+import { open } from './helpers';
+
+test.skip(!!process.env.CI, '작업용 컴퓨터에서만');
+test.describe.configure({ mode: 'parallel' });
+
+const shot = async (page: Page, name: string, full = true) => {
+  await page.waitForLoadState('networkidle');
+  await page.clock.runFor(600);
+  await expect(page).toHaveScreenshot(`${name}.png`, {
+    fullPage: full, animations: 'disabled', caret: 'hide',
+    mask: [page.locator('canvas'), page.locator('.toast')], maskColor: '#ff00ff',
+    maxDiffPixelRatio: 0.0005, timeout: 15_000,
+  });
+};
+
+test('v 메인', async ({ page }) => {
+  await open(page); await shot(page, 'main');
+  await page.getByRole('radio', { name: /망원경/ }).first().click();
+  await shot(page, 'main-scope');
+});
+test('v 상세', async ({ page }) => {
+  await open(page);
+  await page.locator('.card').first().click();
+  const adv = page.locator('.adv summary'); if (await adv.isVisible()) await adv.click();
+  await shot(page, 'detail');
+});
+test('v 목록 필터', async ({ page }) => {
+  await open(page);
+  const f = page.locator('.fbtn'); if (await f.isVisible()) await f.click();
+  await page.locator('.tbl').scrollIntoViewIfNeeded();
+  await shot(page, 'list-filter', false);
+});
+test('v 관측지 패널', async ({ page }) => { await open(page); await page.locator('.siteBtn').click(); await page.locator('.spot').first().waitFor(); await shot(page, 'site', false); });
+test('v 장비 서랍', async ({ page }) => { await open(page); await page.locator('.setLine').click(); await shot(page, 'gear', false); });
+test('v 볼 목록·공유', async ({ page }) => {
+  await open(page);
+  const stars = page.locator('.cardW .pstar'); await stars.nth(0).click(); await stars.nth(1).click();
+  await shot(page, 'plan');
+  await page.getByRole('button', { name: '휴대폰으로 보내기' }).first().click();
+  await page.getByRole('img', { name: 'QR 코드' }).locator('svg').waitFor();
+  await shot(page, 'share', false);
+});
+test('v 현장 모드·기록 창', async ({ page }) => {
+  await open(page);
+  await page.locator('.logBtns .gfOk').click();
+  await shot(page, 'field');
+  await page.locator('.fieldRow').first().click();
+  await shot(page, 'field-sheet', false);
+});
+test('v 관측 기록', async ({ page }) => { await open(page); await page.goto('/#/log'); await shot(page, 'log'); });
+test('v 하늘 보기', async ({ page }) => {
+  await open(page); await page.goto('/#/sky/M42');
+  await page.getByRole('button', { name: '손으로 둘러보기' }).click();
+  await shot(page, 'sky', false);
+});
+test('v 지구본 크게', async ({ page }) => {
+  await open(page);
+  const big = page.getByRole('button', { name: '크게 보기' });
+  if (await big.isVisible()) { await big.click(); await shot(page, 'globe-big', false); }
+  else { await page.locator('.siteBtn').click(); await page.getByRole('button', { name: /지도에서 고르기/ }).click(); await shot(page, 'globe-big', false); }
+});

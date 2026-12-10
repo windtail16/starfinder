@@ -27,6 +27,9 @@ export default defineConfig({
       { name: 'iphone-320', use: { ...devices['iPhone SE'], viewport: { width: 320, height: 640 } } },
     ]),
     { name: 'android', use: { ...devices['Pixel 7'], launchOptions: { args: GL } } },
+    // 픽셀 비교 전용: 중간 폭(태블릿)과 가장 좁은 폭
+    { name: 'tablet', testMatch: /visual/, use: { ...devices['Desktop Chrome'], viewport: { width: 860, height: 1100 }, launchOptions: { args: GL } } },
+    { name: 'w320', testMatch: /visual/, use: { ...devices['Pixel 7'], viewport: { width: 320, height: 640 }, launchOptions: { args: GL } } },
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 }, launchOptions: { args: GL } } },
   ],
   webServer: {
