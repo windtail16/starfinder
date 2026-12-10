@@ -91,3 +91,22 @@ test('v 장소 검색 목록', async ({ page }) => {
   await page.clock.runFor(800);
   await shot(page, 'search', false);
 });
+test('v 관측 보고서', async ({ page }) => {
+  await open(page);
+  await page.locator('.logBtns').getByRole('button', { name: /관측 시작|이어서 기록/ }).click();
+  await page.getByRole('button', { name: /관측 종료/ }).click();
+  await page.getByRole('button', { name: '끝내기' }).click();
+  await page.waitForURL(/#\/log\//);
+  await shot(page, 'report');
+  await page.emulateMedia({ media: 'print' });
+  await shot(page, 'report-print');
+  await page.emulateMedia({ media: 'screen' });
+  await page.goto('/#/log');
+  await shot(page, 'log-list');
+});
+test('v 볼 목록 인쇄', async ({ page }) => {
+  await open(page);
+  const stars = page.locator('.cardW .pstar'); await stars.nth(0).click(); await stars.nth(1).click();
+  await page.emulateMedia({ media: 'print' });
+  await shot(page, 'plan-print');
+});

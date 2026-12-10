@@ -38,6 +38,7 @@
   --animate-toast-in: toast-in .18s ease;
   --animate-sk: sk 1.3s ease-in-out infinite;
   --animate-dp-in: dp-in .2s ease;
+  --animate-sync-pulse: sync-pulse 1s ease-in-out infinite alternate;
 }
 @keyframes fade-in { from { opacity: 0 } }
 @keyframes fade-out { to { opacity: 0 } }
@@ -49,6 +50,7 @@
 @keyframes drawer-out { to { transform: translateX(105%) } }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px) } to { opacity: 1; transform: translate(-50%, 0) } }
 @keyframes dp-in { from { transform: translateX(30px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes sync-pulse { from { opacity: .35 } to { opacity: 1 } }
 @keyframes sk { 0% { background-position: 100% 0 } 100% { background-position: -100% 0 } }
 
 /* 기존 CSS와 같은 경계(이하)로 쓰는 화면 폭 조건. Tailwind max-[*]는 '미만'이라 1px 다름 */
@@ -73,6 +75,7 @@
   :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px }
   html.red { filter: url(#sf-red) brightness(.8) }
   html.gopen { overflow: hidden }
+  @media print { html, body { background: #fff !important; color: #111 !important } html.red { filter: none !important } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
 }
 
