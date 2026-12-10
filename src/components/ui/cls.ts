@@ -1,0 +1,53 @@
+/* 여러 화면에서 반복되는 모양 (Tailwind 클래스 묶음). cn()으로 합쳐 쓰고, 화면별로 바꿀 부분은 뒤에 덧붙임.
+   'band'·'wrap'·'card' 같은 이름은 모양이 없는 표식 — 2단 화면(App)이 [&_.band]: 처럼 맥락에 맞게 덮어씀 */
+import { cn } from '../../lib/cn';
+
+/** 둥근 칩 버튼 (aria-pressed면 선택 상태) */
+export const chip = (o: { sm?: boolean; danger?: boolean } = {}, extra?: string) => cn(
+  'rounded-full border border-line bg-panel px-[14px] py-[9px] min-h-10 text-ui',
+  'aria-pressed:border-acc aria-pressed:bg-[#3a1f2a] aria-pressed:text-white',
+  o.sm && 'min-h-[34px] px-3 py-[5px] text-s',
+  o.danger && 'border-[#a8473b] bg-[#4a1f1c] text-[#ffd2c9]',
+  extra,
+);
+
+/** 주 실행 버튼 (산호색) */
+export const primary = (o: { sm?: boolean } = {}, extra?: string) => cn(
+  'rounded-[12px] border-0 bg-acc px-5 min-h-12 text-b font-bold text-[#1a0b08] whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-45',
+  o.sm && 'min-h-9 px-4 text-ui',
+  extra,
+);
+
+/** 입력칸 */
+export const input = (extra?: string) => cn('w-full rounded-[10px] border border-line bg-panel px-3 py-[9px] min-h-11 text-l', extra);
+export const textarea = (extra?: string) => input(cn('resize-y min-h-[84px] leading-[1.5]', extra));
+
+/** 정사각 아이콘 버튼 (날짜 앞뒤) */
+export const sq = (extra?: string) => cn('size-11 rounded-[10px] border border-line bg-panel', extra);
+
+/** 섹션 띠와 가운데 폭 */
+export const band = (extra?: string) => cn('band px-[max(5vw,16px)] py-[clamp(22px,3.5vw,48px)]', extra);
+export const wrap = (extra?: string) => cn('wrap mx-auto max-w-[1240px]', extra);
+
+/** 가로로 늘어놓기 */
+export const row = (extra?: string) => cn('flex flex-wrap items-center gap-2', extra);
+
+/** 작은 회색 제목(입력칸 위) */
+export const lbl = (extra?: string) => cn('mb-1.5 block text-s text-mute', extra);
+
+/** 글자만 있는 버튼 */
+export const linkBtn = (extra?: string) => cn('min-h-8 cursor-pointer border-0 bg-transparent px-0.5 py-1.5 text-[#ff9b85]', extra);
+
+/** 쉬움·보통·어려움 글자 색 */
+export const lvCls = (c: 'easy' | 'medium' | 'hard' | 'none') => cn('text-s whitespace-nowrap tracking-[.06em]', { easy: 'text-ice', medium: 'text-vio', hard: 'text-acc', none: 'text-mute' }[c]);
+
+/** 구름 표시 */
+export const cloudTag = (bad?: boolean) => cn('ml-1.5 inline-block whitespace-nowrap rounded-full px-[7px] py-px text-xs', bad ? 'bg-[#4a2330] text-[#ffc9c0]' : 'bg-[#2a2f48] text-[#cfd6f5]');
+
+/** 카드 (추천 천체·기록) */
+export const card = (extra?: string) => cn(
+  'card grid content-start gap-2 rounded-[16px] border border-line bg-panel p-4 text-left',
+  'transition-[translate,border-color,box-shadow] duration-150 ease-[ease] hover:border-[#3b4677]',
+  '[@media(hover:hover)]:hover:-translate-y-[3px] [@media(hover:hover)]:hover:shadow-[0_10px_24px_rgba(0,0,0,.35)]',
+  extra,
+);

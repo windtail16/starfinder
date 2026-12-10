@@ -1,6 +1,6 @@
-/* Tailwind v4 기반. 기존 index.css는 legacy 층에 두고 Tailwind 유틸리티가 그 위에서 이기게 함.
+/* Tailwind v4 기반. 층 순서: theme < base(전역 기본) < legacy(옮기는 중인 index.css) < utilities.
    preflight(기본 스타일 초기화)는 아직 끔 — 기존 화면이 바뀌지 않도록. 기존 CSS가 다 옮겨지면 켬 */
-@layer theme, legacy, base, components, utilities;
+@layer theme, base, legacy, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
@@ -15,6 +15,7 @@
   --color-gold: var(--gold);
   --color-ice: var(--ice);
   --color-vio: var(--vio);
+  --text-*: initial; /* 기본 글자 크기(줄 높이 포함)를 지우고 우리 크기만 — 줄 높이는 부모에서 물려받음 */
   --text-xs: var(--fs-xs);
   --text-s: var(--fs-s);
   --text-ui: var(--fs-ui);
@@ -34,6 +35,8 @@
   --animate-sheet-out: sheet-out .16s ease-in;
   --animate-drawer-in: drawer-in .25s ease-out;
   --animate-drawer-out: drawer-out .18s ease-in;
+  --animate-toast-in: toast-in .18s ease;
+  --animate-sk: sk 1.3s ease-in-out infinite;
 }
 @keyframes fade-in { from { opacity: 0 } }
 @keyframes fade-out { to { opacity: 0 } }
@@ -43,3 +46,22 @@
 @keyframes sheet-out { to { transform: translateY(24px); opacity: 0 } }
 @keyframes drawer-in { from { transform: translateX(105%) } }
 @keyframes drawer-out { to { transform: translateX(105%) } }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px) } to { opacity: 1; transform: translate(-50%, 0) } }
+@keyframes sk { 0% { background-position: 100% 0 } 100% { background-position: -100% 0 } }
+
+/* 전역 기본 (preflight 대신 이 앱에 필요한 것만) */
+@layer base {
+  :root { color-scheme: dark; --gold: #ffd27a; --fs-xs: 12px; --fs-s: 13px; --fs-ui: 14px; --fs-b: 15px; --fs-l: 16px; --fs-xl: 18px; --fs-h2: 20px; --fs-h1: 28px;
+    --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --r-s: 8px; --r-m: 12px; --r-l: 16px;
+    --bg: #0b0e1d; --panel: #131931; --line: #252d52; --ink: #e8ebf7; --mute: #9aa3c4; --acc: #ff7a66; --ice: #9fd8ff; --vio: #c5b6ff }
+  * { box-sizing: border-box; min-width: 0 }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 "IBM Plex Sans KR", system-ui, sans-serif; overflow-x: clip }
+  h1, h2, h3 { margin: 0; line-height: 1.1; text-wrap: balance }
+  button, input, select { font: inherit; color: inherit }
+  button { cursor: pointer }
+  :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px }
+  html.red { filter: url(#sf-red) brightness(.8) }
+  html.gopen { overflow: hidden }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
+}

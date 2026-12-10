@@ -8,6 +8,7 @@ test.skip(!!process.env.CI, '작업용 컴퓨터에서만');
 test.describe.configure({ mode: 'parallel' });
 
 const shot = async (page: Page, name: string, full = true) => {
+  await page.mouse.move(1, 1);
   await page.waitForLoadState('networkidle');
   await page.clock.runFor(600);
   await expect(page).toHaveScreenshot(`${name}.png`, {

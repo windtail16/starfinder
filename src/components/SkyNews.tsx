@@ -7,6 +7,8 @@ import { useStore } from '../store';
 import { toast } from './Toast';
 import { tzOf, shortDate } from '../lib/format';
 import type { SkyEvent } from '../lib/events';
+import { band, wrap } from './ui/cls';
+import { cn } from '../lib/cn';
 
 /* 하늘 소식 아이콘: 천체 아이콘과 같은 선 굵기(1.6)의 SVG */
 const P: Record<SkyEvent['kind'], JSX.Element> = {
@@ -40,10 +42,10 @@ export function SkyNewsLine({ ev }: { ev: SkyEvent[] | null }) {
   const soon = ev?.filter(e => e.ms < Date.now() + 14 * 86400000 && e.score >= 7).sort((a, b) => b.score - a.score)[0];
   if (!soon) return null;
   return (
-    <button className="newsLine" onClick={() => { set({ date: soon.date }); document.getElementById('news')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
-      <span className="newsIc" aria-hidden="true"><Ico k={soon.kind} /></span>
-      <span><b>{md(soon.date)} 밤</b> {soon.title}</span>
-      <span className="newsGo">자세히</span>
+    <button className="mt-1 flex min-h-[42px] w-full cursor-pointer items-center gap-2.5 rounded-[12px] border-0 bg-transparent px-1 py-2 text-left text-ui text-ink" onClick={() => { set({ date: soon.date }); document.getElementById('news')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
+      <span className="flex-none grid size-[26px] place-items-center rounded-full bg-[rgba(255,210,122,.15)] text-b text-gold [&_svg]:block" aria-hidden="true"><Ico k={soon.kind} /></span>
+      <span className="min-w-0 flex-1"><b>{md(soon.date)} 밤</b> {soon.title}</span>
+      <span className="flex-none text-s text-gold">자세히</span>
     </button>
   );
 }
@@ -53,17 +55,17 @@ export function SkyNews({ ev }: { ev: SkyEvent[] | null }) {
   const s = useStore();
   if (!ev?.length) return null;
   return (
-    <section className="band" id="news" aria-labelledby="newsT">
-      <div className="wrap">
+    <section className={band()} id="news" aria-labelledby="newsT">
+      <div className={wrap()}>
         <SectionHead id="newsT" title="앞으로 30일 하늘 소식" desc="유성우·월식·행성과 달이 나란히 서는 날 등. 누르면 그날 밤 계획으로 바뀌어요." />
-        <ul className="news">
+        <ul className="news m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-2 p-0">
           {ev.map(e => (
-            <li key={e.kind + e.ms} className="newsLi">
-              <button className={`newsItem${e.date === s.date ? ' on' : ''}`} aria-pressed={e.date === s.date} onClick={() => { s.set({ date: e.date }); act('news'); toast(`${md(e.date)} 밤 계획으로 바꿨어요`); }}>
-                <span className="newsIc" aria-hidden="true"><Ico k={e.kind} /></span>
-                <span className="newsBody"><span className="newsT"><b>{e.title}</b><span className="small mute">{md(e.date)} 밤</span></span><span className="small">{e.desc}</span></span>
+            <li key={e.kind + e.ms} className="flex items-stretch gap-1.5">
+              <button className={cn('newsItem group flex w-full min-w-0 flex-1 cursor-pointer gap-3 rounded-[14px] border border-line bg-panel p-3 text-left text-ink [@media(hover:hover)]:hover:border-[#3b4677]', e.date === s.date && 'border-[#ff8a70]')} aria-pressed={e.date === s.date} onClick={() => { s.set({ date: e.date }); act('news'); toast(`${md(e.date)} 밤 계획으로 바꿨어요`); }}>
+                <span className="flex-none grid size-[26px] place-items-center rounded-full bg-[rgba(255,210,122,.15)] text-b text-gold [&_svg]:block" aria-hidden="true"><Ico k={e.kind} /></span>
+                <span className="grid min-w-0 gap-1"><span className="flex flex-wrap justify-between gap-2"><b>{e.title}</b><span className="text-s text-mute">{md(e.date)} 밤</span></span><span className={cn('text-s line-clamp-2 group-focus-visible:[-webkit-line-clamp:unset]', e.date === s.date && '[-webkit-line-clamp:unset]')}>{e.desc}</span></span>
               </button>
-              <button className="calBtn" aria-label={`${e.title} 캘린더에 추가`} title="캘린더에 추가"
+              <button className="grid w-11 flex-none cursor-pointer place-items-center rounded-m border border-line bg-panel text-mute hover:border-[#3b4677] hover:text-gold" aria-label={`${e.title} 캘린더에 추가`} title="캘린더에 추가"
                 onClick={() => { act('cal-news'); downloadIcs(`starfinder-${e.date}`, [{ start: e.ms - (e.kind === 'meteor' || e.kind === 'eclipse' || e.kind === 'conj' ? 30 * 60000 : 0), minutes: e.kind === 'moon' || e.kind === 'opp' || e.kind === 'elong' ? 60 : 90, title: `🔭 ${e.title}`, desc: `${e.desc}\n\nStarfinder ${location.origin}`, place: s.site, uid: `${e.kind}-${e.ms}`, alarmMin: 60 }]); }}>
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4M12 13v4M10 15h4" /></svg>
               </button>

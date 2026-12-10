@@ -13,6 +13,7 @@ import { toCSV, toOAL } from '../lib/exporters';
 const exportAs = (kind: 'csv' | 'oal', name: string, sessions: Session[], obs: Observation[]) =>
   kind === 'csv' ? download(`${name}.csv`, toCSV(sessions, obs), 'text/csv;charset=utf-8') : download(`${name}.oal.xml`, toOAL(sessions, obs), 'application/xml');
 import type { CatalogObject } from '../lib/types';
+import { cloudTag } from './ui/cls';
 
 const dateKo = (s: string) => { const [y, m, d] = s.split('-').map(Number); return `${y}년 ${m}월 ${d}일`; };
 const download = (name: string, text: string, type = 'application/json') => {
@@ -60,7 +61,7 @@ export function LogList() {
               <button key={s.id} className="card logCard" onClick={() => go(`/log/${s.id}`)}>
                 <div className="row" style={{ justifyContent: 'space-between' }}>
                   <h3>{dateKo(s.date)}</h3>
-                  {s.endAt == null && <span className="cloudTag" style={{ background: '#21406b' }}>관측 중</span>}
+                  {s.endAt == null && <span className={cloudTag()} style={{ background: '#21406b' }}>관측 중</span>}
                 </div>
                 <div className="meta">{s.site.name} · {fmtTime(s.startAt, s.site.tzMin)}{s.endAt ? `–${fmtTime(s.endAt, s.site.tzMin)}` : ''}</div>
                 <div className="look">천체 {sum.count}개 기록{sum.best ? ` · 가장 선명: ${sum.best.objectName}` : ''}</div>
