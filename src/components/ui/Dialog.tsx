@@ -54,14 +54,14 @@ export function Dialog({ open, onClose, title, kind = 'center', sticky, closeBut
           onInteractOutside={sticky ? e => e.preventDefault() : undefined}
           onOpenAutoFocus={initialFocus ? e => { const el = (e.currentTarget as HTMLElement).querySelector<HTMLElement>(initialFocus); if (el) { e.preventDefault(); el.focus(); } } : undefined}
         >
-          <div className={kind === 'sheet' ? 'flex items-center justify-between gap-2.5 px-[18px] pt-4 pb-2' : 'flex items-center justify-between gap-2.5'}>
+          <div className={kind === 'sheet' ? 'flex flex-none items-center justify-between gap-2.5 px-[18px] pt-4 pb-2' : 'flex items-center justify-between gap-2.5'}>
             <D.Title className={kind === 'drawer' ? 'm-0 text-[24px] leading-tight' : kind === 'sheet' ? 'm-0 text-h2 leading-tight' : 'm-0 mb-1.5 text-xl leading-tight'}>{title}</D.Title>
             {closeButton && <D.Close className={chip()}>닫기</D.Close>}
           </div>
           {kind === 'sheet'
             ? <>
-                <div className="grid gap-3.5 overflow-auto px-[18px] pt-1 pb-3">{children}</div>
-                {footer && <div className="flex justify-end gap-2 border-t border-line px-[18px] pt-3 pb-4">{footer}</div>}
+                <div className="grid min-h-0 flex-1 gap-3.5 overflow-auto px-[18px] pt-1 pb-3">{children}</div>
+                {footer && <div className="flex flex-none justify-end gap-2 border-t border-line px-[18px] pt-3 pb-4">{footer}</div>}
               </>
             : <>{children}{footer && <div className="mt-3 flex flex-wrap justify-end gap-2">{footer}</div>}</>}
         </D.Content>
