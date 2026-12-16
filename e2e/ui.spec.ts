@@ -276,3 +276,15 @@ test('대화상자 접근성: Tab 가두기·Esc·초점 되돌리기·배경 �
   await expect(dlg).toBeHidden();
   await expect(opener).toBeFocused();
 });
+
+test('2주 띠: 다음 주로 넘기고, 다음 주 날짜를 고르면 그 주가 보임', async ({ page }) => {
+  await open(page);
+  const strip = page.getByRole('list').filter({ has: page.locator('.wday') });
+  await expect(page.locator('.wday').nth(10)).not.toBeInViewport();
+  await page.getByRole('button', { name: '다음 주' }).click();
+  await page.clock.runFor(1000);
+  await expect(page.locator('.wday').nth(10)).toBeInViewport();
+  await page.locator('.wday').nth(10).click();
+  await expect(page.getByRole('button', { name: '다음 주' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await strip.evaluate(e => e.scrollLeft)).toBeGreaterThan(50);
+});
