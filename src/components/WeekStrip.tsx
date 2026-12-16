@@ -33,7 +33,7 @@ export function WeekStrip({ week }: { week: ReturnType<typeof useWeek> }) {
               <span className="text-xs text-mute">{wd}</span>
               <span className="text-b font-bold min-[1100px]:text-xl">{dd}</span>
               <span className={cn(d.stars ? 'min-h-[14px] text-xs tracking-[-1px] text-gold' : 'min-h-[14px] text-xs text-mute', far && 'opacity-50')} aria-hidden="true">{d.stars ? '★'.repeat(d.stars) : '☁'}</span>
-              <span className="whitespace-nowrap text-xs text-mute" aria-hidden="true">달 {Math.round(d.moon * 100)}</span>
+              <span className="whitespace-nowrap text-xs text-mute" aria-hidden="true">{d.moon >= 0.97 ? '보름' : `달 ${Math.round(d.moon * 100)}`}</span>
             </button>
           );
         })}
