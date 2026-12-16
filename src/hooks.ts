@@ -44,6 +44,9 @@ export function useWeather(lat: number, lon: number, date: string, nightStart: n
 }
 
 /** 오늘부터 7일 밤의 관측 지수 (날씨 한 번에 받아 밤마다 계산) */
+/** 앞으로 며칠을 볼지. 예보(ECMWF·GFS)는 15~16일까지 있지만 8일째부터는 맞을 확률이 크게 떨어짐 */
+export const WEEK_DAYS = 14, SURE_DAYS = 7;
+
 export function useWeek(lat: number, lon: number, today = todayStr()): { days: NightScore[]; status: 'loading' | 'ok' | 'error' } {
   const tzVer = useTzData(x => x.ver);
   const start = today;
@@ -52,13 +55,13 @@ export function useWeek(lat: number, lon: number, today = todayStr()): { days: N
   useEffect(() => {
     const ac = new AbortController();
     const t = setTimeout(() => {
-      fetchWeatherRange(lat, lon, start, shiftDate(start, 7), ac.signal)
+      fetchWeatherRange(lat, lon, start, shiftDate(start, WEEK_DAYS), ac.signal)
         .then(d => setWx({ key, data: d.status === 'ok' ? d : undefined, err: d.status !== 'ok' }))
         .catch(() => { if (!ac.signal.aborted) setWx({ key, err: true }); });
     }, 600); // 그날 밤 날씨를 먼저 받도록 조금 늦게
     return () => { clearTimeout(t); ac.abort(); };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  const nights = useMemo(() => Array.from({ length: 7 }, (_, i) => { const d = shiftDate(start, i); return { d, n: calcNight({ lat, lon, dateStr: d, tzMin: tzOf(lat, lon, d) }) }; }), [lat, lon, start, tzVer]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nights = useMemo(() => Array.from({ length: WEEK_DAYS }, (_, i) => { const d = shiftDate(start, i); return { d, n: calcNight({ lat, lon, dateStr: d, tzMin: tzOf(lat, lon, d) }) }; }), [lat, lon, start, tzVer]); // eslint-disable-line react-hooks/exhaustive-deps
   const cur = wx.key === key ? wx : null;
   const cloudAt = useMemo(() => (cur?.data ? cloudLookup(cur.data) : undefined), [cur?.data]);
   const days = useMemo(() => nights.map(({ d, n }) => nightScore(d, n, cloudAt)), [nights, cloudAt]);

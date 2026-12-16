@@ -81,12 +81,13 @@ test('하늘 소식: 눌러도 화면이 튀지 않음', async ({ page }) => {
   await open(page);
   const item = page.locator('.newsItem').nth(1);
   await item.scrollIntoViewIfNeeded();
-  const y0 = await page.evaluate(() => scrollY);
-  await item.click();
+  // 위쪽 내용 높이가 바뀌어도(먼 날짜는 날씨 칸이 줄어듦) 누른 항목은 화면의 같은 자리에 있어야 함
+  const b0 = (await item.boundingBox())!, y0 = b0.y;
+  await page.mouse.click(b0.x + 20, b0.y + b0.height / 2); // 자동 스크롤 없이 그 자리를 누름
   await expect(page.locator('.toast')).toBeVisible();
   await page.clock.runFor(1500);
-  const y1 = await page.evaluate(() => scrollY);
-  expect(Math.abs(y1 - y0), '소식을 누른 뒤 스크롤 위치 변화').toBeLessThan(40);
+  const y1 = (await item.boundingBox())!.y;
+  expect(Math.abs(y1 - y0), '소식을 누른 뒤 항목이 화면에서 움직인 거리').toBeLessThan(40);
   await expect(item).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -163,9 +164,9 @@ test('볼 목록: 담기 → 링크로 다른 기기에서 불러오기 → 인�
   await expect(other.locator('.planPanel .planItem')).toHaveCount(2);
 });
 
-test('이번 주 언제 볼까', async ({ page }) => {
+test('2주 안에 언제 볼까', async ({ page }) => {
   await open(page);
-  await expect(page.locator('.wday')).toHaveCount(7);
+  await expect(page.locator('.wday')).toHaveCount(14);
   await page.locator('.wday').nth(2).click();
   await expect(page.locator('.wday').nth(2)).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByLabel('관측 날짜 (저녁 기준)')).toHaveValue('2026-12-17');

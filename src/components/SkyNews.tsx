@@ -1,5 +1,6 @@
 import { act } from '../lib/analytics';
 import { downloadIcs } from '../lib/ics';
+import { keepInPlace } from '../lib/keepInPlace';
 import type { JSX } from 'react';
 import { SectionHead } from './SectionHead';
 import { useEffect, useState } from 'react';
@@ -63,7 +64,7 @@ export function SkyNews({ ev }: { ev: SkyEvent[] | null }) {
         <ul className="news m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-2 p-0">
           {ev.map(e => (
             <li key={e.kind + e.ms} className="flex items-stretch gap-1.5">
-              <button className={cn('newsItem group flex w-full min-w-0 flex-1 cursor-pointer gap-3 rounded-[14px] border border-line bg-panel p-3 text-left text-ink [@media(hover:hover)]:hover:border-[#3b4677]', e.date === s.date && 'border-[#ff8a70]')} aria-pressed={e.date === s.date} onClick={() => { s.set({ date: e.date }); act('news'); toast(`${md(e.date)} 밤 계획으로 바꿨어요`); }}>
+              <button className={cn('newsItem group flex w-full min-w-0 flex-1 cursor-pointer gap-3 rounded-[14px] border border-line bg-panel p-3 text-left text-ink [@media(hover:hover)]:hover:border-[#3b4677]', e.date === s.date && 'border-[#ff8a70]')} aria-pressed={e.date === s.date} onClick={ev => { keepInPlace(ev.currentTarget); s.set({ date: e.date }); act('news'); toast(`${md(e.date)} 밤 계획으로 바꿨어요`); }}>
                 <span className="flex-none grid size-[26px] place-items-center rounded-full bg-[rgba(255,210,122,.15)] text-b text-gold [&_svg]:block" aria-hidden="true"><Ico k={e.kind} /></span>
                 <span className="grid min-w-0 gap-1"><span className="flex flex-wrap justify-between gap-2"><b>{e.title}</b><span className="text-s text-mute">{md(e.date)} 밤</span></span><span className={cn('text-s line-clamp-2 group-focus-visible:[-webkit-line-clamp:unset]', e.date === s.date && '[-webkit-line-clamp:unset]')}>{e.desc}</span></span>
               </button>
